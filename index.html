@@ -453,6 +453,10 @@ $("btnNotify").onclick = async () => {
   $("btnNotify").textContent = (window.Notification && Notification.permission === "granted") ? "通知与警报声已开启" : "警报声已开启（通知未授权）";
 };
 $("slider").oninput = e => drawFrame(+e.target.value);
+// 嵌入雷达在页面后台加载时可能空白：第一次滚动到可见时重新载入一次
+try { const fr = $("lekwena"); let done = false;
+  new IntersectionObserver(es => { if (!done && es[0].isIntersecting) { done = true; fr.src = fr.src.split("?")[0] + "?v=" + Date.now(); } }).observe(fr);
+} catch(e) {}
 $("btnView").onclick = () => fitFan();
 $("btnHome").onclick = () => { if (!homeMk) return;
   if (homeMk.dragging.enabled()) { homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; say("已取消调整"); }
