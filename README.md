@@ -4,7 +4,28 @@
 
 **在线使用：** https://xieyuchen18-eng.github.io/moreleta-flood-alert/
 
-## 功能
+## 两种用法
+
+| | 网页版（打开就用） | 本机实时雷达版（`monitor/`） |
+|---|---|---|
+| 数据 | EUMETSAT 卫星降水 + 闪电；嵌入 Lekwena 实时雷达画面 | NWU Lekwena 雷达数据 + 风暴追踪 + SAWS 官方预警 |
+| 延迟 | 卫星约 20–30 分钟（雷达画面约 3 分钟，但只能看，不参与计算） | **约 3–5 分钟** |
+| 自动预警 | 根据卫星数据 | 根据雷达数据，可推送到手机 |
+| 需要 | 浏览器 | 电脑上装 Python，保持运行 |
+
+Lekwena 雷达不允许网页跨站读取数据，所以要用雷达数据自动预警，只能在自己电脑上运行 `monitor/moreleta_monitor.py`。
+
+### 本机实时雷达版
+
+```bash
+pip install pillow numpy
+cd monitor
+python moreleta_monitor.py --ntfy 你的私密主题名
+```
+
+Windows 也可以双击 `monitor/start_monitor_windows.bat`。每 3 分钟检查一次，记录写入 `moreleta_log.csv`。你家距雷达约 150 km，强对流看得清，弱降水可能偏小。
+
+## 网页版功能
 
 - **卫星降水**：EUMETSAT MTG 卫星 H SAF H40B 降水率，每 10 分钟一帧，读取过去 2 小时
 - **闪电**：MTG 闪电成像仪（LI），近 30 分钟闪电以 ⚡ 标在地图上
@@ -37,6 +58,8 @@
 - 降水与闪电：© EUMETSAT / H SAF，经 [EUMETView](https://view.eumetsat.int) WMS
 - 数值预报降水：[Open-Meteo](https://open-meteo.com)
 - 底图：© Esri
+- 实时雷达：© North-West University [Lekwena Radar](http://www.lekwenaradar.co.za)（非商业个人使用）
+- 官方预警：南非气象局 SAWS
 - 河道：© OpenStreetMap contributors
 
 ## 免责声明

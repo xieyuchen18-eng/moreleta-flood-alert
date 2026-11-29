@@ -83,6 +83,14 @@ h2{font-size:17px;margin:0 0 8px}
   </div>
 
   <section class="card">
+    <h2>实时雷达（NWU Lekwena，约 3 分钟一帧）</h2>
+    <p class="note" style="margin-bottom:8px">比卫星快得多，用来盯雷暴的实际位置和走向。比勒陀利亚东部在雷达东北方约 150 km 处：勾选 Storm tracks 可看风暴未来 30 分钟路径；距离较远，弱降水可能显示不全。</p>
+    <iframe id="lekwena" src="https://data.lekwenaradar.co.za/leaflet.html" title="NWU Lekwena 实时雷达" loading="lazy"
+      style="width:100%;height:560px;border:0;border-radius:10px;background:#222"></iframe>
+    <p class="note" style="margin-top:6px">雷达 © North-West University Lekwena Radar（<a href="http://www.lekwenaradar.co.za/radar.html">lekwenaradar.co.za</a>），仅供参考。</p>
+  </section>
+
+  <section class="card">
     <h2>上游集水区平均雨强（过去 2 小时 + 未来 1 小时外推）</h2>
     <svg id="chart"></svg>
     <div class="leg"><span><i style="background:var(--river)"></i>卫星实况</span><span><i style="background:#8fb8d4"></i>外推预报</span></div>
@@ -95,7 +103,7 @@ h2{font-size:17px;margin:0 0 8px}
       <p class="note">扇区朝向 = 从住所看出去的方位角（0 北、90 东、180 南、270 西），默认对准约翰内斯堡。手机推送：安装 ntfy App 并订阅同一个主题名（请取复杂一些）。</p>
     </details>
   </section>
-  <p class="note">数据：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，约 20 分钟延迟）与 LI 闪电（每 5 分钟）；Open-Meteo 降水；河道 © OpenStreetMap。卫星降水是估算值，局地暴雨可能低估。阈值为经验值，不能替代 SAWS 及市政官方预警。河水上涨时请远离河岸和低洼过水路面，切勿涉水或驾车通过积水。</p>
+  <p class="note">数据：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，约 20–30 分钟延迟）与 LI 闪电（每 5 分钟，约 15 分钟延迟）；实时雷达 NWU Lekwena；Open-Meteo 降水；河道 © OpenStreetMap。卫星降水是估算值，局地暴雨可能低估。阈值为经验值，不能替代 SAWS 及市政官方预警。河水上涨时请远离河岸和低洼过水路面，切勿涉水或驾车通过积水。</p>
 </main>
 
 <script>
@@ -103,7 +111,7 @@ h2{font-size:17px;margin:0 0 8px}
 // ---------------- 配置
 const JHB = [-26.2041, 28.0473];
 const DEF = {lat:-25.7472, lon:28.3314, clat:-25.785, clon:28.295, radius:5, fanDir:"", fanWidth:120, fanR:100,
-  y:20, o:30, r:45, rateY:15, rateO:25, wet24:25, interval:10, notifyLvl:2, ntfy:""};
+  y:20, o:30, r:45, rateY:15, rateO:25, wet24:25, interval:5, notifyLvl:2, ntfy:""};
 const LABEL = {lat:"住所纬度", lon:"住所经度", clat:"集水区中心纬度", clon:"集水区中心经度", radius:"集水区半径 km",
   fanDir:"扇区朝向°（空=约堡方向）", fanWidth:"扇区张角°", fanR:"扇区半径 km（默认 100）",
   y:"黄色 1h 面雨量 mm", o:"橙色 1h 面雨量 mm", r:"红色 1h 面雨量 mm", rateY:"黄色 雨强 mm/h", rateO:"橙色 雨强 mm/h",
@@ -114,6 +122,7 @@ try { const v3 = localStorage.getItem("moreletaCfg3");
   else { const o = JSON.parse(localStorage.getItem("moreletaCfg2") || "{}"); for (const k of ["lat","lon","clat","clon","radius","ntfy"]) if (k in o) cfg[k] = o[k]; }
 } catch(e) {}
 if (cfg.fanR === "") cfg.fanR = 100;   // 旧版设置迁移
+if (+cfg.interval === 10) cfg.interval = 5;
 
 // Moreleta Spruit 河道（OpenStreetMap，简化）
 const RIVER = [[[-25.8205,28.2787],[-25.8161,28.2804],[-25.8144,28.2837],[-25.8123,28.2907],[-25.8125,28.2955],[-25.8102,28.3006],[-25.8087,28.3013],[-25.8062,28.3029],[-25.8045,28.3037],[-25.8023,28.3032],[-25.7998,28.302],[-25.7976,28.2995],[-25.7954,28.2991],[-25.7939,28.2988],[-25.7914,28.2996],[-25.7889,28.3015],[-25.7873,28.3025],[-25.7848,28.3023],[-25.782,28.3017],[-25.7793,28.2995],[-25.777,28.2972],[-25.774,28.2967],[-25.7728,28.2939],[-25.7735,28.2919],[-25.774,28.2909],[-25.7721,28.2886],[-25.7699,28.2869],[-25.7669,28.2864],[-25.7645,28.2868],[-25.7628,28.2876],[-25.7598,28.2913],[-25.7556,28.2927],[-25.753,28.2941],[-25.7517,28.2964],[-25.7495,28.2964],[-25.7483,28.2968],[-25.7472,28.2992],[-25.7462,28.3003],[-25.7448,28.2981],[-25.7443,28.2997],[-25.7426,28.3023],[-25.7398,28.3055],[-25.7368,28.3071],[-25.7323,28.3088],[-25.7285,28.3093],[-25.7271,28.3047],[-25.7263,28.3012],[-25.7247,28.2996],[-25.7214,28.2973],[-25.7172,28.2985],[-25.7143,28.299],[-25.7135,28.2951],[-25.7101,28.2964],[-25.7065,28.2957],[-25.7023,28.2951],[-25.6981,28.2957],[-25.6957,28.2955],[-25.6931,28.2935],[-25.6888,28.2924],[-25.6864,28.2907],[-25.6832,28.2907],[-25.6804,28.29],[-25.6773,28.2913],[-25.6735,28.2926],[-25.6706,28.2928],[-25.6678,28.2943],[-25.6666,28.2969],[-25.6644,28.2987],[-25.6643,28.3025],[-25.6605,28.3064],[-25.6577,28.3079],[-25.655,28.3088],[-25.6522,28.3125],[-25.6514,28.3153],[-25.6526,28.3178],[-25.6516,28.3196],[-25.651,28.3231],[-25.6486,28.328]]];
@@ -391,7 +400,8 @@ function render(om, D) {
   $("fanrows").innerHTML = A.fan.map((b, i) => `<tr><td>${names[i]}</td><td>${fmt(b.max, 0)} mm/h</td><td>${b.heavy.toFixed(0)} km²</td><td>${b.li ? "有 ⚡" : "无"}</td></tr>`).join("");
   const total = S.frames.length + A.fc.length; $("slider").max = total - 1; $("slider").value = S.frames.length - 1;
   drawDeco(); drawFrame(S.frames.length - 1); drawChart();
-  $("clock").textContent = `卫星时次 ${tstr(A.tl)} SAST · 闪电 ${tstr(S.tL)} · 更新于 ${new Date().toLocaleTimeString("zh-CN")}`;
+  const ago = t => Math.round((Date.now() - t)/60000);
+  $("clock").textContent = `卫星降水 ${tstr(A.tl)}（${ago(A.tl)} 分钟前）· 闪电 ${tstr(S.tL)}（${ago(S.tL)} 分钟前）· 更新于 ${new Date().toLocaleTimeString("zh-CN")}`;
 }
 
 // ---------------- 警报
