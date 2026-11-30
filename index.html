@@ -103,7 +103,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         <div class="fcbar" id="fcbar" role="group" aria-label="未来 1 小时外推"><span class="note">外推：</span></div>
         <div class="tools">
           <button id="btnNear">我家附近</button>
-          <button id="btnView">扇区全景</button>
+          <button id="btnView">警戒范围全景</button>
           <button id="btnHome">调整住所位置</button>
           <button id="btnDraw">重画我的河沟</button>
         </div>
@@ -121,7 +121,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <h2>我的小河沟 · 上游汇水区</h2>
       <p class="note" id="wsinfo" style="margin:-4px 0 10px"></p>
       <div class="stats" id="stats"></div>
-      <table class="fan"><thead><tr><th>警戒扇区（朝约堡）</th><th>最大雨强</th><th>强降水</th><th>闪电</th></tr></thead><tbody id="fanrows"></tbody></table>
+      <table class="fan"><thead><tr><th>警戒范围</th><th>最大雨强</th><th>强降水</th><th>闪电</th></tr></thead><tbody id="fanrows"></tbody></table>
       <h2 style="margin-top:16px">上游平均雨强</h2>
       <svg id="chart" role="img" aria-label="上游汇水区平均雨强：过去 2 小时与未来 1 小时外推"></svg>
       <div class="leg"><span><i style="background:var(--water)"></i>卫星实况</span><span><i style="background:#8fb8d4"></i>外推</span></div>
@@ -137,10 +137,10 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   </section>
 
   <section class="card">
-    <details><summary>设置（位置、汇水区、扇区、预警标准、手机推送）</summary>
+    <details><summary>设置（位置、汇水区、警戒范围、预警标准、手机推送）</summary>
       <div class="form" id="form"></div>
       <div class="tools"><button class="pri" id="btnSave">保存并刷新</button><button id="btnReset">恢复默认</button><button id="btnDemo">演示模式</button></div>
-      <p class="note" style="margin-top:8px">汇水区默认按地形自动推算；改选或自画河沟后改用自定义的圆形汇水区。小河沟涨水快：30 分钟雨量往往比 1 小时更关键。扇区朝向为方位角（0 北、90 东、180 南、270 西），留空则对准约翰内斯堡。手机推送：安装 ntfy App 并订阅同一个主题名（请取复杂一些）。</p>
+      <p class="note" style="margin-top:8px">警戒范围默认以住所为中心全方位 100 km，分 15 km / 30 km / 约堡距离 / 100 km 四圈。汇水区默认按地形自动推算；改选或自画河沟后改用自定义的圆形汇水区。小河沟涨水快：30 分钟雨量往往比 1 小时更关键。如果把张角改小，变成扇区：朝向为方位角（0 北、90 东、180 南、270 西），留空则对准约翰内斯堡。手机推送：安装 ntfy App 并订阅同一个主题名（请取复杂一些）。</p>
     </details>
   </section>
   <p class="note">数据：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，约 20–30 分钟延迟）、LI 闪电（每 5 分钟，约 15 分钟延迟）；Open-Meteo；实时雷达 NWU Lekwena；水系 © OpenStreetMap。网页能自动读取的只有卫星数据；雷达画面只能看、不参与计算。卫星降水是估算值，局地暴雨可能低估。阈值为经验值，不能替代 SAWS 及市政官方预警。河水上涨时请远离河岸和低洼过水路面，切勿涉水或驾车通过积水。</p>
@@ -163,14 +163,14 @@ const OTHER_WATER = [
 
 // ---------------- 配置
 const JHB = [-26.2041, 28.0473];
-const DEF = {lat:-25.7488, lon:28.3358, clat:-25.7660, clon:28.3317, radius:2.0, fanDir:"", fanWidth:120, fanR:100,
+const DEF = {lat:-25.7488, lon:28.3358, clat:-25.7660, clon:28.3317, radius:2.0, fanDir:"", fanWidth:360, fanR:100,
   y30:12, o30:20, r30:30, y:20, o:30, r:45, rateY:15, wet24:25, interval:5, notifyLvl:2, ntfy:""};
 const LABEL = {lat:"住所纬度", lon:"住所经度", clat:"自定义汇水区中心纬度", clon:"自定义汇水区中心经度", radius:"自定义汇水区半径 km",
-  fanDir:"扇区朝向°（空=约堡）", fanWidth:"扇区张角°", fanR:"扇区半径 km",
+  fanDir:"扇区朝向°（张角<360 时用，空=约堡）", fanWidth:"张角°（360=全方位）", fanR:"警戒半径 km",
   y30:"黄色：30 分钟雨量 mm", o30:"橙色：30 分钟雨量 mm", r30:"红色：30 分钟雨量 mm",
   y:"黄色：1 小时雨量 mm", o:"橙色：1 小时雨量 mm", r:"红色：1 小时雨量 mm", rateY:"强降水雨强 mm/h",
   wet24:"前 24h 偏湿 mm", interval:"刷新间隔 分钟", notifyLvl:"通知等级（1黄 2橙 3红）", ntfy:"ntfy 主题名（可空）"};
-const GROUPS = {lat:"位置与汇水区", fanDir:"警戒扇区", y30:"预警标准", interval:"刷新与通知"};
+const GROUPS = {lat:"位置与汇水区", fanDir:"警戒范围", y30:"预警标准", interval:"刷新与通知"};
 const TEXT_KEYS = ["ntfy", "fanDir"];
 let cfg = {...DEF}, custom = null;   // custom = 用户改选/自画的河沟；null = 用地形算出的汇水区
 try { const v4 = localStorage.getItem("wpmCfg4");
@@ -211,9 +211,10 @@ const lineKm = l => l.slice(1).reduce((s, p, i) => s + distBear(l[i], p)[0], 0);
 function inPoly(lat, lon, poly) { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
   const [yi, xi] = poly[i], [yj, xj] = poly[j]; if ((yi > lat) !== (yj > lat) && lon < (xj - xi)*(lat - yi)/(yj - yi) + xi) c = !c; } return c; }
 const streamLine = () => custom || MY_STREAM;
+if (+cfg.fanWidth === 120) cfg.fanWidth = 360;   // 旧版默认 120° 扇区 → 全方位
 function fanSpec() {
   const [d, b] = distBear([cfg.lat, cfg.lon], JHB);
-  return {dir: cfg.fanDir === "" ? b : +cfg.fanDir, width: +cfg.fanWidth || 120, R: Math.min(110, +cfg.fanR || 100), jhbKm: d};
+  return {dir: cfg.fanDir === "" ? b : +cfg.fanDir, width: Math.min(360, +cfg.fanWidth || 360), R: Math.min(110, +cfg.fanR || 100), jhbKm: d};
 }
 function catchFromLine(l) {   // 按水流方向：起点为上游。汇水区圆心取上游起点向下游 1/3 处，半径随长度
   const km = lineKm(l), start = l[0], mid = l[Math.floor(l.length/3)];
@@ -323,13 +324,13 @@ function analyse(S) {
   const obs30 = sum(1800000), obs1h = sum(3600000), obs2h = sum(1e12);
   const peak = Math.max(0, ...past.filter(p => p.t > tl - 1800000).map(p => p.peak));
   const now = frames.at(-1).rate;
-  const fan = [0,1,2,3].map(() => ({max: 0, heavy: 0, li: 0}));
+  const fan = [0,1,2,3].map(() => ({max: 0, heavy: 0, li: 0, b: null, lb: null}));
   let nearRain = null, nearLi = null;
   for (let i = 0; i < N*N; i++) {
     if (now[i] >= cfg.rateY && (!nearRain || dHome[i] < nearRain.d)) nearRain = {d: dHome[i], b: bHome[i], i};
     if (light[i] && (!nearLi || dHome[i] < nearLi.d)) nearLi = {d: dHome[i], b: bHome[i]};
     const b = band[i]; if (b < 0) continue;
-    fan[b].max = Math.max(fan[b].max, now[i]); if (now[i] >= cfg.rateY) fan[b].heavy += k*k; if (light[i]) fan[b].li++;
+    if (now[i] > fan[b].max) { fan[b].max = now[i]; fan[b].b = bHome[i]; } if (now[i] >= cfg.rateY) fan[b].heavy += k*k; if (light[i]) { fan[b].li++; if (fan[b].lb == null) fan[b].lb = bHome[i]; }
   }
   let liCatch = 0; for (const i of catch_) if (light[i]) liCatch++;
   const st = frames.length >= 3 ? 2 : 1, mv = motion(frames.at(-1-st).rate, now, st);
@@ -366,10 +367,12 @@ function decide(a, om) {
   if (a.liCatch > 0) { if (r30 >= Y*.5) { lvl = Math.max(lvl, 1); why.push("上游有雷暴（闪电）并伴随明显降雨"); } else note.push("上游附近有闪电"); }
   if (a.nearRain && a.nearRain.eta != null && a.nearRain.eta <= 60 && a.nearRain.d > 3) note.push(`${a.nearRain.d.toFixed(0)} km 外（${dirName(a.nearRain.b)}方）的强降水正朝这边移动，约 ${a.nearRain.eta} 分钟后到`);
   const [n, m, fr, ot] = a.fan, act = b => b.heavy >= 10 || b.li > 3;
-  if (act(n)) note.push(`15 km 内有${n.li > 3 ? "雷暴" : "强降水"}`);
-  else if (act(m)) note.push(`15–30 km 有${m.li > 3 ? "雷暴" : "强降水"}`);
-  else if (act(fr)) note.push(`约堡方向 30 km 外有${fr.li > 3 ? "雷暴" : "强降水"}`);
-  else if (act(ot)) note.push(`约堡以外有${ot.li > 3 ? "雷暴" : "强降水"}`);
+  const what = b => b.li > 3 ? "雷暴" : "强降水", where = b => { const d = b.li > 3 && b.lb != null ? b.lb : b.b; return d == null ? "" : `（${dirName(d)}方）`; };
+  const jk = a.F.jhbKm.toFixed(0), R = a.F.R.toFixed(0);
+  if (act(n)) note.push(`15 km 内${where(n)}有${what(n)}`);
+  else if (act(m)) note.push(`15–30 km${where(m)}有${what(m)}`);
+  else if (act(fr)) note.push(`30–${jk} km${where(fr)}有${what(fr)}`);
+  else if (act(ot)) note.push(`${jk}–${R} km${where(ot)}有${what(ot)}`);
   if (wet && lvl > 0) why.push(`前 24 小时已降雨 ${om.past24.toFixed(0)} mm，地面偏湿，标准已下调 15%`);
   if (om && om.fc && om.fc.length) {
     const f3 = om.fc.slice(0, 3), sum3 = f3.reduce((s, x) => s + x.p, 0), pr3 = Math.max(...f3.map(x => x.prob ?? 0));
@@ -399,7 +402,7 @@ function boltCells(light, G) {   // 约 10 km 一格，只标闪电密集核心
 }
 function sector(c, r, d0, d1) { const pts = []; for (let b = d0; b <= d1 + .01; b += 3) pts.push(dest(c, r, b)); return pts; }
 function fitFan() { if (!map) return; const h = [cfg.lat, cfg.lon], F = fanSpec();
-  map.fitBounds(L.latLngBounds([h, ...sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2)]), {padding: [20, 20]}); }
+  map.fitBounds(L.latLngBounds([h, ...(F.width >= 360 ? sector(h, F.R, 0, 360) : sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2))]), {padding: [20, 20]}); }
 function fitNear() { if (!map) return;
   const c = [cfg.clat, cfg.clon], ext = custom ? [0, 90, 180, 270].map(b => dest(c, cfg.radius, b)) : WS_RING;
   map.fitBounds(L.latLngBounds([[cfg.lat, cfg.lon], ...streamLine(), ...ext]), {padding: [24, 24], maxZoom: 15}); }
@@ -432,10 +435,11 @@ function drawWater() {
 function drawDeco() {
   if (!map) return; deco.clearLayers();
   const h = [cfg.lat, cfg.lon], F = fanSpec(), a0 = F.dir - F.width/2, a1 = F.dir + F.width/2;
-  L.polygon([h, ...sector(h, F.R, a0, a1), h], {color: "#d32020", weight: 1.5, fillColor: "#d32020", fillOpacity: .04, interactive: false}).addTo(deco);
+  const full = F.width >= 360;
+  L.polygon(full ? sector(h, F.R, 0, 360) : [h, ...sector(h, F.R, a0, a1), h], {color: "#d32020", weight: 1.5, fillColor: "#d32020", fillOpacity: .03, interactive: false}).addTo(deco);
   for (const [r, c, t] of [[15, "#d32020", "15 km"], [30, "#ef7d00", "30 km"], [F.jhbKm, "#c9a000", "约堡 " + F.jhbKm.toFixed(0) + " km"]]) {
     if (r >= F.R) continue;
-    L.polyline(sector(h, r, a0, a1), {color: c, weight: 1.5, dashArray: "4 6", interactive: false}).addTo(deco);
+    L.polyline(full ? sector(h, r, 0, 360) : sector(h, r, a0, a1), {color: c, weight: 1.5, dashArray: "4 6", interactive: false}).addTo(deco);
     L.marker(dest(h, r, F.dir), {icon: L.divIcon({className: "lbl", html: t, iconSize: [90, 16]}), interactive: false}).addTo(deco);
   }
   L.marker(dest(h, F.R, F.dir), {icon: L.divIcon({className: "lbl", html: `${F.R.toFixed(0)} km`, iconSize: [60, 16]}), interactive: false}).addTo(deco);
@@ -470,7 +474,7 @@ function drawFrame(i) {
     ctx.imageSmoothingEnabled = false; ctx.drawImage(c, ox, oy, N*sc, N*sc);
     const P = (lat, lon) => { const [x, y] = ll2px(G, lat, lon); return [ox + x*sc, oy + y*sc]; };
     const F = fanSpec(), h = [cfg.lat, cfg.lon], path = (pts, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, j) => { const q = P(...p); j ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.stroke(); };
-    path([h, ...sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2), h], "#d32020", 1.5);
+    path(F.width >= 360 ? sector(h, F.R, 0, 360) : [h, ...sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2), h], "#d32020", 1.5);
     path(OTHER_WATER[0].line, "#8fb3c9", 2); if (!custom) { WS_LINES.forEach(l => path(l, "#3f86b8", 1.5)); path([...WS_RING, WS_RING[0]], "#0a5b88", 1.5); } path(streamLine(), "#0a5b88", 3);
     if (custom) { ctx.strokeStyle = "#0a5b88"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(...P(cfg.clat, cfg.clon), Math.max(3, cfg.radius/G.kmpp*sc), 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     ctx.fillStyle = "#d32020"; ctx.beginPath(); ctx.arc(...P(...h), 4, 0, 7); ctx.fill();
