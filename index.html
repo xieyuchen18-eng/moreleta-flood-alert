@@ -50,7 +50,11 @@ h2{font-size:16px;margin:0 0 10px}
 @media(max-width:600px){#map,#cv,#lekwena{height:430px}}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
 .tools button{min-height:38px;font-size:14px;padding:0 12px}
-input[type=range]{width:100%;margin-top:10px;accent-color:var(--water)}
+input[type=range]{width:100%;accent-color:var(--water)}
+.tl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.fcbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.fcbar button{min-height:34px;font-size:13.5px;padding:0 10px}
+.fcbar button[aria-pressed=true]{background:#8fb8d4;border-color:#8fb8d4;color:#0f1e2b}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut);margin-top:6px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -94,7 +98,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       </div>
       <div id="mapPane">
         <div id="map"></div><canvas id="cv"></canvas>
-        <input type="range" id="slider" min="0" max="0" value="0" aria-label="时次：过去 2 小时到未来 1 小时">
+        <div class="tl"><span>2 小时前</span><input type="range" id="slider" min="0" max="0" value="0" autocomplete="off" aria-label="卫星实况时次，最右为最新"><span>最新</span></div>
+        <div class="fcbar" id="fcbar" role="group" aria-label="未来 1 小时外推"><span class="note">外推：</span></div>
         <div class="tools">
           <button id="btnNear">我家附近</button>
           <button id="btnView">扇区全景</button>
@@ -434,7 +439,7 @@ function drawFrame(i) {
   if (!S || !A) return;
   const all = [...S.frames.map(f => ({t: f.t, rate: f.rate, fc: false})), ...A.fc.map(f => ({t: f.t, rate: f.rate, fc: true}))];
   const fr = all[i], isLast = i === S.frames.length - 1;
-  $("ftime").textContent = `${tstr(fr.t)} ${fr.fc ? "外推" : "卫星实况"}`;
+  $("ftime").textContent = `${tstr(fr.t)} ${fr.fc ? "外推" : isLast ? "最新卫星实况" : "卫星实况"}`;
   const c = fieldCanvas(fr.rate), G = S.G, bolts = isLast ? boltCells(S.light, G) : [];
   if (map) {
     if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: .85}).addTo(map);
@@ -492,7 +497,11 @@ function render(om, D) {
   $("stats").innerHTML = st.map(([a,b,c]) => `<div class="st"><span>${a}</span><b>${b}</b> <i>${c}</i></div>`).join("");
   const names = ["近圈 0–15 km", "中圈 15–30 km", `外圈 –${A.F.jhbKm.toFixed(0)} km`, `远圈 –${A.F.R.toFixed(0)} km`];
   $("fanrows").innerHTML = A.fan.map((b, i) => `<tr><td>${names[i]}</td><td>${fmt(b.max, 0)} mm/h</td><td>${b.heavy.toFixed(0)} km²</td><td>${b.li ? "⚡ 有" : "无"}</td></tr>`).join("");
-  const total = S.frames.length + A.fc.length; $("slider").max = total - 1; $("slider").value = S.frames.length - 1;
+  $("slider").max = S.frames.length - 1; $("slider").value = S.frames.length - 1;   // 每次加载都停在最新实况
+  $("fcbar").innerHTML = '<span class="note">外推：</span>' + A.fc.map((f, i) => `<button data-i="${S.frames.length + i}" aria-pressed="false">+${(i + 1)*10} 分钟</button>`).join("");
+  $("fcbar").querySelectorAll("button").forEach(b => b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true";
+    $("fcbar").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
+    if (on) { b.setAttribute("aria-pressed", "true"); drawFrame(+b.dataset.i); } else drawFrame(+$("slider").value); });
   drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart();
   const ago = t => Math.round((Date.now() - t)/60000), chip = (txt, old) => `<span class="chip${old ? " old" : ""}">${txt}</span>`;
   $("chips").innerHTML = demo ? chip("演示模式", true) :
@@ -567,7 +576,7 @@ $("btnSave").onclick = () => {
 };
 $("btnReset").onclick = () => { cfg = {...DEF}; custom = null; try { localStorage.removeItem("wpmCfg4"); localStorage.removeItem("wpmStream"); } catch(e) {} buildForm(); run(); };
 $("btnDemo").onclick = () => { demo = !demo; $("btnDemo").textContent = demo ? "退出演示" : "演示模式"; lastLvl = 0; prevLvl = 0; run(); };
-$("slider").oninput = e => drawFrame(+e.target.value);
+$("slider").oninput = e => { $("fcbar").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false")); drawFrame(+e.target.value); };
 $("btnView").onclick = () => fitFan();
 $("btnNear").onclick = () => fitNear();
 $("btnHome").onclick = () => { if (!homeMk) return;
