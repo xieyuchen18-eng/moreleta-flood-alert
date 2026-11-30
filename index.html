@@ -3,137 +3,172 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Moreleta Spruit 洪水预警</title>
+<title>小河沟洪水预警 · Willow Park Manor</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-/* VOICE: calm instrument for a worried resident; IDEA: a river gauge board with a storm-watch fan
-   PICTURE: map with fan toward Johannesburg, river, catchment, satellite rain + lightning
-   COLOUR: deep river blue; warning colours only for level; TYPE: system CJK sans; LAYOUT: banner, map|figures, timeline, settings */
-:root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#0c141c);--card:light-dark(#fff,#132230);--ink:light-dark(#10202e,#e3edf5);
---mut:light-dark(#5a6b7a,#93a7b8);--line:light-dark(#dbe3ea,#22384a);--river:#0b5d8a;--l0:#2e9d5b;--l1:#e8b400;--l2:#ef7d00;--l3:#d32020}
+/* VOICE: calm household instrument; IDEA: a stream gauge board — one big status, then evidence
+   PICTURE: map of the little stream + upstream ring + storm fan, satellite rain & lightning; live radar in a tab
+   COLOUR: deep water blue, warning colour only on the status; TYPE: system CJK sans; LAYOUT: status hero, map|gauge, timeline, settings */
+:root{color-scheme:light dark;--bg:light-dark(#eef3f7,#0b131a);--card:light-dark(#fff,#121f2b);--ink:light-dark(#0f1e2b,#e4edf4);
+--mut:light-dark(#5b6c7b,#93a6b6);--line:light-dark(#dbe4ec,#223546);--water:#0a5b88;--water2:light-dark(#d9ebf6,#16324a);
+--l0:#2e9d5b;--l1:#e8b400;--l2:#ef7d00;--l3:#d32020}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
-header{background:var(--river);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between}
-header h1{margin:0;font-size:22px;line-height:1.2}header small{opacity:.85}
+header{background:var(--water);color:#fff}
+.hd{max-width:1240px;margin:0 auto;padding:12px max(4vw,16px);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between}
+.hd h1{margin:0;font-size:20px;line-height:1.2}.hd small{opacity:.85;font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.16);white-space:nowrap}
+.chip.old{background:#ef7d00}
 main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 40px;display:grid;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-#banner{border-radius:12px;padding:18px 20px;color:#fff;display:grid;gap:6px;transition:background .4s}
-#banner b{font-size:clamp(26px,5vw,40px);line-height:1.1}#banner p{margin:0}#banner ul{margin:4px 0 0;padding-left:20px}
-.row{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
-@media(max-width:860px){.row{grid-template-columns:minmax(0,1fr)}}
-#map,#cv{width:100%;height:520px;border-radius:10px;background:light-dark(#e6edf2,#0f1d29)}
-@media(max-width:600px){#map,#cv{height:420px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:16px;margin:0 0 10px}
+.note{font-size:13px;color:var(--mut);margin:0}
+/* status hero */
+#hero{border-radius:16px;padding:18px 20px;color:#fff;background:#5b6c7b;display:grid;gap:14px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;transition:background .4s}
+@media(max-width:760px){#hero{grid-template-columns:minmax(0,1fr)}}
+#hero .lv{font-size:clamp(30px,6vw,46px);font-weight:700;line-height:1.05}
+#hero .ds{font-size:17px;margin-top:4px}
+#hero ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}#hero .nt{font-size:14px;opacity:.92;margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fact{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}
+.fact span{display:block;font-size:12.5px;opacity:.9}.fact b{font-size:22px;white-space:nowrap}.fact i{font-style:normal;font-size:13px;opacity:.9}
+@media(max-width:420px){.fact b{font-size:18px}}
+.herobtn{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.herobtn button{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:inherit}
+/* layout */
+.row{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.row{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.tabs button{min-height:38px}.tabs button[aria-selected=true]{background:var(--water);border-color:var(--water);color:#fff}
+#map,#cv{width:100%;height:540px;border-radius:10px;background:light-dark(#e3ecf2,#0e1b26)}
 #cv{display:none}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.st{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.st span{display:block;color:var(--mut);font-size:13px}.st b{font-size:22px;white-space:nowrap}.st i{font-style:normal;font-size:14px;color:var(--mut)}
-.fan{margin-top:12px;border-collapse:collapse;width:100%;font-size:14px}
-.fan th,.fan td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right}.fan th:first-child,.fan td:first-child{text-align:left}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
-button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-button.pri{background:var(--river);border-color:var(--river);color:#fff}
-button:focus-visible,input:focus-visible{outline:3px solid #4aa3df;outline-offset:2px}
-input[type=range]{width:100%;margin-top:8px}
-#chart{width:100%;height:180px;display:block}
-.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:6px}
+#radarPane{display:none}
+#lekwena{width:100%;height:540px;border:0;border-radius:10px;background:#222}
+@media(max-width:600px){#map,#cv,#lekwena{height:430px}}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.tools button{min-height:38px;font-size:14px;padding:0 12px}
+input[type=range]{width:100%;margin-top:10px;accent-color:var(--water)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut);margin-top:6px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.st{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--water2)}
+.st span{display:block;color:var(--mut);font-size:12.5px}.st b{font-size:21px;white-space:nowrap}.st i{font-style:normal;font-size:13px;color:var(--mut)}
+table.fan{margin-top:12px;border-collapse:collapse;width:100%;font-size:14px}
+.fan th,.fan td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.fan th:first-child,.fan td:first-child{text-align:left}
+.fan th{font-weight:600;color:var(--mut);font-size:12.5px}
+#chart{width:100%;height:170px;display:block;margin-top:4px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--water);border-color:var(--water);color:#fff}
+button.on{outline:2px solid var(--l2)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #4aa3df;outline-offset:2px}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}
 .form label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .form input{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-#msg{color:var(--mut);font-size:14px;min-height:20px}
-.note{font-size:13px;color:var(--mut);margin:0}
-h2{font-size:17px;margin:0 0 8px}
+.form h3{grid-column:1/-1;font-size:14px;margin:8px 0 0}
+#msg{color:var(--mut);font-size:13.5px;min-height:20px;margin-top:8px}
 .bolt{background:none;border:none;font-size:18px;line-height:18px;text-align:center;filter:drop-shadow(0 0 2px #000)}
-.lbl{background:none;border:none;box-shadow:none;font-weight:600;color:#0b3d5c;text-shadow:0 0 3px #fff,0 0 3px #fff}
+.lbl{background:none;border:none;box-shadow:none;font-weight:600;color:#0b3d5c;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 </style>
 </head>
 <body>
-<header><div><h1>Moreleta Spruit 短时洪水预警</h1><small>卫星降水 + 闪电 · 扇形警戒区 100 km（越过约翰内斯堡）</small></div>
-<small id="clock">—</small></header>
+<header><div class="hd">
+  <div><h1>小河沟洪水预警</h1><small>Willow Park Manor · Ouklipmuur Ave 旁的季节性小溪</small></div>
+  <div class="chips" id="chips"><span class="chip">加载中…</span></div>
+</div></header>
 <main>
-  <section id="banner" style="background:#5a6b7a"><b>正在加载卫星数据…</b><p>首次加载约需 10–30 秒</p></section>
+  <section id="hero" aria-live="polite">
+    <div><div class="lv">正在加载…</div><div class="ds">首次加载约需 10–30 秒</div></div>
+    <div></div>
+  </section>
 
   <div class="row">
     <section class="card">
-      <h2>警戒扇区与降水 <span id="ftime" class="note"></span></h2>
-      <div id="map"></div><canvas id="cv"></canvas>
-      <input type="range" id="slider" min="0" max="0" value="0" aria-label="时次">
-      <div class="leg"><span><i style="background:#ccffcc"></i>&lt;2</span><span><i style="background:#66cc66"></i>4–7</span>
-        <span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span>
-        <span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span>
-        <span>⚡ 近 30 分钟闪电密集区</span></div>
-      <p class="note">扇形弧线：15 km / 30 km / 约堡距离 / 扇区边缘（默认 100 km）；蓝色粗线 = Moreleta Spruit；虚线圈 = 上游集水区；住所标记默认锁定，点「调整住所位置」后才能拖动。</p>
-    </section>
-    <section class="card">
-      <h2>集水区实况与外推</h2>
-      <div class="stats" id="stats"></div>
-      <table class="fan"><thead><tr><th>警戒扇区</th><th>最大雨强</th><th>强降水面积</th><th>闪电</th></tr></thead><tbody id="fanrows"></tbody></table>
-      <div class="ctl">
-        <button class="pri" id="btnRefresh">立即刷新</button>
-        <button id="btnNotify">开启通知与警报声</button>
-        <button id="btnDemo">演示模式</button>
-        <button id="btnHome">调整住所位置</button>
-        <button id="btnView">回到扇区全景</button>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabMap" aria-selected="true">分析地图（卫星）</button>
+        <button role="tab" id="tabRadar" aria-selected="false">实时雷达（约 3 分钟）</button>
+        <span class="note" id="ftime"></span>
       </div>
+      <div id="mapPane">
+        <div id="map"></div><canvas id="cv"></canvas>
+        <input type="range" id="slider" min="0" max="0" value="0" aria-label="时次：过去 2 小时到未来 1 小时">
+        <div class="tools">
+          <button id="btnNear">我家附近</button>
+          <button id="btnView">扇区全景</button>
+          <button id="btnHome">调整住所位置</button>
+          <button id="btnDraw">重画我的河沟</button>
+        </div>
+        <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>我的小河沟</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
+          <span>虚线圈 = 上游汇水区</span><span>⚡ 闪电密集区</span>
+          <span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
+      </div>
+      <div id="radarPane">
+        <iframe id="lekwena" title="NWU Lekwena 实时雷达"></iframe>
+        <p class="note" style="margin-top:6px">NWU Lekwena 雷达（Potchefstroom），你家在雷达东北约 150 km。勾选 Storm tracks 可看风暴未来 30 分钟路径；距离较远，弱降水可能显示不全。© North-West University，仅供参考。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>我的小河沟 · 上游汇水区</h2>
+      <div class="stats" id="stats"></div>
+      <table class="fan"><thead><tr><th>警戒扇区（朝约堡）</th><th>最大雨强</th><th>强降水</th><th>闪电</th></tr></thead><tbody id="fanrows"></tbody></table>
+      <h2 style="margin-top:16px">上游平均雨强</h2>
+      <svg id="chart" role="img" aria-label="上游汇水区平均雨强：过去 2 小时与未来 1 小时外推"></svg>
+      <div class="leg"><span><i style="background:var(--water)"></i>卫星实况</span><span><i style="background:#8fb8d4"></i>外推</span></div>
       <p id="msg"></p>
     </section>
   </div>
 
   <section class="card">
-    <h2>实时雷达（NWU Lekwena，约 3 分钟一帧）</h2>
-    <p class="note" style="margin-bottom:8px">比卫星快得多，用来盯雷暴的实际位置和走向。比勒陀利亚东部在雷达东北方约 150 km 处：勾选 Storm tracks 可看风暴未来 30 分钟路径；距离较远，弱降水可能显示不全。</p>
-    <iframe id="lekwena" src="https://data.lekwenaradar.co.za/leaflet.html" title="NWU Lekwena 实时雷达"
-      style="width:100%;height:560px;border:0;border-radius:10px;background:#222"></iframe>
-    <p class="note" style="margin-top:6px">雷达 © North-West University Lekwena Radar（<a href="http://www.lekwenaradar.co.za/radar.html">lekwenaradar.co.za</a>），仅供参考。</p>
-  </section>
-
-  <section class="card">
-    <h2>上游集水区平均雨强（过去 2 小时 + 未来 1 小时外推）</h2>
-    <svg id="chart"></svg>
-    <div class="leg"><span><i style="background:var(--river)"></i>卫星实况</span><span><i style="background:#8fb8d4"></i>外推预报</span></div>
-  </section>
-
-  <section class="card">
-    <details><summary>设置（位置、集水区、扇区、阈值、手机推送）</summary>
+    <details><summary>设置（位置、汇水区、扇区、预警标准、手机推送）</summary>
       <div class="form" id="form"></div>
-      <div class="ctl"><button class="pri" id="btnSave">保存并刷新</button><button id="btnReset">恢复默认</button></div>
-      <p class="note">扇区朝向 = 从住所看出去的方位角（0 北、90 东、180 南、270 西），默认对准约翰内斯堡。手机推送：安装 ntfy App 并订阅同一个主题名（请取复杂一些）。</p>
+      <div class="tools"><button class="pri" id="btnSave">保存并刷新</button><button id="btnReset">恢复默认</button><button id="btnDemo">演示模式</button></div>
+      <p class="note" style="margin-top:8px">小河沟汇水面积小，涨水快：30 分钟雨量往往比 1 小时更关键。扇区朝向为方位角（0 北、90 东、180 南、270 西），留空则对准约翰内斯堡。手机推送：安装 ntfy App 并订阅同一个主题名（请取复杂一些）。</p>
     </details>
   </section>
-  <p class="note">数据：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，约 20–30 分钟延迟）与 LI 闪电（每 5 分钟，约 15 分钟延迟）；实时雷达 NWU Lekwena；Open-Meteo 降水；河道 © OpenStreetMap。卫星降水是估算值，局地暴雨可能低估。阈值为经验值，不能替代 SAWS 及市政官方预警。河水上涨时请远离河岸和低洼过水路面，切勿涉水或驾车通过积水。</p>
+  <p class="note">数据：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，约 20–30 分钟延迟）、LI 闪电（每 5 分钟，约 15 分钟延迟）；Open-Meteo；实时雷达 NWU Lekwena；水系 © OpenStreetMap。网页能自动读取的只有卫星数据；雷达画面只能看、不参与计算。卫星降水是估算值，局地暴雨可能低估。阈值为经验值，不能替代 SAWS 及市政官方预警。河水上涨时请远离河岸和低洼过水路面，切勿涉水或驾车通过积水。</p>
 </main>
 
 <script>
 {
+// ---------------- 水系（OpenStreetMap，方向 = 水流方向）
+// 我的小河沟：Willow Park Manor 内无名季节性小溪（OSM way 1137604496 + 1137604495），自 Ouklipmuur Ave 南侧向北流
+const MY_STREAM = [[-25.75658,28.33565],[-25.7561,28.33447],[-25.75513,28.33394],[-25.75434,28.33386],[-25.7536,28.33404],[-25.75193,28.33405],[-25.75103,28.33439],[-25.75012,28.33485],[-25.7496,28.33505],[-25.7486,28.33554],[-25.7471,28.33602],[-25.74628,28.33737],[-25.74577,28.33805],[-25.7455,28.33846],[-25.74453,28.33875],[-25.74381,28.3391],[-25.74219,28.33994],[-25.74151,28.34027],[-25.74073,28.34068],[-25.74035,28.34124],[-25.73988,28.34115],[-25.73932,28.34084],[-25.73856,28.34121],[-25.73815,28.34165],[-25.73672,28.34235],[-25.73395,28.34469],[-25.73255,28.3461],[-25.73179,28.34645],[-25.73112,28.34715],[-25.73056,28.34775],[-25.73013,28.34856],[-25.72978,28.34911],[-25.72944,28.34977],[-25.72893,28.34976],[-25.72833,28.3497],[-25.72758,28.35008],[-25.72699,28.3514],[-25.72642,28.35245],[-25.72607,28.35323],[-25.72515,28.35439],[-25.72443,28.35472],[-25.72359,28.35498],[-25.72309,28.35499]];
+const OTHER_WATER = [
+  {name: "Moreleta Spruit", line: [[-25.8205,28.2787],[-25.8144,28.2837],[-25.8125,28.2955],[-25.8087,28.3013],[-25.8045,28.3037],[-25.7998,28.302],[-25.7954,28.2991],[-25.7914,28.2996],[-25.7873,28.3025],[-25.782,28.3017],[-25.777,28.2972],[-25.774,28.2967],[-25.7735,28.2919],[-25.7699,28.2869],[-25.7645,28.2868],[-25.7598,28.2913],[-25.753,28.2941],[-25.7495,28.2964],[-25.7472,28.2992],[-25.7443,28.2997],[-25.7398,28.3055],[-25.7323,28.3088],[-25.7285,28.3093],[-25.7263,28.3012],[-25.7214,28.2973],[-25.7143,28.299],[-25.7101,28.2964],[-25.7023,28.2951],[-25.6931,28.2935]]},
+  {name: "小沟渠（Willow Park 北）", line: [[-25.7267,28.3438],[-25.7273,28.3438],[-25.7281,28.344],[-25.7289,28.3464],[-25.7294,28.3471],[-25.72936,28.3471],[-25.72909,28.34787],[-25.72852,28.34868],[-25.72822,28.34922],[-25.72758,28.35008]]}
+];
+
 // ---------------- 配置
 const JHB = [-26.2041, 28.0473];
-const DEF = {lat:-25.7472, lon:28.3314, clat:-25.785, clon:28.295, radius:5, fanDir:"", fanWidth:120, fanR:100,
-  y:20, o:30, r:45, rateY:15, rateO:25, wet24:25, interval:5, notifyLvl:2, ntfy:""};
-const LABEL = {lat:"住所纬度", lon:"住所经度", clat:"集水区中心纬度", clon:"集水区中心经度", radius:"集水区半径 km",
-  fanDir:"扇区朝向°（空=约堡方向）", fanWidth:"扇区张角°", fanR:"扇区半径 km（默认 100）",
-  y:"黄色 1h 面雨量 mm", o:"橙色 1h 面雨量 mm", r:"红色 1h 面雨量 mm", rateY:"黄色 雨强 mm/h", rateO:"橙色 雨强 mm/h",
-  wet24:"前 24h 偏湿 mm", notifyLvl:"通知等级（1黄 2橙 3红）", interval:"刷新间隔 分钟", ntfy:"ntfy 主题名（可空）"};
-let cfg = {...DEF};
-try { const v3 = localStorage.getItem("moreletaCfg3");
-  if (v3) Object.assign(cfg, JSON.parse(v3));
-  else { const o = JSON.parse(localStorage.getItem("moreletaCfg2") || "{}"); for (const k of ["lat","lon","clat","clon","radius","ntfy"]) if (k in o) cfg[k] = o[k]; }
+const DEF = {lat:-25.7488, lon:28.3358, clat:-25.7600, clon:28.3345, radius:2.5, fanDir:"", fanWidth:120, fanR:100,
+  y30:12, o30:20, r30:30, y:20, o:30, r:45, rateY:15, wet24:25, interval:5, notifyLvl:2, ntfy:""};
+const LABEL = {lat:"住所纬度", lon:"住所经度", clat:"汇水区中心纬度", clon:"汇水区中心经度", radius:"汇水区半径 km",
+  fanDir:"扇区朝向°（空=约堡）", fanWidth:"扇区张角°", fanR:"扇区半径 km",
+  y30:"黄色：30 分钟雨量 mm", o30:"橙色：30 分钟雨量 mm", r30:"红色：30 分钟雨量 mm",
+  y:"黄色：1 小时雨量 mm", o:"橙色：1 小时雨量 mm", r:"红色：1 小时雨量 mm", rateY:"强降水雨强 mm/h",
+  wet24:"前 24h 偏湿 mm", interval:"刷新间隔 分钟", notifyLvl:"通知等级（1黄 2橙 3红）", ntfy:"ntfy 主题名（可空）"};
+const GROUPS = {lat:"位置与汇水区", fanDir:"警戒扇区", y30:"预警标准", interval:"刷新与通知"};
+const TEXT_KEYS = ["ntfy", "fanDir"];
+let cfg = {...DEF}, stream = MY_STREAM;
+try { const v4 = localStorage.getItem("wpmCfg4");
+  if (v4) Object.assign(cfg, JSON.parse(v4));
+  else { const o = JSON.parse(localStorage.getItem("moreletaCfg3") || "{}");   // 旧版：只保留与位置无关的设置
+    for (const k of ["fanDir","fanWidth","fanR","notifyLvl","ntfy"]) if (k in o && o[k] !== "") cfg[k] = o[k]; }
+  const st = JSON.parse(localStorage.getItem("wpmStream") || "null"); if (Array.isArray(st) && st.length > 1) stream = st;
 } catch(e) {}
-if (cfg.fanR === "") cfg.fanR = 100;   // 旧版设置迁移
-if (+cfg.interval === 10) cfg.interval = 5;
-
-// Moreleta Spruit 河道（OpenStreetMap，简化）
-const RIVER = [[[-25.8205,28.2787],[-25.8161,28.2804],[-25.8144,28.2837],[-25.8123,28.2907],[-25.8125,28.2955],[-25.8102,28.3006],[-25.8087,28.3013],[-25.8062,28.3029],[-25.8045,28.3037],[-25.8023,28.3032],[-25.7998,28.302],[-25.7976,28.2995],[-25.7954,28.2991],[-25.7939,28.2988],[-25.7914,28.2996],[-25.7889,28.3015],[-25.7873,28.3025],[-25.7848,28.3023],[-25.782,28.3017],[-25.7793,28.2995],[-25.777,28.2972],[-25.774,28.2967],[-25.7728,28.2939],[-25.7735,28.2919],[-25.774,28.2909],[-25.7721,28.2886],[-25.7699,28.2869],[-25.7669,28.2864],[-25.7645,28.2868],[-25.7628,28.2876],[-25.7598,28.2913],[-25.7556,28.2927],[-25.753,28.2941],[-25.7517,28.2964],[-25.7495,28.2964],[-25.7483,28.2968],[-25.7472,28.2992],[-25.7462,28.3003],[-25.7448,28.2981],[-25.7443,28.2997],[-25.7426,28.3023],[-25.7398,28.3055],[-25.7368,28.3071],[-25.7323,28.3088],[-25.7285,28.3093],[-25.7271,28.3047],[-25.7263,28.3012],[-25.7247,28.2996],[-25.7214,28.2973],[-25.7172,28.2985],[-25.7143,28.299],[-25.7135,28.2951],[-25.7101,28.2964],[-25.7065,28.2957],[-25.7023,28.2951],[-25.6981,28.2957],[-25.6957,28.2955],[-25.6931,28.2935],[-25.6888,28.2924],[-25.6864,28.2907],[-25.6832,28.2907],[-25.6804,28.29],[-25.6773,28.2913],[-25.6735,28.2926],[-25.6706,28.2928],[-25.6678,28.2943],[-25.6666,28.2969],[-25.6644,28.2987],[-25.6643,28.3025],[-25.6605,28.3064],[-25.6577,28.3079],[-25.655,28.3088],[-25.6522,28.3125],[-25.6514,28.3153],[-25.6526,28.3178],[-25.6516,28.3196],[-25.651,28.3231],[-25.6486,28.328]]];
 
 const N = 320, LA = 1.05;                      // 分析网格：住所为中心 ±1.05° 纬度（约 ±117 km）
-const LEVELS = [["绿色","无明显风险","var(--l0)"],["黄色预警","注意：河水可能上涨","var(--l1)"],
-  ["橙色预警","短时洪水可能，远离河岸低洼处","var(--l2)"],["红色预警","短时洪水很可能发生，立即远离河道！","var(--l3)"]];
-// H40B 色标（GeoServer intervals）：颜色 → 区间代表雨强 mm/h
+const LEVELS = [["绿色","无明显风险","var(--l0)"],["黄色预警","注意：小河沟可能涨水","var(--l1)"],
+  ["橙色预警","可能短时涨水漫溢，远离沟边和低洼路面","var(--l2)"],["红色预警","很可能漫溢，立即远离河沟！","var(--l3)"]];
 const PAL = [["ccffcc",1],["99e699",3],["66cc66",5.5],["33b333",8.5],["3399cc",12.5],["3366ff",17.5],["0000ff",22.5],["6600cc",27.5],["9933cc",35],["cc0099",45],["800080",60]]
   .map(([h,v]) => [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16), v]);
 const WMS = "https://view.eumetsat.int/geoserver/mtg_fd";
+const DIRS = "北 东北 东 东南 南 西南 西 西北".split(" ");
+const dirName = b => DIRS[Math.floor(((b + 22.5) % 360)/45)];
 
 const $ = id => document.getElementById(id);
 const say = t => { $("msg").textContent = t; };
@@ -148,14 +183,19 @@ function geo() {
 }
 const ll2px = (G, lat, lon) => [(lon - G.w)/(G.e - G.w)*N, (G.n - lat)/(G.n - G.s)*N];
 const px2ll = (G, x, y) => [G.n - y/N*(G.n - G.s), G.w + x/N*(G.e - G.w)];
-function distBear(a, b) {   // km, 方位角
+function distBear(a, b) {
   const dy = (b[0] - a[0])*111.0, dx = (b[1] - a[1])*111.32*Math.cos(rad(a[0]));
   return [Math.hypot(dx, dy), (Math.atan2(dx, dy)*180/Math.PI + 360) % 360];
 }
 const dest = (p, km, b) => [p[0] + km*Math.cos(rad(b))/111.0, p[1] + km*Math.sin(rad(b))/(111.32*Math.cos(rad(p[0])))];
+const lineKm = l => l.slice(1).reduce((s, p, i) => s + distBear(l[i], p)[0], 0);
 function fanSpec() {
   const [d, b] = distBear([cfg.lat, cfg.lon], JHB);
-  return {dir: cfg.fanDir === "" ? b : +cfg.fanDir, width: +cfg.fanWidth || 120, R: Math.min(110, cfg.fanR === "" ? d : +cfg.fanR), jhbKm: d};
+  return {dir: cfg.fanDir === "" ? b : +cfg.fanDir, width: +cfg.fanWidth || 120, R: Math.min(110, +cfg.fanR || 100), jhbKm: d};
+}
+function catchFromLine(l) {   // 按水流方向：起点为上游。汇水区圆心取上游起点向下游 1/3 处，半径随长度
+  const km = lineKm(l), start = l[0], mid = l[Math.floor(l.length/3)];
+  return {clat: +((start[0]*2 + mid[0])/3).toFixed(4), clon: +((start[1]*2 + mid[1])/3).toFixed(4), radius: +Math.min(4, Math.max(1.5, km*.45)).toFixed(1)};
 }
 
 // ---------------- 数据获取
@@ -188,7 +228,8 @@ async function fetchSat() {
   const ok = frames.filter(Boolean); if (ok.length < 3) throw new Error("卫星降水数据不足");
   const light = new Uint8Array(N*N);
   await Promise.all(Array.from({length: 6}, (_, i) => tL - i*300000).map(async t => {
-    try { const d = await wmsGrid("li_afa", new Date(t).toISOString()); for (let i = 0; i < N*N; i++) if (d[i*4+3] > 0 && d[i*4+1] < 150) light[i] = Math.max(light[i], d[i*4+1] < 80 ? 2 : 1); } catch(e) {}   // 1=闪电较多（橙）2=闪电密集核心（红），浅黄零星范围忽略
+    try { const d = await wmsGrid("li_afa", new Date(t).toISOString());
+      for (let i = 0; i < N*N; i++) if (d[i*4+3] > 0 && d[i*4+1] < 150) light[i] = Math.max(light[i], d[i*4+1] < 80 ? 2 : 1); } catch(e) {}
   }));
   return {frames: ok, light, tL, G: geo()};
 }
@@ -205,9 +246,9 @@ async function fetchOM() {
 }
 function demoSat() {   // 约堡方向来的雷暴，45 km/h 向东北移动
   const G = geo(), k = G.kmpp, v = 45/6/k/Math.SQRT2, t0 = Math.floor(Date.now()/600000)*600000 - 12*600000;
-  const frames = [], light = new Uint8Array(N*N); let cx, cy;
+  const [hx, hy] = ll2px(G, cfg.clat, cfg.clon), frames = [], light = new Uint8Array(N*N); let cx, cy;
   for (let i = 0; i < 13; i++) {
-    cx = N/2 - 30 - v*(12-i); cy = N/2 + 30 + v*(12-i); const rr = new Float32Array(N*N);
+    cx = hx - 22 - v*(12-i); cy = hy + 22 + v*(12-i); const rr = new Float32Array(N*N);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const c = 55*Math.exp(-((x-cx)**2/120 + (y-cy)**2/60)), a = 6*Math.exp(-((x-cx+15)**2 + (y-cy-15)**2)/900), r = Math.max(c, a);
       rr[y*N+x] = r < .5 ? 0 : PAL.reduce((b,p) => Math.abs(p[3]-r) < Math.abs(b-r) ? p[3] : b, 1);
@@ -237,15 +278,17 @@ function motion(a, b, steps) {
 }
 function analyse(S) {
   const {frames, light, G} = S, k = G.kmpp, home = [cfg.lat, cfg.lon], F = fanSpec();
-  const [ccx, ccy] = ll2px(G, cfg.clat, cfg.clon), rpx = cfg.radius/k;
-  const catch_ = [], band = new Int8Array(N*N).fill(-1);
+  const [ccx, ccy] = ll2px(G, cfg.clat, cfg.clon), rpx = Math.max(cfg.radius/k, .8);
+  const catch_ = [], band = new Int8Array(N*N).fill(-1), dHome = new Float32Array(N*N), bHome = new Float32Array(N*N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y*N+x; if (Math.hypot(x-ccx, y-ccy) <= rpx) catch_.push(i);
-    const [d, b] = distBear(home, px2ll(G, x+.5, y+.5)); let db = Math.abs(b - F.dir) % 360; if (db > 180) db = 360 - db;
+    const i = y*N+x; if (Math.hypot(x+.5-ccx, y+.5-ccy) <= rpx) catch_.push(i);
+    const [d, b] = distBear(home, px2ll(G, x+.5, y+.5)); dHome[i] = d; bHome[i] = b;
+    let db = Math.abs(b - F.dir) % 360; if (db > 180) db = 360 - db;
     if (d <= F.R && db <= F.width/2) band[i] = d <= 15 ? 0 : d <= 30 ? 1 : d <= F.jhbKm ? 2 : 3;
   }
-  const mean = a => catch_.reduce((s,i) => s + a[i], 0)/Math.max(1, catch_.length);
-  const frac = a => catch_.reduce((s,i) => s + (a[i] >= cfg.rateY ? 1 : 0), 0)/Math.max(1, catch_.length);
+  if (!catch_.length) { const [x, y] = [Math.floor(ccx), Math.floor(ccy)]; catch_.push(y*N+x); }
+  const mean = a => catch_.reduce((s,i) => s + a[i], 0)/catch_.length;
+  const frac = a => catch_.reduce((s,i) => s + (a[i] >= cfg.rateY ? 1 : 0), 0)/catch_.length;
   const max = a => catch_.reduce((m,i) => Math.max(m, a[i]), 0);
   const tl = frames.at(-1).t, dt = 1/6;
   const past = frames.map(f => ({t: f.t, mean: mean(f.rate), peak: max(f.rate)}));
@@ -254,154 +297,192 @@ function analyse(S) {
   const peak = Math.max(0, ...past.filter(p => p.t > tl - 1800000).map(p => p.peak));
   const now = frames.at(-1).rate;
   const fan = [0,1,2,3].map(() => ({max: 0, heavy: 0, li: 0}));
-  for (let i = 0; i < N*N; i++) { const b = band[i]; if (b < 0) continue;
-    fan[b].max = Math.max(fan[b].max, now[i]); if (now[i] >= cfg.rateY) fan[b].heavy += k*k; if (light[i]) fan[b].li++; }
+  let nearRain = null, nearLi = null;
+  for (let i = 0; i < N*N; i++) {
+    if (now[i] >= cfg.rateY && (!nearRain || dHome[i] < nearRain.d)) nearRain = {d: dHome[i], b: bHome[i], i};
+    if (light[i] && (!nearLi || dHome[i] < nearLi.d)) nearLi = {d: dHome[i], b: bHome[i]};
+    const b = band[i]; if (b < 0) continue;
+    fan[b].max = Math.max(fan[b].max, now[i]); if (now[i] >= cfg.rateY) fan[b].heavy += k*k; if (light[i]) fan[b].li++;
+  }
   let liCatch = 0; for (const i of catch_) if (light[i]) liCatch++;
   const st = frames.length >= 3 ? 2 : 1, mv = motion(frames.at(-1-st).rate, now, st);
+  const speed = Math.hypot(mv.vy, mv.vx)*k*6, heading = (Math.atan2(mv.vx, -mv.vy)*180/Math.PI + 360) % 360;
   const fc = []; let fc30 = 0, fc1h = 0, fcPeak = 0, eta = null;
   for (let s = 1; s <= 6; s++) {
     const r = shift(now, Math.round(mv.vy*s), Math.round(mv.vx*s)), m = mean(r), p = max(r);
     fc1h += m*dt; if (s <= 3) fc30 += m*dt; fcPeak = Math.max(fcPeak, p);
-    if (eta == null && frac(r) >= .1) eta = s*10;   // 强降水覆盖集水区 ≥10% 才算"到达"
+    if (eta == null && frac(r) >= .1) eta = s*10;
     fc.push({t: tl + s*600000, mean: m, rate: r});
   }
   if (frac(now) >= .1) eta = 0;
-  const speed = Math.hypot(mv.vy, mv.vx)*k*6, heading = (Math.atan2(mv.vx, -mv.vy)*180/Math.PI + 360) % 360;
+  if (nearRain && mv.conf > .2 && speed > 5) {      // 最近强降水是否朝我家来：速度在"指向我家"方向上的分量
+    const toward = speed*Math.cos(rad(heading - ((nearRain.b + 180) % 360)));
+    nearRain.eta = toward > 5 ? Math.round(nearRain.d/toward*60) : null;
+  }
   return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F,
-          maxNow: max(now), fracNow: frac(now)};
+          maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length};
 }
 function decide(a, om) {
-  // 原则：只有"上游真的会下够多的雨"才升级；远处的雷暴、零星闪电只作提示，不单独拉高等级
-  const wet = om && om.past24 >= cfg.wet24, f = wet ? .85 : 1, Y = cfg.y*f, O = cfg.o*f, R = cfg.r*f;
+  // 原则：只有"上游真的会下够多的雨"才升级；远处雷暴、零星闪电只作提示
+  const wet = om && om.past24 >= cfg.wet24, f = wet ? .85 : 1;
   const why = [], note = []; let lvl = 0;
-  const roll = Math.max(a.obs1h, a.fc1h, a.obs30 + a.fc30);           // 未来/过去 1 小时上游面雨量
-  for (const [i, t] of [[3,R],[2,O],[1,Y]]) if (roll >= t) { lvl = i; why.push(`上游集水区 1 小时面雨量（实况+外推）约 ${fmt(roll)} mm，达到${LEVELS[i][0].replace("预警","")}标准 ${t.toFixed(0)} mm`); break; }
-  // 大面积强降水正在/即将覆盖上游：最多升到黄色；若同时雨量已接近橙色标准，升到橙色
+  const r30 = Math.max(a.obs30, a.fc30), r60 = Math.max(a.obs1h, a.fc1h, a.obs30 + a.fc30);
+  for (const [i, t30, t60] of [[3, cfg.r30, cfg.r], [2, cfg.o30, cfg.o], [1, cfg.y30, cfg.y]]) {
+    if (r30 >= t30*f) { lvl = i; why.push(`上游 30 分钟雨量约 ${fmt(r30)} mm，达到${LEVELS[i][0].replace("预警","")}标准 ${(t30*f).toFixed(0)} mm`); break; }
+    if (r60 >= t60*f) { lvl = i; why.push(`上游 1 小时雨量约 ${fmt(r60)} mm，达到${LEVELS[i][0].replace("预警","")}标准 ${(t60*f).toFixed(0)} mm`); break; }
+  }
+  const Y = cfg.y30*f;
   if (a.eta != null && a.eta <= 30) {
-    if (roll >= Y*.7) { lvl = Math.max(lvl, roll >= O*.8 ? 2 : 1); why.push(a.eta === 0 ? "大片强降水正在上游集水区" : `大片强降水约 ${a.eta} 分钟后覆盖上游集水区`); }
+    if (r30 >= Y*.6) { lvl = Math.max(lvl, r30 >= cfg.o30*f*.8 ? 2 : 1); why.push(a.eta === 0 ? "成片强降水正在上游" : `成片强降水约 ${a.eta} 分钟后到达上游`); }
     else note.push(a.eta === 0 ? "上游有局部强降水，雨量尚不大" : `强降水约 ${a.eta} 分钟后可能到达上游`);
   } else if (a.eta != null) note.push(`强降水约 ${a.eta} 分钟后可能到达上游`);
-  if (a.liCatch > 0) { if (roll >= Y*.5) { lvl = Math.max(lvl, 1); why.push("上游集水区有雷暴（闪电）并伴随明显降雨"); } else note.push("上游附近有闪电"); }
+  if (a.liCatch > 0) { if (r30 >= Y*.5) { lvl = Math.max(lvl, 1); why.push("上游有雷暴（闪电）并伴随明显降雨"); } else note.push("上游附近有闪电"); }
+  if (a.nearRain && a.nearRain.eta != null && a.nearRain.eta <= 60 && a.nearRain.d > 3) note.push(`${a.nearRain.d.toFixed(0)} km 外（${dirName(a.nearRain.b)}方）的强降水正朝这边移动，约 ${a.nearRain.eta} 分钟后到`);
   const [n, m, fr, ot] = a.fan, act = b => b.heavy >= 10 || b.li > 3;
-  if (act(n)) note.push(`15 km 内有${n.li > 3 ? "雷暴" : "强降水"}，留意上游变化`);
+  if (act(n)) note.push(`15 km 内有${n.li > 3 ? "雷暴" : "强降水"}`);
   else if (act(m)) note.push(`15–30 km 有${m.li > 3 ? "雷暴" : "强降水"}`);
   else if (act(fr)) note.push(`约堡方向 30 km 外有${fr.li > 3 ? "雷暴" : "强降水"}`);
   else if (act(ot)) note.push(`约堡以外有${ot.li > 3 ? "雷暴" : "强降水"}`);
-  if (wet && lvl > 0) why.push(`前 24 小时已降雨 ${om.past24.toFixed(0)} mm，河道偏满，阈值已下调 15%`);
-  if (om && om.next1h >= Y && lvl === 0) note.push(`数值预报未来 1 小时约 ${fmt(om.next1h)} mm，留意`);
+  if (wet && lvl > 0) why.push(`前 24 小时已降雨 ${om.past24.toFixed(0)} mm，地面偏湿，标准已下调 15%`);
+  if (om && om.next1h >= Y && lvl === 0) note.push(`数值预报未来 1 小时约 ${fmt(om.next1h)} mm`);
   return {lvl, why, note};
 }
 
 // ---------------- 地图
-let map = null, ov = null, liLayer = null, deco = null, homeMk = null, S = null, A = null;
-function fieldCanvas(rate, light) {
+let map = null, ov = null, liLayer = null, deco = null, water = null, homeMk = null, S = null, A = null, drawing = null;
+function fieldCanvas(rate) {
   const c = document.createElement("canvas"); c.width = c.height = N;
   const ctx = c.getContext("2d"), im = ctx.createImageData(N, N);
   for (let i = 0; i < N*N; i++) { const v = rate[i]; if (v > 0) { const p = PAL.find(p => p[3] === v) || PAL[0];
-      im.data[i*4] = p[0]; im.data[i*4+1] = p[1]; im.data[i*4+2] = p[2]; im.data[i*4+3] = 170; }
-  }
+      im.data[i*4] = p[0]; im.data[i*4+1] = p[1]; im.data[i*4+2] = p[2]; im.data[i*4+3] = 165; } }
   ctx.putImageData(im, 0, 0); return c;
 }
-function boltCells(light, G) {   // 闪电像元按约 7 km 方格归并，每格一个 ⚡
-  const B = 14, out = [];   // 约 10 km 一格，只标闪电密集核心
+function boltCells(light, G) {   // 约 10 km 一格，只标闪电密集核心
+  const B = 14, out = [];
   for (let by = 0; by < N; by += B) for (let bx = 0; bx < N; bx += B) {
     let n = 0; for (let y = by; y < Math.min(N, by+B); y++) for (let x = bx; x < Math.min(N, bx+B); x++) n += light[y*N+x] === 2 ? 1 : 0;
     if (n >= B*B*.25) out.push({ll: px2ll(G, bx + B/2, by + B/2), x: bx + B/2, y: by + B/2, n});
   }
   return out.sort((a, b) => b.n - a.n).slice(0, 400);
 }
-function fitFan() {
-  if (!map) return; const h = [cfg.lat, cfg.lon], F = fanSpec();
-  map.fitBounds(L.latLngBounds([h, ...sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2)]), {padding: [20, 20]});
-}
 function sector(c, r, d0, d1) { const pts = []; for (let b = d0; b <= d1 + .01; b += 3) pts.push(dest(c, r, b)); return pts; }
+function fitFan() { if (!map) return; const h = [cfg.lat, cfg.lon], F = fanSpec();
+  map.fitBounds(L.latLngBounds([h, ...sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2)]), {padding: [20, 20]}); }
+function fitNear() { if (!map) return;
+  map.fitBounds(L.latLngBounds([[cfg.lat, cfg.lon], ...stream, dest([cfg.clat, cfg.clon], cfg.radius, 180), dest([cfg.clat, cfg.clon], cfg.radius, 0),
+    dest([cfg.clat, cfg.clon], cfg.radius, 90), dest([cfg.clat, cfg.clon], cfg.radius, 270)]), {padding: [24, 24], maxZoom: 15}); }
 function initMap() {
   if (typeof L === "undefined") { $("map").style.display = "none"; $("cv").style.display = "block"; return; }
   map = L.map("map");
-  let v = null; try { v = JSON.parse(localStorage.getItem("moreletaView") || "null"); } catch(e) {}
-  if (v) map.setView([v.lat, v.lng], v.z); else fitFan();
-  map.on("moveend", () => { const c = map.getCenter(); try { localStorage.setItem("moreletaView", JSON.stringify({lat: c.lat, lng: c.lng, z: map.getZoom()})); } catch(e) {} });
+  let v = null; try { v = JSON.parse(localStorage.getItem("wpmView") || "null"); } catch(e) {}
+  if (v) map.setView([v.lat, v.lng], v.z); else map.setView([cfg.lat - .05, cfg.lon - .04], 11);
+  map.on("moveend", () => { const c = map.getCenter(); try { localStorage.setItem("wpmView", JSON.stringify({lat: c.lat, lng: c.lng, z: map.getZoom()})); } catch(e) {} });
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-    {maxZoom: 16, attribution: "© Esri · 降水/闪电 © EUMETSAT H SAF · 河道 © OpenStreetMap"}).addTo(map);
-  deco = L.layerGroup().addTo(map);
+    {maxZoom: 17, attribution: "© Esri · 降水/闪电 © EUMETSAT H SAF · 水系 © OpenStreetMap"}).addTo(map);
+  map.createPane("water"); map.getPane("water").style.zIndex = 450;
+  deco = L.layerGroup().addTo(map); water = L.layerGroup().addTo(map);
+  map.on("click", e => { if (!drawing) return; drawing.pts.push([+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]); drawing.line.setLatLngs(drawing.pts);
+    say(`已点 ${drawing.pts.length} 个点。继续沿河沟往下游点，完成后再按「完成」。`); });
+}
+function drawWater() {
+  if (!map) return; water.clearLayers();
+  for (const w of OTHER_WATER) {
+    const pl = L.polyline(w.line, {pane: "water", color: "#8fb3c9", weight: 4, opacity: .9}).bindTooltip(`${w.name} · 点击设为我的河沟`, {sticky: true}).addTo(water);
+    pl.on("click", () => { if (drawing) return; setStream(w.line); say(`已改为：${w.name}。汇水区已按它的上游重新设置。`); });
+  }
+  L.polyline(stream, {pane: "water", color: "#ffffff", weight: 9, opacity: .9}).addTo(water);
+  L.polyline(stream, {pane: "water", color: "#0a5b88", weight: 5}).bindTooltip("我的小河沟（水流方向 →）", {sticky: true}).addTo(water);
+  const end = stream.at(-1), pre = stream.at(-2), [, b] = distBear(pre, end);
+  L.polyline([dest(end, .12, (b + 150) % 360), end, dest(end, .12, (b + 210) % 360)], {pane: "water", color: "#0a5b88", weight: 4}).addTo(water);
 }
 function drawDeco() {
   if (!map) return; deco.clearLayers();
   const h = [cfg.lat, cfg.lon], F = fanSpec(), a0 = F.dir - F.width/2, a1 = F.dir + F.width/2;
-  const fanPoly = [h, ...sector(h, F.R, a0, a1), h];
-  L.polygon(fanPoly, {color: "#d32020", weight: 2, fillColor: "#d32020", fillOpacity: .05}).addTo(deco);
+  L.polygon([h, ...sector(h, F.R, a0, a1), h], {color: "#d32020", weight: 1.5, fillColor: "#d32020", fillOpacity: .04, interactive: false}).addTo(deco);
   for (const [r, c, t] of [[15, "#d32020", "15 km"], [30, "#ef7d00", "30 km"], [F.jhbKm, "#c9a000", "约堡 " + F.jhbKm.toFixed(0) + " km"]]) {
     if (r >= F.R) continue;
-    L.polyline(sector(h, r, a0, a1), {color: c, weight: 2, dashArray: "4 6"}).addTo(deco);
-    L.marker(dest(h, r, F.dir), {icon: L.divIcon({className: "lbl", html: t, iconSize: [90, 16]})}).addTo(deco);
+    L.polyline(sector(h, r, a0, a1), {color: c, weight: 1.5, dashArray: "4 6", interactive: false}).addTo(deco);
+    L.marker(dest(h, r, F.dir), {icon: L.divIcon({className: "lbl", html: t, iconSize: [90, 16]}), interactive: false}).addTo(deco);
   }
-  L.marker(dest(h, F.R, F.dir), {icon: L.divIcon({className: "lbl", html: `${F.R.toFixed(0)} km`, iconSize: [60, 16]})}).addTo(deco);
-  L.circleMarker(JHB, {radius: 5, color: "#333", fillColor: "#333", fillOpacity: 1}).bindTooltip("约翰内斯堡", {permanent: true, direction: "right"}).addTo(deco);
-  for (const line of RIVER) L.polyline(line, {color: "#0b5d8a", weight: 5, opacity: .85}).bindTooltip("Moreleta Spruit").addTo(deco);
-  L.circle([cfg.clat, cfg.clon], {radius: cfg.radius*1000, color: "#0b5d8a", weight: 2, dashArray: "6 6", fill: false}).bindTooltip("上游集水区").addTo(deco);
+  L.marker(dest(h, F.R, F.dir), {icon: L.divIcon({className: "lbl", html: `${F.R.toFixed(0)} km`, iconSize: [60, 16]}), interactive: false}).addTo(deco);
+  L.circleMarker(JHB, {radius: 4, color: "#333", fillColor: "#333", fillOpacity: 1}).bindTooltip("约翰内斯堡", {permanent: true, direction: "right"}).addTo(deco);
+  L.circle([cfg.clat, cfg.clon], {radius: cfg.radius*1000, color: "#0a5b88", weight: 2, dashArray: "6 6", fillColor: "#0a5b88", fillOpacity: .06}).bindTooltip("上游汇水区（按这里的雨量判断）").addTo(deco);
   if (A && A.conf > .2 && A.speed > 3) {
-    const e = [cfg.clat, cfg.clon], s = dest(e, A.speed*.5, (A.heading + 180) % 360);
-    L.polyline([s, e], {color: "#111", weight: 4}).bindTooltip(`风暴移动 ${A.speed.toFixed(0)} km/h`).addTo(deco);
-    L.polyline([dest(e, 2.5, (A.heading + 150) % 360), e, dest(e, 2.5, (A.heading + 210) % 360)], {color: "#111", weight: 4}).addTo(deco);
+    const e = [cfg.clat, cfg.clon], s = dest(e, Math.max(4, A.speed*.25), (A.heading + 180) % 360);
+    L.polyline([s, e], {color: "#111", weight: 3, interactive: false}).addTo(deco);
+    L.polyline([dest(e, 1, (A.heading + 150) % 360), e, dest(e, 1, (A.heading + 210) % 360)], {color: "#111", weight: 3}).bindTooltip(`降水系统移动 ${A.speed.toFixed(0)} km/h`).addTo(deco);
   }
   if (!homeMk) {
-    homeMk = L.marker(h, {draggable: false, title: "住所"}).addTo(map).bindTooltip("住所");
-    homeMk.on("dragend", () => { const p = homeMk.getLatLng(); cfg.lat = +p.lat.toFixed(4); cfg.lon = +p.lng.toFixed(4); save(); buildForm();
-      homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; say(`住所已更新为 ${cfg.lat}, ${cfg.lon}，正在重新计算…`); run(); });
+    homeMk = L.marker(h, {draggable: false, title: "住所", zIndexOffset: 1000}).addTo(map).bindTooltip("住所");
+    homeMk.on("dragend", () => { const p = homeMk.getLatLng(); cfg.lat = +p.lat.toFixed(5); cfg.lon = +p.lng.toFixed(5); save(); buildForm();
+      homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; $("btnHome").classList.remove("on"); say(`住所已更新为 ${cfg.lat}, ${cfg.lon}，正在重新计算…`); run(); });
   } else homeMk.setLatLng(h);
 }
 function drawFrame(i) {
   if (!S || !A) return;
   const all = [...S.frames.map(f => ({t: f.t, rate: f.rate, fc: false})), ...A.fc.map(f => ({t: f.t, rate: f.rate, fc: true}))];
   const fr = all[i], isLast = i === S.frames.length - 1;
-  $("ftime").textContent = `${tstr(fr.t)} ${fr.fc ? "（外推）" : "（卫星实况）"}`;
-  const c = fieldCanvas(fr.rate, isLast ? S.light : null), G = S.G;
-  const bolts = isLast ? boltCells(S.light, G) : [];
-  if (map) { if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: .85}).addTo(map);
+  $("ftime").textContent = `${tstr(fr.t)} ${fr.fc ? "外推" : "卫星实况"}`;
+  const c = fieldCanvas(fr.rate), G = S.G, bolts = isLast ? boltCells(S.light, G) : [];
+  if (map) {
+    if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: .85}).addTo(map);
     if (!liLayer) liLayer = L.layerGroup().addTo(map); liLayer.clearLayers();
     const icon = L.divIcon({className: "bolt", html: "⚡", iconSize: [18, 18], iconAnchor: [9, 9]});
-    for (const b of bolts) L.marker(b.ll, {icon, interactive: false, keyboard: false}).addTo(liLayer); }
-  else {
+    for (const b of bolts) L.marker(b.ll, {icon, interactive: false, keyboard: false}).addTo(liLayer);
+  } else {
     const cv = $("cv"), W = cv.clientWidth, H = cv.clientHeight; cv.width = W; cv.height = H;
     const ctx = cv.getContext("2d"), sc = Math.min(W, H)/N, ox = (W - N*sc)/2, oy = (H - N*sc)/2;
     ctx.imageSmoothingEnabled = false; ctx.drawImage(c, ox, oy, N*sc, N*sc);
     const P = (lat, lon) => { const [x, y] = ll2px(G, lat, lon); return [ox + x*sc, oy + y*sc]; };
-    const F = fanSpec(), h = [cfg.lat, cfg.lon];
-    ctx.strokeStyle = "#d32020"; ctx.lineWidth = 2; ctx.beginPath();
-    [h, ...sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2), h].forEach((p, j) => { const q = P(...p); j ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.stroke();
-    ctx.strokeStyle = "#0b5d8a"; ctx.lineWidth = 3; ctx.beginPath(); RIVER[0].forEach((p, j) => { const q = P(...p); j ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.stroke();
-    ctx.fillStyle = "#d32020"; ctx.beginPath(); ctx.arc(...P(...h), 5, 0, 7); ctx.fill();
-    ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const F = fanSpec(), h = [cfg.lat, cfg.lon], path = (pts, col, w) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach((p, j) => { const q = P(...p); j ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.stroke(); };
+    path([h, ...sector(h, F.R, F.dir - F.width/2, F.dir + F.width/2), h], "#d32020", 1.5);
+    path(OTHER_WATER[0].line, "#8fb3c9", 2); path(stream, "#0a5b88", 3);
+    ctx.strokeStyle = "#0a5b88"; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(...P(cfg.clat, cfg.clon), Math.max(3, cfg.radius/G.kmpp*sc), 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#d32020"; ctx.beginPath(); ctx.arc(...P(...h), 4, 0, 7); ctx.fill();
+    ctx.font = "15px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     for (const b of bolts) ctx.fillText("⚡", ox + b.x*sc, oy + b.y*sc);
   }
 }
 function drawChart() {
   const s = $("chart"), W = s.clientWidth, H = s.clientHeight, pts = [...A.past.map(p => ({...p, fc: false})), ...A.fc.map(p => ({...p, fc: true}))];
+  if (!W) return;
   const mx = Math.max(5, ...pts.map(p => p.mean))*1.15, pad = 30, bw = (W - pad - 8)/pts.length, yv = v => H - 22 - (v/mx)*(H - 34);
   let g = "";
   for (const v of [0, mx/2, mx].map(Math.round)) g += `<line x1="${pad}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="currentColor" opacity=".15"/><text x="${pad-4}" y="${yv(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${v}</text>`;
   pts.forEach((p, i) => { const x = pad + i*bw + 1, y = yv(p.mean);
-    g += `<rect x="${x}" y="${y}" width="${Math.max(1, bw-2)}" height="${H-22-y}" fill="${p.fc ? "#8fb8d4" : "var(--river)"}"><title>${tstr(p.t)} ${fmt(p.mean)} mm/h</title></rect>`;
-    if (i % (W < 520 ? 6 : 3) === 0) g += `<text x="${x + bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${tstr(p.t)}</text>`; });
+    g += `<rect x="${x}" y="${y}" width="${Math.max(1, bw-2)}" height="${H-22-y}" rx="2" fill="${p.fc ? "#8fb8d4" : "var(--water)"}"><title>${tstr(p.t)} ${fmt(p.mean)} mm/h</title></rect>`;
+    if (i % (W < 420 ? 6 : 3) === 0) g += `<text x="${x + bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${tstr(p.t)}</text>`; });
   s.innerHTML = g + `<text x="${pad}" y="11" font-size="11" fill="currentColor" opacity=".7">mm/h</text>`;
 }
 function render(om, D) {
-  const [name, desc, col] = LEVELS[D.lvl];
-  $("banner").style.background = col; $("banner").style.color = D.lvl === 1 ? "#1d1600" : "#fff";
-  $("banner").innerHTML = `<b>${name}</b><p>${desc}</p>${D.why.length ? "<ul>" + D.why.map(w => `<li>${w}</li>`).join("") + "</ul>" : ""}${D.note.length ? `<p style="opacity:.9">关注：${D.note.join("；")}</p>` : (D.why.length ? "" : "<p>上游没有足以引发河水上涨的降雨。</p>")}`;
-  const dirs = "北 东北 东 东南 南 西南 西 西北".split(" "), mv = A.conf > .2 && A.speed > 3;
+  const [name, desc, col] = LEVELS[D.lvl], nr = A.nearRain, nl = A.nearLi;
+  const hero = $("hero"); hero.style.background = col; hero.style.color = D.lvl === 1 ? "#1d1600" : "#fff";
+  const fact = (a, b, c) => `<div class="fact"><span>${a}</span><b>${b}</b> <i>${c}</i></div>`;
+  hero.innerHTML = `<div><div class="lv">${name}</div><div class="ds">${desc}</div>
+      ${D.why.length ? "<ul>" + D.why.map(w => `<li>${w}</li>`).join("") + "</ul>" : ""}
+      ${D.note.length ? `<div class="nt">关注：${D.note.join("；")}</div>` : (D.why.length ? "" : `<div class="nt">上游没有足以让小河沟涨水的降雨。</div>`)}
+      <div class="herobtn"><button id="btnRefresh">立即刷新</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button></div></div>
+    <div class="facts">
+      ${fact("上游 30 分钟雨量", fmt(A.obs30), "mm")}
+      ${fact("最近强降水", nr ? (nr.d < 1 ? "头顶" : nr.d.toFixed(0)) : "无", nr && nr.d >= 1 ? `km ${dirName(nr.b)}${nr.eta != null && nr.eta <= 120 ? ` · 约 ${nr.eta} 分钟到` : ""}` : "")}
+      ${fact("最近闪电", nl ? (nl.d < 1 ? "头顶" : nl.d.toFixed(0)) : "无", nl && nl.d >= 1 ? `km ${dirName(nl.b)}` : "")}
+    </div>`;
+  $("btnRefresh").onclick = () => { demo = false; $("btnDemo").textContent = "演示模式"; run(); };
+  $("btnNotify").onclick = enableNotify;
+  const mv = A.conf > .2 && A.speed > 3;
   const st = [["上游过去 30 分钟", fmt(A.obs30), "mm"], ["上游过去 1 小时", fmt(A.obs1h), "mm"],
     ["上游未来 30 分钟（外推）", fmt(A.fc30), "mm"], ["上游未来 1 小时（外推）", fmt(A.fc1h), "mm"],
-    ["上游近 30 分钟最大雨强", fmt(A.peak, 0), "mm/h"], ["强降水到达上游", A.eta == null ? "无" : A.eta === 0 ? "正在下" : A.eta + " 分钟", ""],
-    ["降水系统移动", mv ? `向${dirs[Math.floor((A.heading + 22.5)/45) % 8]} ${A.speed.toFixed(0)}` : "—", mv ? "km/h" : ""],
-    ["前 24h 降雨 / 未来 1h 预报", om ? `${fmt(om.past24,0)} / ${fmt(om.next1h)}` : "—", "mm"]];
+    ["上游近 30 分钟最大雨强", fmt(A.peak, 0), "mm/h"], ["成片强降水到上游", A.eta == null ? "无" : A.eta === 0 ? "正在下" : A.eta + " 分钟", ""],
+    ["降水系统移动", mv ? `向${dirName(A.heading)} ${A.speed.toFixed(0)}` : "—", mv ? "km/h" : ""],
+    ["前 24h / 未来 1h 预报", om ? `${fmt(om.past24,0)} / ${fmt(om.next1h)}` : "—", "mm"]];
   $("stats").innerHTML = st.map(([a,b,c]) => `<div class="st"><span>${a}</span><b>${b}</b> <i>${c}</i></div>`).join("");
-  const names = ["近圈 0–15 km", "中圈 15–30 km", `外圈 30–${A.F.jhbKm.toFixed(0)} km`, `远圈 ${A.F.jhbKm.toFixed(0)}–${A.F.R.toFixed(0)} km`];
-  $("fanrows").innerHTML = A.fan.map((b, i) => `<tr><td>${names[i]}</td><td>${fmt(b.max, 0)} mm/h</td><td>${b.heavy.toFixed(0)} km²</td><td>${b.li ? "有 ⚡" : "无"}</td></tr>`).join("");
+  const names = ["近圈 0–15 km", "中圈 15–30 km", `外圈 –${A.F.jhbKm.toFixed(0)} km`, `远圈 –${A.F.R.toFixed(0)} km`];
+  $("fanrows").innerHTML = A.fan.map((b, i) => `<tr><td>${names[i]}</td><td>${fmt(b.max, 0)} mm/h</td><td>${b.heavy.toFixed(0)} km²</td><td>${b.li ? "⚡ 有" : "无"}</td></tr>`).join("");
   const total = S.frames.length + A.fc.length; $("slider").max = total - 1; $("slider").value = S.frames.length - 1;
-  drawDeco(); drawFrame(S.frames.length - 1); drawChart();
-  const ago = t => Math.round((Date.now() - t)/60000);
-  $("clock").textContent = `卫星降水 ${tstr(A.tl)}（${ago(A.tl)} 分钟前）· 闪电 ${tstr(S.tL)}（${ago(S.tL)} 分钟前）· 更新于 ${new Date().toLocaleTimeString("zh-CN")}`;
+  drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart();
+  const ago = t => Math.round((Date.now() - t)/60000), chip = (txt, old) => `<span class="chip${old ? " old" : ""}">${txt}</span>`;
+  $("chips").innerHTML = demo ? chip("演示模式", true) :
+    chip(`卫星降水 ${tstr(A.tl)} · ${ago(A.tl)} 分钟前`, ago(A.tl) > 45) + chip(`闪电 ${tstr(S.tL)} · ${ago(S.tL)} 分钟前`, ago(S.tL) > 30) + chip(`更新 ${new Date().toLocaleTimeString("zh-CN", {hour: "2-digit", minute: "2-digit"})}`);
 }
 
 // ---------------- 警报
@@ -409,17 +490,43 @@ let lastLvl = 0, prevLvl = 0, notifyOn = false, actx = null;
 function beep(n) { if (!actx) return; for (let i = 0; i < n; i++) { const o = actx.createOscillator(), g = actx.createGain();
   o.frequency.value = 880; o.connect(g); g.connect(actx.destination); const t = actx.currentTime + i*.5;
   g.gain.setValueAtTime(.25, t); g.gain.setValueAtTime(0, t + .3); o.start(t); o.stop(t + .35); } }
+async function enableNotify() {
+  try { actx = actx || new AudioContext(); await actx.resume(); } catch(e) {}
+  try { if ("Notification" in window) await Notification.requestPermission(); } catch(e) {}
+  notifyOn = true; beep(1);
+  const b = $("btnNotify"); if (b) b.textContent = (window.Notification && Notification.permission === "granted") ? "通知已开启" : "警报声已开启（通知未授权）";
+}
 async function alertUser(D) {
-  // 防误报：升级需连续两次刷新都达到该等级（红色立即通知）；降级到绿色才发解除
+  // 防误报：升级需连续两次刷新都达到该等级（红色立即）；回到绿色才发解除
   const conf = D.lvl === 3 || D.lvl <= prevLvl; prevLvl = D.lvl;
   const up = conf && D.lvl > lastLvl && D.lvl >= cfg.notifyLvl, down = D.lvl === 0 && lastLvl >= cfg.notifyLvl;
-  if (up || D.lvl === 0) lastLvl = D.lvl; if (!up && !down) return;
+  if (up || D.lvl < lastLvl) lastLvl = D.lvl; if (!up && !down) return;
   const title = up ? `${LEVELS[D.lvl][0]}：${LEVELS[D.lvl][1]}` : "预警解除：上游降雨已减弱", body = D.why.join("；");
   if (notifyOn && "Notification" in window && Notification.permission === "granted") { try { new Notification(title, {body}); } catch(e) {} }
   if (up) beep(D.lvl + 1);
   if (cfg.ntfy) { try { await fetch("https://ntfy.sh/" + encodeURIComponent(cfg.ntfy), {method: "POST", body: title + "\n" + body,
-      headers: {Title: "Moreleta flood alert", Priority: String(Math.min(5, 2 + D.lvl)), Tags: "warning"}}); } catch(e) { say("ntfy 推送失败：" + e.message); } }
+      headers: {Title: "Stream flood alert", Priority: String(Math.min(5, 2 + D.lvl)), Tags: "warning"}}); } catch(e) { say("ntfy 推送失败：" + e.message); } }
 }
+
+// ---------------- 河沟选择 / 重画
+function setStream(line) {
+  stream = line.map(p => [+p[0], +p[1]]); Object.assign(cfg, catchFromLine(stream));
+  try { localStorage.setItem("wpmStream", JSON.stringify(stream)); } catch(e) {}
+  save(); buildForm(); drawWater(); run();
+}
+$("btnDraw").onclick = () => {
+  if (!map) return;
+  if (!drawing) {
+    drawing = {pts: [], line: L.polyline([], {pane: "water", color: "#ef7d00", weight: 5, dashArray: "6 6"}).addTo(map)};
+    $("btnDraw").textContent = "完成"; $("btnDraw").classList.add("on"); fitNear();
+    say("从河沟的上游开始，沿着它往下游在地图上依次点击（至少 2 个点），点完按「完成」。再按一次不点任何点即取消。");
+  } else {
+    const pts = drawing.pts; map.removeLayer(drawing.line); drawing = null;
+    $("btnDraw").textContent = "重画我的河沟"; $("btnDraw").classList.remove("on");
+    if (pts.length >= 2) { setStream(pts); say(`已保存你画的河沟（${lineKm(pts).toFixed(1)} km），汇水区已按它的上游重新设置。`); }
+    else say("已取消。");
+  }
+};
 
 // ---------------- 主流程
 let demo = false, timer = null, busy = false;
@@ -430,37 +537,37 @@ async function run() {
     const om = demo ? {past24: 22, next1h: 8} : await fetchOM();
     A = analyse(S); const D = decide(A, om); render(om, D); await alertUser(D);
     if (!demo) say(`已加载 ${S.frames.length} 帧卫星降水，${cfg.interval} 分钟后自动刷新`);
-  } catch(e) { console.error(e); say("获取数据失败：" + e.message + "。请确认网络正常，并用 Chrome/Edge 打开下载后的文件（Claude 内的预览无法联网）。"); }
+  } catch(e) { console.error(e); say("获取数据失败：" + e.message + "。请确认网络正常；若是下载的文件，请用 Chrome/Edge 打开（Claude 内的预览无法联网）。"); }
   busy = false;
 }
-function schedule() { clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, Math.max(5, +cfg.interval || 10)*60000); }
-function save() { try { localStorage.setItem("moreletaCfg3", JSON.stringify(cfg)); } catch(e) {} }
+function schedule() { clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, Math.max(5, +cfg.interval || 5)*60000); }
+function save() { try { localStorage.setItem("wpmCfg4", JSON.stringify(cfg)); } catch(e) {} }
 function buildForm() {
-  $("form").innerHTML = Object.keys(DEF).map(k => `<label for="f_${k}">${LABEL[k]}<input id="f_${k}" ${["ntfy","fanDir","fanR"].includes(k) ? 'type="text"' : 'type="number" step="any"'} value="${cfg[k]}"></label>`).join("");
+  $("form").innerHTML = Object.keys(DEF).map(k => (GROUPS[k] ? `<h3>${GROUPS[k]}</h3>` : "") +
+    `<label for="f_${k}">${LABEL[k]}<input id="f_${k}" ${TEXT_KEYS.includes(k) ? 'type="text"' : 'type="number" step="any" inputmode="decimal"'} value="${cfg[k]}"></label>`).join("");
 }
 $("btnSave").onclick = () => {
   for (const k of Object.keys(DEF)) { const v = $("f_" + k).value.trim();
-    cfg[k] = ["ntfy","fanDir","fanR"].includes(k) ? (k === "ntfy" || v === "" ? v : (isNaN(+v) ? DEF[k] : +v)) : (v === "" || isNaN(+v) ? DEF[k] : +v); }
+    cfg[k] = TEXT_KEYS.includes(k) ? (k === "ntfy" || v === "" ? v : (isNaN(+v) ? DEF[k] : +v)) : (v === "" || isNaN(+v) ? DEF[k] : +v); }
   save(); schedule(); run();
 };
-$("btnReset").onclick = () => { cfg = {...DEF}; try { localStorage.removeItem("moreletaCfg3"); } catch(e) {} buildForm(); run(); };
-$("btnRefresh").onclick = () => { demo = false; $("btnDemo").textContent = "演示模式"; run(); };
+$("btnReset").onclick = () => { cfg = {...DEF}; stream = MY_STREAM; try { localStorage.removeItem("wpmCfg4"); localStorage.removeItem("wpmStream"); } catch(e) {} buildForm(); run(); };
 $("btnDemo").onclick = () => { demo = !demo; $("btnDemo").textContent = demo ? "退出演示" : "演示模式"; lastLvl = 0; prevLvl = 0; run(); };
-$("btnNotify").onclick = async () => {
-  try { actx = actx || new AudioContext(); await actx.resume(); } catch(e) {}
-  try { if ("Notification" in window) await Notification.requestPermission(); } catch(e) {}
-  notifyOn = true; beep(1);
-  $("btnNotify").textContent = (window.Notification && Notification.permission === "granted") ? "通知与警报声已开启" : "警报声已开启（通知未授权）";
-};
 $("slider").oninput = e => drawFrame(+e.target.value);
-// 嵌入雷达在页面后台加载时可能空白：第一次滚动到可见时重新载入一次
-try { const fr = $("lekwena"); let done = false;
-  new IntersectionObserver(es => { if (!done && es[0].isIntersecting) { done = true; fr.src = fr.src.split("?")[0] + "?v=" + Date.now(); } }).observe(fr);
-} catch(e) {}
 $("btnView").onclick = () => fitFan();
+$("btnNear").onclick = () => fitNear();
 $("btnHome").onclick = () => { if (!homeMk) return;
-  if (homeMk.dragging.enabled()) { homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; say("已取消调整"); }
-  else { homeMk.dragging.enable(); $("btnHome").textContent = "取消调整"; say("现在可以拖动地图上的住所标记，松手后自动保存"); } };
+  if (homeMk.dragging.enabled()) { homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; $("btnHome").classList.remove("on"); say("已取消调整"); }
+  else { homeMk.dragging.enable(); $("btnHome").textContent = "取消调整"; $("btnHome").classList.add("on"); fitNear(); say("拖动地图上的住所标记到你家，松手后自动保存"); } };
+function showTab(radar) {
+  $("tabMap").setAttribute("aria-selected", !radar); $("tabRadar").setAttribute("aria-selected", radar);
+  $("mapPane").style.display = radar ? "none" : ""; $("radarPane").style.display = radar ? "block" : "none";
+  $("ftime").style.display = radar ? "none" : "";
+  if (radar) { const f = $("lekwena"); if (!f.src) f.src = "https://data.lekwenaradar.co.za/leaflet.html"; }
+  else if (map) setTimeout(() => map.invalidateSize(), 50);
+}
+$("tabMap").onclick = () => showTab(false);
+$("tabRadar").onclick = () => showTab(true);
 addEventListener("resize", () => { if (A) { drawChart(); if (!map) drawFrame(+$("slider").value); } });
 
 initMap(); buildForm(); schedule(); run();

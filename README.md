@@ -1,6 +1,6 @@
-# Moreleta Spruit 短时洪水预警
+# 小河沟短时洪水预警（Willow Park Manor）
 
-比勒陀利亚东部（Willow Park Manor 一带）Moreleta Spruit 的个人用短时洪水预警网页。
+比勒陀利亚东部 Willow Park Manor 内、Ouklipmuur Ave 旁一条季节性小溪的个人用短时洪水预警网页。小溪位置来自 OpenStreetMap；网页上可点选其他水系或自己沿河沟画线。
 
 **在线使用：** https://xieyuchen18-eng.github.io/moreleta-flood-alert/
 
