@@ -52,9 +52,8 @@ h2{font-size:16px;margin:0 0 10px}
 .tools button{min-height:38px;font-size:14px;padding:0 12px}
 input[type=range]{width:100%;accent-color:var(--water)}
 .tl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--mut);white-space:nowrap}
-.fcbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
-.fcbar button{min-height:34px;font-size:13.5px;padding:0 10px}
-.fcbar button[aria-pressed=true]{background:#8fb8d4;border-color:#8fb8d4;color:#0f1e2b}
+.tl.fc{margin-top:6px}.tl.fc input{accent-color:#7aa9c8}
+.tl span:first-child{min-width:46px}.tl span:last-child{min-width:46px;text-align:right}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut);margin-top:6px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -100,7 +99,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <div id="mapPane">
         <div id="map"></div><canvas id="cv"></canvas>
         <div class="tl"><span>2 小时前</span><input type="range" id="slider" min="0" max="0" value="0" autocomplete="off" aria-label="卫星实况时次，最右为最新"><span>最新</span></div>
-        <div class="fcbar" id="fcbar" role="group" aria-label="未来 1 小时外推"><span class="note">外推：</span></div>
+        <div class="tl fc"><span>现在</span><input type="range" id="fslider" min="0" max="0" value="0" autocomplete="off" aria-label="预测：现在到未来 6 小时"><span id="fend">+6 小时</span></div>
         <div class="tools">
           <button id="btnNear">我家附近</button>
           <button id="btnView">警戒范围全景</button>
@@ -109,7 +108,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         </div>
         <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>我的小河沟</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
           <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span>⚡ 闪电密集区</span>
-          <span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
+          <span>上条 = 卫星实况，下条 = 预测（1 小时内外推，之后数值预报）</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="radarPane">
         <iframe id="lekwena" title="NWU Lekwena 实时雷达"></iframe>
@@ -269,6 +268,37 @@ async function fetchOM() {   // Open-Meteo 数值预报：上游汇水区中心�
     return {past24, next1h: fc[0] ? fc[0].p : 0, fc};
   } catch(e) { return null; }
 }
+// 数值预报降水网格（Open-Meteo，多点一次请求），每小时最多取一次
+const GM = 11; let gridCache = null;
+async function fetchGrid() {
+  const key = `${cfg.lat.toFixed(3)},${cfg.lon.toFixed(3)}`, now = Date.now();
+  if (!gridCache) try { gridCache = JSON.parse(localStorage.getItem("wpmGrid") || "null"); } catch(e) {}
+  if (gridCache && gridCache.key === key && now - gridCache.at < 3600000 && gridCache.t.at(-1) > now + 4*3600000) return gridCache;
+  const G = geo(), lats = [], lons = [];
+  for (let j = 0; j < GM; j++) for (let i = 0; i < GM; i++) { lats.push((G.n - j*(G.n - G.s)/(GM-1)).toFixed(3)); lons.push((G.w + i*(G.e - G.w)/(GM-1)).toFixed(3)); }
+  try {
+    const d = await (await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({latitude: lats.join(","), longitude: lons.join(","),
+      hourly: "precipitation,weather_code", forecast_hours: 8, timezone: "GMT"}))).json();
+    const arr = Array.isArray(d) ? d : [d]; if (!arr[0]?.hourly) throw new Error(d.reason || "no data");
+    const t = arr[0].hourly.time.map(x => new Date(x + ":00Z").getTime());    // 每小时值 = 截至该整点的前一小时累计
+    gridCache = {key, at: now, t, P: t.map((_, h) => arr.map(a => a.hourly.precipitation[h] || 0)), C: t.map((_, h) => arr.map(a => a.hourly.weather_code[h] || 0))};
+    try { localStorage.setItem("wpmGrid", JSON.stringify(gridCache)); } catch(e) {}
+    return gridCache;
+  } catch(e) { console.warn("grid", e); return gridCache && gridCache.key === key ? gridCache : null; }
+}
+function gridField(P) {   // 双线性插值到分析网格，并按图例分档
+  const out = new Float32Array(N*N), band = v => v < .2 ? 0 : (PAL.find((p, i) => v < [2,4,7,10,15,20,25,30,40,50,1e9][i]) || PAL.at(-1))[3];
+  for (let y = 0; y < N; y++) { const gy = (y + .5)/N*(GM - 1), j = Math.min(GM - 2, Math.floor(gy)), fy = gy - j;
+    for (let x = 0; x < N; x++) { const gx = (x + .5)/N*(GM - 1), i = Math.min(GM - 2, Math.floor(gx)), fx = gx - i;
+      const v = P[j*GM+i]*(1-fx)*(1-fy) + P[j*GM+i+1]*fx*(1-fy) + P[(j+1)*GM+i]*(1-fx)*fy + P[(j+1)*GM+i+1]*fx*fy;
+      out[y*N+x] = band(v); } }
+  return out;
+}
+function demoGrid() { const t0 = Math.ceil(Date.now()/3600000)*3600000, G = geo(), t = Array.from({length: 8}, (_, h) => t0 + (h - 1)*3600000);
+  const [hx, hy] = [(GM-1)/2, (GM-1)/2];
+  return {t, P: t.map((_, h) => Array.from({length: GM*GM}, (_, k) => { const i = k % GM, j = Math.floor(k/GM), cx = hx - 2 + h*.6, cy = hy + 2 - h*.6;
+    return Math.max(0, 18*Math.exp(-((i-cx)**2 + (j-cy)**2)/3) - h*1.5); })), C: t.map((_, h) => Array.from({length: GM*GM}, (_, k) => { const i = k % GM, j = Math.floor(k/GM);
+    return (i - (hx - 2 + h*.6))**2 + (j - (hy + 2 - h*.6))**2 < 1.5 && h < 4 ? 95 : 0; }))}; }
 function demoOM() { const t0 = Math.ceil(Date.now()/3600000)*3600000;
   return {past24: 22, next1h: 8, fc: Array.from({length: 24}, (_, i) => { const p = i < 5 ? [8, 14, 6, 2, .5][i] : i > 17 && i < 21 ? 3 : 0;
     return {t: t0 + i*3600000, p, prob: p ? Math.round(Math.min(90, 30 + p*5)) : 5, code: p > 5 ? 95 : p ? 61 : 1, cape: p > 5 ? 1500 : 200}; })}; }
@@ -459,10 +489,10 @@ function drawDeco() {
 }
 function drawFrame(i) {
   if (!S || !A) return;
-  const all = [...S.frames.map(f => ({t: f.t, rate: f.rate, fc: false})), ...A.fc.map(f => ({t: f.t, rate: f.rate, fc: true}))];
+  const all = [...S.frames.map(f => ({t: f.t, rate: f.rate})), ...STEPS];
   const fr = all[i], isLast = i === S.frames.length - 1;
-  $("ftime").textContent = `${tstr(fr.t)} ${fr.fc ? "外推" : isLast ? "最新卫星实况" : "卫星实况"}`;
-  const c = fieldCanvas(fr.rate), G = S.G, bolts = isLast ? boltCells(S.light, G) : [];
+  $("ftime").textContent = fr.src ? `${fr.lead} · ${tstr(fr.t)} ${fr.src}` : `${tstr(fr.t)} ${isLast ? "最新卫星实况" : "卫星实况"}`;
+  const c = fieldCanvas(fr.rate), G = S.G, bolts = isLast ? boltCells(S.light, G) : (fr.bolts || []);
   if (map) {
     if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: .85}).addTo(map);
     if (!liLayer) liLayer = L.layerGroup().addTo(map); liLayer.clearLayers();
@@ -539,10 +569,15 @@ function render(om, D) {
   const names = ["近圈 0–15 km", "中圈 15–30 km", `外圈 –${A.F.jhbKm.toFixed(0)} km`, `远圈 –${A.F.R.toFixed(0)} km`];
   $("fanrows").innerHTML = A.fan.map((b, i) => `<tr><td>${names[i]}</td><td>${fmt(b.max, 0)} mm/h</td><td>${b.heavy.toFixed(0)} km²</td><td>${b.li ? "⚡ 有" : "无"}</td></tr>`).join("");
   $("slider").max = S.frames.length - 1; $("slider").value = S.frames.length - 1;   // 每次加载都停在最新实况
-  $("fcbar").innerHTML = '<span class="note">外推：</span>' + A.fc.map((f, i) => `<button data-i="${S.frames.length + i}" aria-pressed="false">+${(i + 1)*10} 分钟</button>`).join("");
-  $("fcbar").querySelectorAll("button").forEach(b => b.onclick = () => { const on = b.getAttribute("aria-pressed") !== "true";
-    $("fcbar").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
-    if (on) { b.setAttribute("aria-pressed", "true"); drawFrame(+b.dataset.i); } else drawFrame(+$("slider").value); });
+  // 预测时间轴：1 小时内 = 卫星外推（每 10 分钟）；之后到 +6 小时 = 数值预报（每小时）
+  STEPS = A.fc.map((f, i) => ({t: f.t, rate: f.rate, src: "外推", lead: `+${(i + 1)*10} 分钟`}));
+  if (GRID) { const tObs = A.tl, nowT = Date.now();
+    GRID.t.forEach((te, h) => { const lead = (te - nowT)/3600000; if (te <= tObs + 3600000 + 60000 || lead > 6.6) return;
+      const bolts = []; GRID.C[h].forEach((c, k) => { if (c >= 95) bolts.push({ll: [S.G.n - Math.floor(k/GM)*(S.G.n - S.G.s)/(GM-1), S.G.w + (k % GM)*(S.G.e - S.G.w)/(GM-1)],
+        x: (k % GM)/(GM-1)*N, y: Math.floor(k/GM)/(GM-1)*N}); });
+      STEPS.push({t: te, rate: gridField(GRID.P[h]), src: `数值预报（${tstr(te - 3600000)}–${tstr(te)} 雨量）`, lead: `约 +${Math.max(1, Math.round(lead))} 小时`, bolts}); }); }
+  $("fslider").max = STEPS.length; $("fslider").value = 0;
+  $("fend").textContent = STEPS.length ? STEPS.at(-1).lead.replace("约 ", "") : "—";
   drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); lastOM = om;
   const ago = t => Math.round((Date.now() - t)/60000), chip = (txt, old) => `<span class="chip${old ? " old" : ""}">${txt}</span>`;
   $("chips").innerHTML = demo ? chip("演示模式", true) :
@@ -593,12 +628,13 @@ $("btnDraw").onclick = () => {
 };
 
 // ---------------- 主流程
-let demo = false, timer = null, busy = false;
+let demo = false, timer = null, busy = false, GRID = null, STEPS = [];
 async function run() {
   if (busy) return; busy = true; say(demo ? "演示模式：模拟一个从约堡方向逼近的雷暴" : "正在获取卫星降水和闪电数据…");
   try {
     S = demo ? demoSat() : await fetchSat();
     const om = demo ? demoOM() : await fetchOM();
+    GRID = demo ? demoGrid() : await fetchGrid();
     A = analyse(S); const D = decide(A, om); render(om, D); await alertUser(D);
     if (!demo) say(`已加载 ${S.frames.length} 帧卫星降水，${cfg.interval} 分钟后自动刷新`);
   } catch(e) { console.error(e); say("获取数据失败：" + e.message + "。请确认网络正常；若是下载的文件，请用 Chrome/Edge 打开（Claude 内的预览无法联网）。"); }
@@ -617,7 +653,8 @@ $("btnSave").onclick = () => {
 };
 $("btnReset").onclick = () => { cfg = {...DEF}; custom = null; try { localStorage.removeItem("wpmCfg4"); localStorage.removeItem("wpmStream"); } catch(e) {} buildForm(); run(); };
 $("btnDemo").onclick = () => { demo = !demo; $("btnDemo").textContent = demo ? "退出演示" : "演示模式"; lastLvl = 0; prevLvl = 0; run(); };
-$("slider").oninput = e => { $("fcbar").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false")); drawFrame(+e.target.value); };
+$("slider").oninput = e => { $("fslider").value = 0; drawFrame(+e.target.value); };
+$("fslider").oninput = e => { const j = +e.target.value; $("slider").value = $("slider").max; drawFrame(j ? S.frames.length - 1 + j : S.frames.length - 1); };
 $("btnView").onclick = () => fitFan();
 $("btnNear").onclick = () => fitNear();
 $("btnHome").onclick = () => { if (!homeMk) return;
