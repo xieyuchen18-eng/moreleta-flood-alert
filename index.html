@@ -99,7 +99,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <div id="mapPane">
         <div id="map"></div><canvas id="cv"></canvas>
         <div class="tl"><span>2 小时前</span><input type="range" id="slider" min="0" max="0" value="0" autocomplete="off" aria-label="卫星实况时次，最右为最新"><span>最新</span></div>
-        <div class="tl fc"><span>现在</span><input type="range" id="fslider" min="0" max="0" value="0" autocomplete="off" aria-label="预测：现在到未来 6 小时"><span id="fend">+6 小时</span></div>
+        <div class="tl fc"><span>预测</span><input type="range" id="fslider" min="0" max="0" value="0" autocomplete="off" aria-label="预测：现在到未来 6 小时"><span id="fend">+6 小时</span></div>
         <div class="tools">
           <button id="btnNear">我家附近</button>
           <button id="btnView">警戒范围全景</button>
@@ -108,7 +108,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         </div>
         <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>我的小河沟</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
           <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span>⚡ 闪电密集区</span>
-          <span>上条 = 卫星实况，下条 = 预测（1 小时内外推，之后数值预报）</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
+          <span>上条 = 卫星实况（约晚 30 分钟）；下条 = 预测：先用卫星外推补到现在和未来约半小时，再接数值预报到 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="radarPane">
         <iframe id="lekwena" title="NWU Lekwena 实时雷达"></iframe>
@@ -570,7 +570,9 @@ function render(om, D) {
   $("fanrows").innerHTML = A.fan.map((b, i) => `<tr><td>${names[i]}</td><td>${fmt(b.max, 0)} mm/h</td><td>${b.heavy.toFixed(0)} km²</td><td>${b.li ? "⚡ 有" : "无"}</td></tr>`).join("");
   $("slider").max = S.frames.length - 1; $("slider").value = S.frames.length - 1;   // 每次加载都停在最新实况
   // 预测时间轴：1 小时内 = 卫星外推（每 10 分钟）；之后到 +6 小时 = 数值预报（每小时）
-  STEPS = A.fc.map((f, i) => ({t: f.t, rate: f.rate, src: "外推", lead: `+${(i + 1)*10} 分钟`}));
+  const leadOf = t => { const m = Math.round((t - Date.now())/600000)*10;   // 相对"现在"，不是相对卫星时次
+    return m <= -10 ? "补算（卫星还没到）" : m < 10 ? "现在（推算）" : `+${m} 分钟`; };
+  STEPS = A.fc.map(f => ({t: f.t, rate: f.rate, src: "卫星外推", lead: leadOf(f.t)}));
   if (GRID) { const tObs = A.tl, nowT = Date.now();
     GRID.t.forEach((te, h) => { const lead = (te - nowT)/3600000; if (te <= tObs + 3600000 + 60000 || lead > 6.6) return;
       const bolts = []; GRID.C[h].forEach((c, k) => { if (c >= 95) bolts.push({ll: [S.G.n - Math.floor(k/GM)*(S.G.n - S.G.s)/(GM-1), S.G.w + (k % GM)*(S.G.e - S.G.w)/(GM-1)],
