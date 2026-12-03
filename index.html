@@ -381,6 +381,15 @@ function analyse(S) {
           maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length};
 }
 function decide(a, om) {
+  const staleMin = demo ? 0 : Math.round((Date.now() - a.tl)/60000);
+  if (staleMin > 75) {   // 卫星降水停更：不能假装"绿色"
+    const D = decide0(a, om); D.stale = staleMin;
+    D.why.unshift(`卫星降水数据已 ${staleMin >= 120 ? (staleMin/60).toFixed(1) + " 小时" : staleMin + " 分钟"}没有更新（EUMETSAT 停更），自动预警暂时看不到降雨。请切到「实时雷达」标签自己看，以南非气象局预警为准。`);
+    return D;
+  }
+  return decide0(a, om);
+}
+function decide0(a, om) {
   // 原则：只有"上游真的会下够多的雨"才升级；远处雷暴、零星闪电只作提示
   const wet = om && om.past24 >= cfg.wet24, f = wet ? .85 : 1;
   const why = [], note = []; let lvl = 0;
@@ -543,8 +552,9 @@ function drawFc(om) {
       (th.length ? `；${tstr(th[0].t - 3600000)} 起可能有雷暴。` : "。") + "模式预报对局地雷暴的时间和位置把握有限，仅作趋势参考。";
 }
 function render(om, D) {
-  const [name, desc, col] = LEVELS[D.lvl], nr = A.nearRain, nl = A.nearLi;
-  const hero = $("hero"); hero.style.background = col; hero.style.color = D.lvl === 1 ? "#1d1600" : "#fff";
+  let [name, desc, col] = LEVELS[D.lvl]; const nr = A.nearRain, nl = A.nearLi;
+  if (D.stale && D.lvl === 0) { name = "数据中断"; desc = "卫星降水停更，无法判断"; col = "#7a5a1e"; }
+  const hero = $("hero"); hero.style.background = col; hero.style.color = D.lvl === 1 && !D.stale ? "#1d1600" : "#fff";
   const fact = (a, b, c) => `<div class="fact"><span>${a}</span><b>${b}</b> <i>${c}</i></div>`;
   hero.innerHTML = `<div><div class="lv">${name}</div><div class="ds">${desc}</div>
       ${D.why.length ? "<ul>" + D.why.map(w => `<li>${w}</li>`).join("") + "</ul>" : ""}
@@ -597,7 +607,11 @@ async function enableNotify() {
   notifyOn = true; beep(1);
   const b = $("btnNotify"); if (b) b.textContent = (window.Notification && Notification.permission === "granted") ? "通知已开启" : "警报声已开启（通知未授权）";
 }
+let staleWarned = false;
 async function alertUser(D) {
+  if (D.stale && !staleWarned) { staleWarned = true;
+    if (cfg.ntfy) try { await fetch("https://ntfy.sh/" + encodeURIComponent(cfg.ntfy), {method: "POST", body: D.why[0], headers: {Title: "Stream alert: satellite data stalled", Priority: "3", Tags: "warning"}}); } catch(e) {} }
+  if (!D.stale) staleWarned = false;
   // 防误报：升级需连续两次刷新都达到该等级（红色立即）；回到绿色才发解除
   const conf = D.lvl === 3 || D.lvl <= prevLvl; prevLvl = D.lvl;
   const up = conf && D.lvl > lastLvl && D.lvl >= cfg.notifyLvl, down = D.lvl === 0 && lastLvl >= cfg.notifyLvl;
