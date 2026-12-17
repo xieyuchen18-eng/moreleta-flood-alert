@@ -46,6 +46,15 @@ h2{font-size:16px;margin:0 0 10px}
 #map,#cv{width:100%;height:540px;border-radius:10px;background:light-dark(#e3ecf2,#0e1b26)}
 #cv{display:none}
 #radarPane{display:none}
+#outBody .ohead{border-radius:12px;padding:14px 16px;color:#fff;margin-bottom:12px}
+#outBody .ohead b{font-size:22px;display:block;margin-bottom:4px}
+#outBody table{border-collapse:collapse;width:100%;font-size:14px}
+#outBody th,#outBody td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#outBody th{font-size:12.5px;color:var(--mut);font-weight:600}
+#outBody td.n{text-align:right;white-space:nowrap}
+#outBody .rk{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12.5px;white-space:nowrap}
+#outBody h3{font-size:15px;margin:16px 0 6px}#outBody p{margin:6px 0;font-size:14.5px}
+@media(max-width:600px){#outBody .hide-s{display:none}}
 #lekwena{width:100%;height:540px;border:0;border-radius:10px;background:#222}
 @media(max-width:600px){#map,#cv,#lekwena{height:430px}}
 .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
@@ -99,6 +108,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <div class="tabs" role="tablist">
         <button role="tab" id="tabMap" aria-selected="true">分析地图（卫星）</button>
         <button role="tab" id="tabRadar" aria-selected="false">实时雷达（约 3 分钟）</button>
+        <button role="tab" id="tabOut" aria-selected="false">对流天气展望</button>
         <span class="note" id="ftime"></span>
       </div>
       <div id="mapPane">
@@ -114,6 +124,9 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>我的小河沟</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
           <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span>⚡ 闪电密集区</span>
           <span>上条 = 卫星实况（约晚 30 分钟）；下条 = 预测：先用卫星外推补到现在和未来约半小时，再接数值预报到 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
+      </div>
+      <div id="outPane" style="display:none">
+        <div id="outBody"><p class="note">正在整理数值预报…</p></div>
       </div>
       <div id="radarPane">
         <div class="tools" style="margin:0 0 8px"><button id="btnRadar" class="pri">刷新雷达</button><span class="note" id="radarAt"></span></div>
@@ -315,13 +328,13 @@ async function fetchSat() {
 async function fetchOM() {   // Open-Meteo 数值预报：上游汇水区中心，过去 24 h + 未来 24 h 逐小时
   try {
     const q = new URLSearchParams({latitude: cfg.clat, longitude: cfg.clon, timezone: "Africa/Johannesburg",
-      hourly: "precipitation,precipitation_probability,weather_code,cape", past_hours: 24, forecast_hours: 25});
+      hourly: "precipitation,precipitation_probability,weather_code,cape,lifted_index", past_hours: 24, forecast_hours: 49});
     const d = await (await fetch("https://api.open-meteo.com/v1/forecast?" + q)).json(), h = d.hourly;
     const t = h.time.map(s => new Date(s + ":00+02:00").getTime()), now = Date.now();
     let k = t.findIndex(x => x > now); if (k < 0) k = t.length;          // 第一个"未来整点"（该小时值 = 前一小时累计）
     const past24 = h.precipitation.slice(Math.max(0, k - 24), k).reduce((a, b) => a + (b || 0), 0);
-    const fc = t.slice(k, k + 24).map((x, i) => ({t: x, p: h.precipitation[k+i] || 0, prob: h.precipitation_probability[k+i] ?? null,
-      code: h.weather_code[k+i] || 0, cape: h.cape[k+i] || 0}));
+    const fc = t.slice(k, k + 48).map((x, i) => ({t: x, p: h.precipitation[k+i] || 0, prob: h.precipitation_probability[k+i] ?? null,
+      code: h.weather_code[k+i] || 0, cape: h.cape[k+i] || 0, li: h.lifted_index[k+i] ?? null}));
     return {past24, next1h: fc[0] ? fc[0].p : 0, fc};
   } catch(e) { return null; }
 }
@@ -357,7 +370,7 @@ function demoGrid() { const t0 = Math.ceil(Date.now()/3600000)*3600000, G = geo(
     return Math.max(0, 18*Math.exp(-((i-cx)**2 + (j-cy)**2)/3) - h*1.5); })), C: t.map((_, h) => Array.from({length: GM*GM}, (_, k) => { const i = k % GM, j = Math.floor(k/GM);
     return (i - (hx - 2 + h*.6))**2 + (j - (hy + 2 - h*.6))**2 < 1.5 && h < 4 ? 95 : 0; }))}; }
 function demoOM() { const t0 = Math.ceil(Date.now()/3600000)*3600000;
-  return {past24: 22, next1h: 8, fc: Array.from({length: 24}, (_, i) => { const p = i < 5 ? [8, 14, 6, 2, .5][i] : i > 17 && i < 21 ? 3 : 0;
+  return {past24: 22, next1h: 8, fc: Array.from({length: 48}, (_, i) => { const p = i < 5 ? [8, 14, 6, 2, .5][i] : i > 17 && i < 21 ? 3 : 0;
     return {t: t0 + i*3600000, p, prob: p ? Math.round(Math.min(90, 30 + p*5)) : 5, code: p > 5 ? 95 : p ? 61 : 1, cape: p > 5 ? 1500 : 200}; })}; }
 function demoSat() {   // 约堡方向来的雷暴，45 km/h 向东北移动
   const G = geo(), k = G.kmpp, v = 45/6/k/Math.SQRT2, t0 = Math.floor(Date.now()/600000)*600000 - 12*600000;
@@ -581,10 +594,57 @@ function drawChart() {
     if (i % (W < 420 ? 6 : 3) === 0) g += `<text x="${x + bw/2}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${tstr(p.t)}</text>`; });
   s.innerHTML = g + `<text x="${pad}" y="11" font-size="11" fill="currentColor" opacity=".7">mm/h</text>`;
 }
+function dayLabel(t) {   // 今天/明天/后天（南非时间）
+  const d = x => new Date(x).toLocaleDateString("en-CA", {timeZone: "Africa/Johannesburg"});
+  const k = Math.round((new Date(d(t)) - new Date(d(Date.now())))/86400000);
+  return ["今天", "明天", "后天"][k] ?? d(t).slice(5); }
+function renderOutlook(om) {
+  const box = $("outBody"); if (!box) return;
+  if (!om || !om.fc || !om.fc.length) { box.innerHTML = '<p class="note">暂时取不到数值预报，下次刷新会重试。</p>'; return; }
+  const hr = t => +new Date(t).toLocaleString("en-GB", {timeZone: "Africa/Johannesburg", hour: "2-digit", hour12: false}) % 24;
+  // 按南非时间 0/6/12/18 点切成 6 小时时段（每小时值 = 截至该整点的前一小时）
+  const blocks = []; let cur = null;
+  for (const x of om.fc) { const st = x.t - 3600000, h0 = Math.floor(hr(st)/6)*6, key = dayLabel(st) + h0;
+    if (!cur || cur.key !== key) { cur = {key, day: dayLabel(st), h0, hs: []}; blocks.push(cur); } cur.hs.push(x); }
+  const names = {0: "凌晨", 6: "上午", 12: "下午", 18: "晚上"}, rows = [];
+  let worst = 0, firstTh = null, firstRisk = null;
+  for (const b of blocks) { if (b.hs.length < 2) continue;
+    const rain = b.hs.reduce((s, x) => s + x.p, 0), mxh = Math.max(...b.hs.map(x => x.p)), prob = Math.max(...b.hs.map(x => x.prob ?? 0));
+    const th = b.hs.some(x => x.code >= 95), cape = Math.max(...b.hs.map(x => x.cape)), li = Math.min(...b.hs.map(x => x.li ?? 99));
+    let wx, lv;
+    if (th && (cape >= 1500 || mxh >= 10 || li <= -4)) { wx = "强雷暴可能"; lv = 3; }
+    else if (th || (cape >= 800 && prob >= 40 && rain >= 1)) { wx = "雷阵雨"; lv = 2; }
+    else if (rain >= 1 || prob >= 50) { wx = "阵雨"; lv = 1; }
+    else if (prob >= 25 || cape >= 800) { wx = "可能有零星阵雨"; lv = 1; }
+    else { wx = "基本无雨"; lv = 0; }
+    let rk, rc;
+    if (mxh >= 10 || rain >= cfg.y*.6) { rk = "有涨水风险"; rc = "var(--l2)"; }
+    else if (rain >= 5 || (lv >= 2 && prob >= 40)) { rk = "留意"; rc = "var(--l1)"; }
+    else { rk = "低"; rc = "var(--l0)"; }
+    worst = Math.max(worst, lv); if (lv >= 2 && !firstTh) firstTh = b; if (rk !== "低" && !firstRisk) firstRisk = {b, rk};
+    rows.push(`<tr><td>${b.day}${names[b.h0]}<br><span class="note">${String(b.h0).padStart(2, "0")}–${String(b.h0 + 6).padStart(2, "0")} 时</span></td><td>${wx}${th ? " ⚡" : ""}</td>
+      <td class="n">${fmt(rain)} mm<br><span class="note">最大 ${fmt(mxh)}/h</span></td><td class="n">${prob}%</td><td class="n hide-s">${cape.toFixed(0)}<br><span class="note">LI ${li < 99 ? li.toFixed(0) : "—"}</span></td>
+      <td><span class="rk" style="background:${rc};color:${rc === "var(--l1)" ? "#1d1600" : "#fff"}">${rk}</span></td></tr>`); }
+  const head = [["未来 48 小时对流不活跃", "预计没有明显的雷暴天气，小河沟涨水风险低。", "var(--l0)"],
+    ["以零星阵雨为主", "可能有局地阵雨，但对流较弱，一般不会让小河沟明显上涨。", "#3f86b8"],
+    ["有雷阵雨", "预计会出现雷阵雨，局地雨量可能较大，届时请留意页面预警和雷达。", "var(--l1)"],
+    ["可能有强雷暴", "模式显示对流能量充足、可能出现强雷暴，短时强降雨可能让小河沟快速上涨。", "var(--l2)"]][worst];
+  const key = [];
+  if (firstTh) key.push(`最早的雷暴时段：<b>${firstTh.day}${names[firstTh.h0]}（${String(firstTh.h0).padStart(2, "0")}–${String(firstTh.h0 + 6).padStart(2, "0")} 时）</b>。`);
+  if (firstRisk) key.push(`小河沟最需要留意：<b>${firstRisk.b.day}${names[firstRisk.b.h0]}</b>（${firstRisk.rk}）。`);
+  const tot = (a, b) => om.fc.slice(a, b).reduce((s, x) => s + x.p, 0);
+  key.push(`上游预计雨量：未来 24 小时约 ${fmt(tot(0, 24))} mm，24–48 小时约 ${fmt(tot(24, 48))} mm。`);
+  const ua = $("uaSum")?.textContent || "";
+  box.innerHTML = `<div class="ohead" style="background:${head[2]};color:${worst === 2 ? "#1d1600" : "#fff"}"><b>${head[0]}</b>${head[1]}</div>
+    <p>${key.join("")}</p>
+    <table><thead><tr><th>时段</th><th>天气</th><th style="text-align:right">上游雨量</th><th style="text-align:right">降雨概率</th><th class="hide-s" style="text-align:right">CAPE</th><th>小河沟</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <h3>高空形势</h3><p>${/获取|加载|滚动/.test(ua) || !ua ? "正在加载高空数据…" : ua}</p>
+    <p class="note">依据：Open-Meteo 数值预报（上游汇水区中心逐小时降水、降水概率、雷暴天气代码、CAPE、抬升指数）和高空网格数据。数值模式能抓住"哪天、哪个时段容易有雷暴"，但雷暴具体落在哪条街、几点几分很难准确预报，临近时请以卫星、闪电、雷达和南非气象局预警为准。CAPE、LI 等数值的含义见页面下方「高空天气形势」里的科普。</p>`;
+}
 function drawFc(om) {
   const s = $("fcchart"), W = s.clientWidth, H = s.clientHeight; if (!W) return;
   if (!om || !om.fc || !om.fc.length) { s.innerHTML = ""; $("fcsum").textContent = "暂时取不到预报数据，下次刷新会重试。"; return; }
-  const f = om.fc, mx = Math.max(4, ...f.map(x => x.p))*1.25, pad = 28, top = 30, bw = (W - pad - 6)/f.length, yv = v => H - 22 - (v/mx)*(H - 22 - top);
+  const f = om.fc.slice(0, 24), mx = Math.max(4, ...f.map(x => x.p))*1.25, pad = 28, top = 30, bw = (W - pad - 6)/f.length, yv = v => H - 22 - (v/mx)*(H - 22 - top);
   const col = p => p >= 10 ? "#0a3d66" : p >= 5 ? "#0a5b88" : p >= 1 ? "#3f86b8" : "#9cc3dd";
   let g = "";
   for (const v of [0, mx/2, mx].map(v => Math.round(v))) g += `<line x1="${pad}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}" stroke="currentColor" opacity=".12"/><text x="${pad-4}" y="${yv(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${v}</text>`;
@@ -639,7 +699,7 @@ function render(om, D) {
       STEPS.push({t: te, rate: gridField(GRID.P[h]), src: `数值预报（${tstr(te - 3600000)}–${tstr(te)} 雨量）`, lead: `约 +${Math.max(1, Math.round(lead))} 小时`, bolts}); }); }
   $("fslider").max = STEPS.length; $("fslider").value = 0;
   $("fend").textContent = STEPS.length ? STEPS.at(-1).lead.replace("约 ", "") : "—";
-  drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); lastOM = om;
+  drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); renderOutlook(om); lastOM = om;
   const ago = t => Math.round((Date.now() - t)/60000), chip = (txt, old) => `<span class="chip${old ? " old" : ""}">${txt}</span>`;
   $("chips").innerHTML = demo ? chip("演示模式", true) :
     chip(`卫星降水 ${tstr(A.tl)} · ${ago(A.tl)} 分钟前`, ago(A.tl) > 45) + chip(`闪电 ${tstr(S.tL)} · ${ago(S.tL)} 分钟前`, ago(S.tL) > 30) + chip(`更新 ${tstr(Date.now())}（南非时间）`);
@@ -859,16 +919,19 @@ $("btnNear").onclick = () => fitNear();
 $("btnHome").onclick = () => { if (!homeMk) return;
   if (homeMk.dragging.enabled()) { homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; $("btnHome").classList.remove("on"); say("已取消调整"); }
   else { homeMk.dragging.enable(); $("btnHome").textContent = "取消调整"; $("btnHome").classList.add("on"); fitNear(); say("拖动地图上的住所标记到你家，松手后自动保存"); } };
-function showTab(radar) {
-  $("tabMap").setAttribute("aria-selected", !radar); $("tabRadar").setAttribute("aria-selected", radar);
-  $("mapPane").style.display = radar ? "none" : ""; $("radarPane").style.display = radar ? "block" : "none";
-  $("ftime").style.display = radar ? "none" : "";
+function showTab(which) {   // false = 地图，true = 雷达，"out" = 对流展望
+  const radar = which === true, out = which === "out";
+  $("tabMap").setAttribute("aria-selected", !radar && !out); $("tabRadar").setAttribute("aria-selected", radar); $("tabOut").setAttribute("aria-selected", out);
+  $("mapPane").style.display = radar || out ? "none" : ""; $("radarPane").style.display = radar ? "block" : "none"; $("outPane").style.display = out ? "block" : "none";
+  $("ftime").style.display = radar || out ? "none" : "";
+  if (out) { renderOutlook(lastOM); showUA().then(() => renderOutlook(lastOM)); return; }
   if (radar && Date.now() - radarAt > 180000) reloadRadar();
   else if (map) setTimeout(() => map.invalidateSize(), 50);
 }
 $("btnRadar").onclick = () => reloadRadar();
 $("tabMap").onclick = () => showTab(false);
 $("tabRadar").onclick = () => showTab(true);
+$("tabOut").onclick = () => showTab("out");
 addEventListener("resize", () => { if (A) { drawChart(); drawFc(lastOM); if (!map) drawFrame(+$("slider").value); } });
 
 initMap(); buildForm(); schedule(); run();
