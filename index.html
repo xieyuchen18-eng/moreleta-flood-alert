@@ -732,7 +732,7 @@ function drawUA() {
     L.polyline([[p, q], [hd(to + 150), q, hd(to + 210)]], {color: "#123", weight: 1.5, opacity: .75, interactive: false}).addTo(uaLayer); }
   L.circleMarker([cfg.lat, cfg.lon], {radius: 6, color: "#fff", weight: 2, fillColor: "#d32020", fillOpacity: 1}).bindTooltip("你家").addTo(uaLayer);
   $("uaLeg").innerHTML = `<span>${st.title}</span>` + st.leg.map(([t, c]) => `<span><i style="background:rgb(${c})"></i>${t}</span>`).join("") +
-    `<span>时次：${tstr(uaData.t[h])}（南非时间）</span>`;
+    `<span>时次：${new Date(uaData.t[h]).toLocaleString("zh-CN", {timeZone: "Africa/Johannesburg", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"})}（南非时间，+${h} 小时）</span>`;
 }
 function uaSummary() {   // 你家上空的高空形势自动解读
   const F = uaData.F, la = cfg.lat, lo = cfg.lon, at = (v, h) => uaAt(F[v][h], la, lo), hs = [0, 3, 6, 9, 12, 15, 18, 21, 24];
