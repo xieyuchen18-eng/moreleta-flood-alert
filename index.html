@@ -112,7 +112,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
           <span>上条 = 卫星实况（约晚 30 分钟）；下条 = 预测：先用卫星外推补到现在和未来约半小时，再接数值预报到 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="radarPane">
-        <div class="tools" style="margin:0 0 8px"><button id="btnRadar">刷新雷达</button><span class="note" id="radarAt"></span></div>
+        <div class="tools" style="margin:0 0 8px"><button id="btnRadar" class="pri">刷新雷达</button><span class="note" id="radarAt"></span></div>
         <iframe id="lekwena" title="NWU Lekwena 实时雷达"></iframe>
         <p class="note" style="margin-top:6px">NWU Lekwena 雷达（Potchefstroom），你家在雷达东北约 150 km。勾选 Storm tracks 可看风暴未来 30 分钟路径；距离较远，弱降水可能显示不全。© North-West University，仅供参考。</p>
       </div>
@@ -552,7 +552,7 @@ function render(om, D) {
   hero.innerHTML = `<div><div class="lv">${name}</div><div class="ds">${desc}</div>
       ${D.why.length ? "<ul>" + D.why.map(w => `<li>${w}</li>`).join("") + "</ul>" : ""}
       ${D.note.length ? `<div class="nt">关注：${D.note.join("；")}</div>` : (D.why.length ? "" : `<div class="nt">上游没有足以让小河沟涨水的降雨。</div>`)}
-      <div class="herobtn"><button id="btnRefresh" ${busy ? "disabled" : ""}>${busy ? "刷新中…" : "立即刷新"}</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button></div></div>
+      <div class="herobtn"><button id="btnRefresh" ${busy ? "disabled" : ""}>${busy ? "刷新中…" : "立即刷新"}</button><button id="btnRadar2">刷新雷达</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button></div></div>
     <div class="facts">
       ${fact("上游 30 分钟雨量", fmt(A.obs30), "mm")}
       ${fact("最近强降水", nr ? (nr.d < 1 ? "头顶" : nr.d.toFixed(0)) : "无", nr && nr.d >= 1 ? `km ${dirName(nr.b)}${nr.eta != null && nr.eta <= 120 ? ` · 约 ${nr.eta} 分钟到` : ""}` : "")}
@@ -560,6 +560,7 @@ function render(om, D) {
     </div>`;
   $("btnRefresh").onclick = () => { demo = false; $("btnDemo").textContent = "演示模式"; run(true); };
   $("btnNotify").onclick = enableNotify;
+  $("btnRadar2").onclick = () => { showTab(true); reloadRadar(); $("radarPane").scrollIntoView({behavior: "smooth", block: "start"}); };
   $("wsinfo").textContent = custom ? `自定义河沟：汇水区按半径 ${cfg.radius} km 的圆估算（设置里「恢复默认」可回到地形推算的汇水区）。`
     : `按地形推算：汇水面积约 ${WS_AREA} km²，主干约 ${WS_MAIN_KM} km（沿 Stellenberg Rd，起于 Furrow Rd 以南），覆盖 Equestria、Die Wilgers、Wapadrand 一带。上游下雨后，水大约 20–60 分钟流到你家这一段。`;
   const mv = A.conf > .2 && A.speed > 3;
