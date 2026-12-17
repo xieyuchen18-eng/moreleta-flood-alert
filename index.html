@@ -624,7 +624,7 @@ function renderOutlook(om) {
     else { rk = "低"; rc = "var(--l0)"; }
     worst = Math.max(worst, lv); if (lv >= 2 && !firstTh) firstTh = b; if (rk !== "低" && !firstRisk) firstRisk = {b, rk};
     rows.push(`<tr><td>${b.day}${names[b.h0]}<br><span class="note">${String(b.h0).padStart(2, "0")}–${String(b.h0 + 6).padStart(2, "0")} 时</span></td><td>${wx}${th ? " ⚡" : ""}</td>
-      <td class="n">${fmt(rain)} mm<br><span class="note">最大 ${fmt(mxh)}/h</span></td><td class="n">${prob}%</td><td class="n hide-s">${cape.toFixed(0)}<br><span class="note">LI ${li < 99 ? li.toFixed(0) : "—"}</span></td>
+      <td class="n">${fmt(rain)} mm<br><span class="note">最大 ${fmt(mxh)}/h</span></td><td class="n">${prob}%</td><td class="n hide-s">${cape.toFixed(0)}<br><span class="note">LI ${li < 99 ? (Math.round(li) || 0) : "—"}</span></td>
       <td><span class="rk" style="background:${rc};color:${rc === "var(--l1)" ? "#1d1600" : "#fff"}">${rk}</span></td></tr>`); }
   const head = [["未来 48 小时对流不活跃", "预计没有明显的雷暴天气，小河沟涨水风险低。", "var(--l0)"],
     ["以零星阵雨为主", "可能有局地阵雨，但对流较弱，一般不会让小河沟明显上涨。", "#3f86b8"],
