@@ -67,6 +67,7 @@ table.fan{margin-top:12px;border-collapse:collapse;width:100%;font-size:14px}
 button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.pri{background:var(--water);border-color:var(--water);color:#fff}
 button.on{outline:2px solid var(--l2)}
+button:disabled{opacity:.7;cursor:progress}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #4aa3df;outline-offset:2px}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}
@@ -111,6 +112,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
           <span>上条 = 卫星实况（约晚 30 分钟）；下条 = 预测：先用卫星外推补到现在和未来约半小时，再接数值预报到 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="radarPane">
+        <div class="tools" style="margin:0 0 8px"><button id="btnRadar">刷新雷达</button><span class="note" id="radarAt"></span></div>
         <iframe id="lekwena" title="NWU Lekwena 实时雷达"></iframe>
         <p class="note" style="margin-top:6px">NWU Lekwena 雷达（Potchefstroom），你家在雷达东北约 150 km。勾选 Storm tracks 可看风暴未来 30 分钟路径；距离较远，弱降水可能显示不全。© North-West University，仅供参考。</p>
       </div>
@@ -235,7 +237,7 @@ async function wmsGrid(layer, time) {
   g.drawImage(bmp, 0, 0); return g.getImageData(0, 0, N, N).data;
 }
 async function latest(layer) {
-  const t = await (await fetch(`${WMS}/${layer}/ows?service=WMS&request=GetCapabilities&version=1.3.0`)).text();
+  const t = await (await fetch(`${WMS}/${layer}/ows?service=WMS&request=GetCapabilities&version=1.3.0&_=${Date.now()}`, {cache: "no-store"})).text();
   const m = t.match(/name="time"[^>]*default="([^"]+)"/); if (!m) throw new Error("无法获取 " + layer + " 时次");
   return new Date(m[1]).getTime();
 }
@@ -270,10 +272,10 @@ async function fetchOM() {   // Open-Meteo 数值预报：上游汇水区中心�
 }
 // 数值预报降水网格（Open-Meteo，多点一次请求），每小时最多取一次
 const GM = 11; let gridCache = null;
-async function fetchGrid() {
+async function fetchGrid(force) {
   const key = `${cfg.lat.toFixed(3)},${cfg.lon.toFixed(3)}`, now = Date.now();
   if (!gridCache) try { gridCache = JSON.parse(localStorage.getItem("wpmGrid") || "null"); } catch(e) {}
-  if (gridCache && gridCache.key === key && now - gridCache.at < 3600000 && gridCache.t.at(-1) > now + 4*3600000) return gridCache;
+  if (!force && gridCache && gridCache.key === key && now - gridCache.at < 3600000 && gridCache.t.at(-1) > now + 4*3600000) return gridCache;
   const G = geo(), lats = [], lons = [];
   for (let j = 0; j < GM; j++) for (let i = 0; i < GM; i++) { lats.push((G.n - j*(G.n - G.s)/(GM-1)).toFixed(3)); lons.push((G.w + i*(G.e - G.w)/(GM-1)).toFixed(3)); }
   try {
@@ -550,13 +552,13 @@ function render(om, D) {
   hero.innerHTML = `<div><div class="lv">${name}</div><div class="ds">${desc}</div>
       ${D.why.length ? "<ul>" + D.why.map(w => `<li>${w}</li>`).join("") + "</ul>" : ""}
       ${D.note.length ? `<div class="nt">关注：${D.note.join("；")}</div>` : (D.why.length ? "" : `<div class="nt">上游没有足以让小河沟涨水的降雨。</div>`)}
-      <div class="herobtn"><button id="btnRefresh">立即刷新</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button></div></div>
+      <div class="herobtn"><button id="btnRefresh" ${busy ? "disabled" : ""}>${busy ? "刷新中…" : "立即刷新"}</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button></div></div>
     <div class="facts">
       ${fact("上游 30 分钟雨量", fmt(A.obs30), "mm")}
       ${fact("最近强降水", nr ? (nr.d < 1 ? "头顶" : nr.d.toFixed(0)) : "无", nr && nr.d >= 1 ? `km ${dirName(nr.b)}${nr.eta != null && nr.eta <= 120 ? ` · 约 ${nr.eta} 分钟到` : ""}` : "")}
       ${fact("最近闪电", nl ? (nl.d < 1 ? "头顶" : nl.d.toFixed(0)) : "无", nl && nl.d >= 1 ? `km ${dirName(nl.b)}` : "")}
     </div>`;
-  $("btnRefresh").onclick = () => { demo = false; $("btnDemo").textContent = "演示模式"; run(); };
+  $("btnRefresh").onclick = () => { demo = false; $("btnDemo").textContent = "演示模式"; run(true); };
   $("btnNotify").onclick = enableNotify;
   $("wsinfo").textContent = custom ? `自定义河沟：汇水区按半径 ${cfg.radius} km 的圆估算（设置里「恢复默认」可回到地形推算的汇水区）。`
     : `按地形推算：汇水面积约 ${WS_AREA} km²，主干约 ${WS_MAIN_KM} km（沿 Stellenberg Rd，起于 Furrow Rd 以南），覆盖 Equestria、Die Wilgers、Wapadrand 一带。上游下雨后，水大约 20–60 分钟流到你家这一段。`;
@@ -632,18 +634,37 @@ $("btnDraw").onclick = () => {
 
 // ---------------- 主流程
 let demo = false, timer = null, busy = false, GRID = null, STEPS = [];
-async function run() {
-  if (busy) return; busy = true; say(demo ? "演示模式：模拟一个从约堡方向逼近的雷暴" : "正在获取卫星降水和闪电数据…");
+let pending = false, lastRun = 0;
+function setBtn(t, dis) { const b = $("btnRefresh"); if (b) { b.textContent = t; b.disabled = !!dis; } }
+async function run(force) {
+  if (busy) { pending = pending || force; say("正在刷新，完成后会再刷新一次…"); return; }
+  busy = true; setBtn("刷新中…", true);
+  say(demo ? "演示模式：模拟一个从约堡方向逼近的雷暴" : "正在获取卫星降水和闪电数据…");
+  if (force) reloadRadar();
   try {
     S = demo ? demoSat() : await fetchSat();
     const om = demo ? demoOM() : await fetchOM();
-    GRID = demo ? demoGrid() : await fetchGrid();
-    A = analyse(S); const D = decide(A, om); render(om, D); await alertUser(D);
-    if (!demo) say(`已加载 ${S.frames.length} 帧卫星降水，${cfg.interval} 分钟后自动刷新`);
-  } catch(e) { console.error(e); say("获取数据失败：" + e.message + "。请确认网络正常；若是下载的文件，请用 Chrome/Edge 打开（Claude 内的预览无法联网）。"); }
+    GRID = demo ? demoGrid() : await fetchGrid(force);
+    A = analyse(S); const D = decide(A, om); busy = false; render(om, D); await alertUser(D);
+    lastRun = Date.now();
+    if (!demo) say(`${tstr(lastRun)} 已刷新：${S.frames.length} 帧卫星降水。下次自动刷新约 ${tstr(lastRun + Math.max(5, +cfg.interval || 5)*60000)}`);
+    setBtn(`已刷新 ${tstr(lastRun)}`); setTimeout(() => { if (!busy) setBtn("立即刷新"); }, 4000);
+  } catch(e) { console.error(e); setBtn("重试"); say("获取数据失败：" + e.message + "。请确认网络正常，再点「重试」。"); }
   busy = false;
+  if (pending) { pending = false; run(true); }
 }
 function schedule() { clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, Math.max(5, +cfg.interval || 5)*60000); }
+// 电脑休眠/切走标签页回来时，计时器可能没跑：回到页面若数据已过期就立即刷新
+document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible" || demo) return;
+  if (Date.now() - lastRun > Math.max(5, +cfg.interval || 5)*60000) run();
+  if (radarOn() && Date.now() - radarAt > 180000) reloadRadar(); });
+// ---------------- 实时雷达自动刷新（嵌入页在后台会停更，定时重新载入）
+let radarAt = 0;
+const radarOn = () => $("radarPane").style.display === "block";
+function reloadRadar() { const f = $("lekwena"); if (!radarOn() && !f.src) return;
+  f.src = "https://data.lekwenaradar.co.za/leaflet.html?t=" + Date.now(); radarAt = Date.now();
+  $("radarAt").textContent = `雷达画面 ${tstr(radarAt)} 载入，显示中每 3 分钟自动刷新`; }
+setInterval(() => { if (radarOn() && document.visibilityState === "visible") reloadRadar(); }, 180000);
 function save() { try { localStorage.setItem("wpmCfg4", JSON.stringify(cfg)); } catch(e) {} }
 function buildForm() {
   $("form").innerHTML = Object.keys(DEF).map(k => (GROUPS[k] ? `<h3>${GROUPS[k]}</h3>` : "") +
@@ -667,9 +688,10 @@ function showTab(radar) {
   $("tabMap").setAttribute("aria-selected", !radar); $("tabRadar").setAttribute("aria-selected", radar);
   $("mapPane").style.display = radar ? "none" : ""; $("radarPane").style.display = radar ? "block" : "none";
   $("ftime").style.display = radar ? "none" : "";
-  if (radar) { const f = $("lekwena"); if (!f.src) f.src = "https://data.lekwenaradar.co.za/leaflet.html"; }
+  if (radar && Date.now() - radarAt > 180000) reloadRadar();
   else if (map) setTimeout(() => map.invalidateSize(), 50);
 }
+$("btnRadar").onclick = () => reloadRadar();
 $("tabMap").onclick = () => showTab(false);
 $("tabRadar").onclick = () => showTab(true);
 addEventListener("resize", () => { if (A) { drawChart(); drawFc(lastOM); if (!map) drawFrame(+$("slider").value); } });
