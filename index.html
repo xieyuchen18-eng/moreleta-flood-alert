@@ -70,6 +70,10 @@ button.on{outline:2px solid var(--l2)}
 button:disabled{opacity:.7;cursor:progress}
 button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #4aa3df;outline-offset:2px}
 details summary{cursor:pointer;font-weight:600;min-height:32px}
+.edu{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--water2)}
+.edu-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px 20px;margin-top:8px}
+.edu h3{font-size:14.5px;margin:4px 0 4px}.edu p,.edu li{font-size:14px;margin:4px 0;line-height:1.6}.edu ul{padding-left:18px;margin:4px 0}
+.edu table{border-collapse:collapse;width:100%;font-size:13.5px;margin:4px 0}.edu td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}.edu td:first-child{white-space:nowrap;font-weight:600}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}
 .form label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .form input{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -149,6 +153,42 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <div id="uaMap" style="width:100%;height:520px;border-radius:10px;background:light-dark(#e3ecf2,#0e1b26)"></div>
     <div class="tl"><span>现在</span><input type="range" id="uaSlider" min="0" max="8" step="1" value="0" autocomplete="off" aria-label="高空形势时次：现在到 +24 小时"><span>+24 小时</span></div>
     <div class="leg" id="uaLeg"></div>
+    <details class="edu" id="uaEdu"><summary>这些数值是什么意思？（科普）</summary>
+      <div class="edu-grid">
+        <div><h3>hPa（百帕）是什么高度</h3><p>高空天气用气压来代表高度：气压越低，位置越高。在比勒陀利亚（海拔约 1,350 m，地面气压约 870 hPa）上空，大致对应：</p>
+          <table><tr><td>700 hPa</td><td>离地约 1.7 km（海拔约 3 km）</td><td>中低层，雷暴的"水汽仓库"</td></tr>
+          <tr><td>500 hPa</td><td>海拔约 5.8 km</td><td>中层，决定天气系统怎么走</td></tr>
+          <tr><td>250 hPa</td><td>海拔约 10.5 km</td><td>高层，急流所在，接近飞机巡航高度</td></tr></table></div>
+        <div><h3>位势高度（黑线上的 576、582、588）</h3><p>单位 dagpm（10 米）。588 表示 500 hPa 这个气压出现在约 5,880 m 高。线越低（数字越小）代表那里空气越冷、越"凹"。</p>
+          <ul><li><b>高空槽</b>：等高线向北弯出的"U 形"低值区。槽前（槽的东边）空气被抬升，<b>最容易起雷暴</b>。比勒陀利亚夏季很多强雷暴都发生在西边有槽靠近时。</li>
+          <li><b>高空脊</b>：等高线向南鼓起的高值区，空气下沉，天气晴好、雷暴少。</li>
+          <li><b>切断低压</b>：一圈闭合的低值等高线，常带来持续数天的大雨。</li></ul></div>
+        <div><h3>500 hPa 温度</h3><p>高空越冷，地面暖空气越容易像热气球一样往上冲，形成雷暴。</p>
+          <table><tr><td>高于 −6°C</td><td>高空偏暖，像盖了盖子，抑制雷暴</td></tr><tr><td>−6 ~ −12°C</td><td>夏季常见</td></tr><tr><td>低于 −12°C</td><td>上冷下暖，<b>不稳定</b>，容易出现强雷暴和冰雹</td></tr></table></div>
+        <div><h3>风箭头和急流（节，kn）</h3><p>箭头指向风吹去的方向，长度表示风速。1 节 ≈ 1.85 km/h。500 hPa 风大致就是雷暴移动的方向和速度。</p>
+          <p>250 hPa 风速超过 <b>70 节</b>算急流。急流本身不下雨，但能把雷暴顶部的空气"抽走"，让雷暴更强、更有组织、移动更快。</p></div>
+        <div><h3>700 hPa 相对湿度（%）</h3><p>中低层的水汽多少。</p>
+          <table><tr><td>低于 40%</td><td>偏干，雷暴难形成，形成了也多是干雷、大风</td></tr><tr><td>50 ~ 70%</td><td>一般</td></tr><tr><td>70% 以上</td><td>水汽充足，雷暴雨量大，<b>短时强降雨风险高</b></td></tr></table></div>
+        <div><h3>CAPE（对流有效位能，J/kg）</h3><p>空气上升时能获得多少"燃料"。数值越大，上升气流越猛，雷暴越高、越强。</p>
+          <table><tr><td>&lt; 300</td><td>很弱</td></tr><tr><td>300 ~ 1,000</td><td>弱到中等，可能有零星雷阵雨</td></tr><tr><td>1,000 ~ 2,500</td><td>较强，可能有强雷暴、冰雹</td></tr><tr><td>&gt; 2,500</td><td>很强</td></tr></table>
+          <p>CAPE 只是"有燃料"，还需要"点火"（高空槽、锋面、午后地面加热）才会真正起雷暴。</p></div>
+        <div><h3>抬升指数 LI</h3><p>把地面空气抬到 500 hPa 后，比周围冷还是热。<b>数值越负越不稳定</b>。</p>
+          <table><tr><td>&gt; 0</td><td>稳定</td></tr><tr><td>0 ~ −3</td><td>轻度不稳定</td></tr><tr><td>−3 ~ −6</td><td>明显不稳定，雷暴可能较强</td></tr><tr><td>&lt; −6</td><td>极不稳定</td></tr></table></div>
+        <div><h3>和小河沟的关系</h3><p>高空图回答的是"今天容不容易起雷暴、雷暴会不会强"，适合提前几小时到一天做准备。真正决定小河沟会不会涨水的，是上游汇水区<b>实际下了多少雨</b>，要看页面上方的卫星降水、闪电和雷达。</p>
+          <p>对短时洪水最危险的组合：<b>西边有槽 + CAPE &gt; 1,000 + 700 hPa 湿度 &gt; 70% + 500 hPa 风弱</b>（风弱时雷暴移动慢，雨集中下在同一片）。</p></div>
+      </div>
+    </details>
+    <details class="edu"><summary>页面上其他数值怎么看（雨强、雨量、dBZ）</summary>
+      <div class="edu-grid">
+        <div><h3>雨强 mm/h 与雨量 mm</h3><p>雨强是"下得多猛"，雨量是"一共下了多少"。1 mm 雨量 = 每平方米落下 1 升水。</p>
+          <table><tr><td>&lt; 2.5 mm/h</td><td>小雨</td></tr><tr><td>2.5 ~ 10</td><td>中雨</td></tr><tr><td>10 ~ 50</td><td>大雨，路面开始积水</td></tr><tr><td>&gt; 50</td><td>暴雨，城市排水跟不上</td></tr></table></div>
+        <div><h3>为什么看"上游 30 分钟雨量"</h3><p>你的小河沟上游约 12 km²，大部分是屋顶和道路，雨水几乎不下渗，20–60 分钟就会汇到你家这一段。半小时 12 mm 落在 12 km² 上，大约是 14 万立方米水，足以让小河沟明显上涨。</p>
+          <p>本页标准：30 分钟 12 / 20 / 30 mm（或 1 小时 20 / 30 / 45 mm）分别对应黄 / 橙 / 红。前一天下过较多雨时，地面已湿，标准自动下调 15%。</p></div>
+        <div><h3>dBZ（雷达回波强度）</h3><p>雷达用来表示雨滴多少和大小的单位。</p>
+          <table><tr><td>15 ~ 30</td><td>小雨</td></tr><tr><td>30 ~ 40</td><td>中到大雨</td></tr><tr><td>40 ~ 50</td><td>雷暴，大雨</td></tr><tr><td>&gt; 50</td><td>强雷暴，可能有冰雹</td></tr></table></div>
+        <div><h3>数据为什么有延迟</h3><p>卫星降水约晚 20–30 分钟，闪电约晚 15 分钟，雷达约晚 2 分钟，数值预报每小时更新。所以页面会用"外推"补上卫星到现在的空档。顶部小标签写着每种数据是几分钟前的。</p></div>
+      </div>
+    </details>
     <p class="note" style="margin-top:6px">数据：Open-Meteo 数值模式（ECMWF/ICON/GFS 等融合），1.5° 网格，每小时最多取一次。等值线和判断是程序自动生成的参考，不是气象部门的分析图。</p>
   </section>
 
@@ -731,7 +771,7 @@ function drawUA() {
     const hd = b => [q[0] + .3*Math.cos(b*Math.PI/180), q[1] + .3*Math.sin(b*Math.PI/180)/Math.cos(p[0]*Math.PI/180)];
     L.polyline([[p, q], [hd(to + 150), q, hd(to + 210)]], {color: "#123", weight: 1.5, opacity: .75, interactive: false}).addTo(uaLayer); }
   L.circleMarker([cfg.lat, cfg.lon], {radius: 6, color: "#fff", weight: 2, fillColor: "#d32020", fillOpacity: 1}).bindTooltip("你家").addTo(uaLayer);
-  $("uaLeg").innerHTML = `<span>${st.title}</span>` + st.leg.map(([t, c]) => `<span><i style="background:rgb(${c})"></i>${t}</span>`).join("") +
+  $("uaLeg").innerHTML = `<span>${st.title}</span><span><a href="#uaEdu" onclick="document.getElementById('uaEdu').open=true">看不懂？点这里看解释</a></span>` + st.leg.map(([t, c]) => `<span><i style="background:rgb(${c})"></i>${t}</span>`).join("") +
     `<span>时次：${new Date(uaData.t[h]).toLocaleString("zh-CN", {timeZone: "Africa/Johannesburg", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"})}（南非时间，+${h} 小时）</span>`;
 }
 function uaSummary() {   // 你家上空的高空形势自动解读
