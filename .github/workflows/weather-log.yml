@@ -1,0 +1,57 @@
+# 小河沟自动气象日志：每 30 分钟记录一次卫星降水、闪电和数值预报，写到 logs 分支的 logs/YYYY-MM.csv
+# 日志放在单独的 logs 分支，不会触发网页（GitHub Pages）重新部署。
+name: weather-log
+
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["logger/**", ".github/workflows/weather-log.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weather-log
+  cancel-in-progress: false
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 取出 logs 分支（没有就新建）
+        run: |
+          if git ls-remote --exit-code --heads origin logs >/dev/null; then
+            git fetch --depth 1 origin logs
+            git worktree add data origin/logs
+            cd data && git checkout -B logs
+          else
+            git worktree add --detach data
+            cd data && git checkout --orphan logs && git rm -rf -q . && \
+            printf '# 小河沟自动气象日志\n\n每 30 分钟由 GitHub Actions 自动记录，每个 10 分钟时次一行，按月存在 logs/ 下（南非时间，Excel 可直接打开）。\n' > README.md
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 记录
+        run: |
+          pip install -q pillow
+          python logger/log_weather.py index.html data/logs
+
+      - name: 提交
+        run: |
+          cd data
+          git config user.name "weather-log-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "无新数据"; exit 0; fi
+          git commit -q -m "log $(TZ=Africa/Johannesburg date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do git push -q origin logs && exit 0; sleep 5; git pull -q --rebase origin logs; done
+          exit 1

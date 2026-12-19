@@ -50,6 +50,7 @@ h2{font-size:16px;margin:0 0 10px}
 @media(max-width:900px){.nowgrid{grid-template-columns:minmax(0,1fr)}}
 .nowgrid h3{font-size:14px;margin:0 0 6px;color:var(--mut);font-weight:600}.nowgrid p{font-size:14.5px;margin:6px 0}
 #liChart,#rnChart{width:100%;height:120px;display:block}
+#obsTbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}#obsTbl td,#obsTbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}#obsTbl th{font-size:13px;color:var(--mut);font-weight:600}#obsTbl .x{min-height:28px;padding:0 8px;font-size:13px}
 #nowTbl{width:100%;border-collapse:collapse;font-size:14px}#nowTbl td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 #nowTbl td:first-child{white-space:nowrap;font-weight:600;width:84px}
 #outBody .ohead{border-radius:12px;padding:14px 16px;color:#fff;margin-bottom:12px}
@@ -91,7 +92,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .edu table{border-collapse:collapse;width:100%;font-size:13.5px;margin:4px 0}.edu td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}.edu td:first-child{white-space:nowrap;font-weight:600}
 .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-top:10px}
 .form label{font-size:13px;color:var(--mut);display:grid;gap:4px}
-.form input{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.form select,.form input{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .form h3{grid-column:1/-1;font-size:14px;margin:8px 0 0}
 #msg{color:var(--mut);font-size:13.5px;min-height:20px;margin-top:8px}
 .bolt{background:none;border:none}
@@ -220,6 +221,25 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       </div>
     </details>
     <p class="note" style="margin-top:6px">数据：Open-Meteo 数值模式（ECMWF/ICON/GFS 等融合），2° 网格，每小时最多取一次。等值线和判断是程序自动生成的参考，不是气象部门的分析图。</p>
+  </section>
+
+  <section class="card" id="logCard">
+    <details id="logDet"><summary>记录与日志（记下实际水情，用来校准预警标准）</summary>
+      <p class="note" style="margin-top:6px">看到小河沟涨水、到顶或退水时，在这里记一笔。页面会把当时的上游雨量、闪电距离一起存进去。几次暴雨之后，对照下面的自动日志，就能知道这条沟下多少雨会涨水。</p>
+      <div class="form">
+        <label>时间<input type="datetime-local" id="obsTime"></label>
+        <label>水情<select id="obsState"><option>没水 / 干沟</option><option>有细流</option><option>明显涨水</option><option>水到最高</option><option>漫过岸边或路面</option><option>开始退水</option></select></label>
+        <label>水位描述（例：离桥面 50 cm）<input id="obsLevel"></label>
+        <label>家里雨量计（mm，可空）<input id="obsRain" inputmode="decimal"></label>
+        <label>备注（可空）<input id="obsNote"></label>
+      </div>
+      <div class="tools"><button class="pri" id="btnObsSave">保存这条记录</button><span class="note" id="obsMsg"></span></div>
+      <table id="obsTbl"></table>
+      <h3 style="font-size:15px;margin:16px 0 4px">导出与自动日志</h3>
+      <div class="tools"><button id="btnObsCsv">导出我的水情记录</button><button id="btnAutoCsv">导出页面自动记录</button><button id="btnObsImp">导入水情记录</button><input type="file" id="obsFile" accept=".csv" hidden><a id="cloudLink" target="_blank" rel="noopener">查看云端自动日志 ↗</a></div>
+      <p class="note" id="logInfo" style="margin-top:8px"></p>
+      <p class="note">水情记录和页面自动记录都存在这台设备的浏览器里，清浏览器数据会丢，请隔一段时间导出一次。换设备时用「导入」恢复。云端日志由 GitHub 每 30 分钟自动记录（每 10 分钟一行：上游雨量、雨强、强降水面积、闪电距离、数值预报），不用开电脑，全年不断。导出的 CSV 可以直接用 Excel 打开。</p>
+    </details>
   </section>
 
   <section class="card">
@@ -794,7 +814,7 @@ function render(om, D) {
   hero.innerHTML = `<div><div class="lv">${name}</div><div class="ds">${desc}</div>
       ${D.why.length ? "<ul>" + D.why.map(w => `<li>${w}</li>`).join("") + "</ul>" : ""}
       ${D.note.length ? `<div class="nt">关注：${D.note.join("；")}</div>` : (D.why.length ? "" : `<div class="nt">上游没有足以让小河沟涨水的降雨。</div>`)}
-      <div class="herobtn"><button id="btnRefresh" ${busy ? "disabled" : ""}>${busy ? "刷新中…" : "立即刷新"}</button><button id="btnRadar2">刷新雷达</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button></div></div>
+      <div class="herobtn"><button id="btnRefresh" ${busy ? "disabled" : ""}>${busy ? "刷新中…" : "立即刷新"}</button><button id="btnRadar2">刷新雷达</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button><button id="btnObs2">记录水情</button></div></div>
     <div class="facts">
       ${fact("上游 30 分钟雨量", fmt(A.obs30), "mm")}
       ${fact("最近强降水", nr ? (nr.d < 1 ? "头顶" : nr.d.toFixed(0)) : "无", nr && nr.d >= 1 ? `km ${dirName(nr.b)}${nr.eta != null && nr.eta <= 120 ? ` · 约 ${nr.eta} 分钟到` : ""}` : "")}
@@ -802,6 +822,7 @@ function render(om, D) {
     </div>`;
   $("btnRefresh").onclick = () => { demo = false; $("btnDemo").textContent = "演示模式"; run(true); };
   $("btnNotify").onclick = enableNotify;
+  $("btnObs2").onclick = openObs;
   $("btnRadar2").onclick = () => { showTab(true); reloadRadar(); $("radarPane").scrollIntoView({behavior: "smooth", block: "start"}); };
   $("wsinfo").textContent = custom ? `自定义河沟：汇水区按半径 ${cfg.radius} km 的圆估算（设置里「恢复默认」可回到地形推算的汇水区）。`
     : `按地形推算：汇水面积约 ${WS_AREA} km²，主干约 ${WS_MAIN_KM} km（沿 Stellenberg Rd，起于 Furrow Rd 以南），覆盖 Equestria、Die Wilgers、Wapadrand 一带。上游下雨后，水大约 20–60 分钟流到你家这一段。`;
@@ -1011,13 +1032,76 @@ async function run(force) {
     const om = demo ? demoOM() : await fetchOM();
     GRID = demo ? demoGrid() : await fetchGrid(force);
     if (!demo) await fetchOutlook(force);
-    A = analyse(S); const D = decide(A, om); busy = false; render(om, D); await alertUser(D);
+    A = analyse(S); const D = decide(A, om); busy = false; render(om, D); autoLog(om, D); await alertUser(D);
     lastRun = Date.now();
     if (!demo) say(`${tstr(lastRun)} 已刷新：${S.frames.length} 帧卫星降水。下次自动刷新约 ${tstr(lastRun + Math.max(5, +cfg.interval || 5)*60000)}`);
     setBtn(`已刷新 ${tstr(lastRun)}`); setTimeout(() => { if (!busy) setBtn("立即刷新"); }, 4000);
   } catch(e) { console.error(e); setBtn("重试"); say("获取数据失败：" + e.message + "。请确认网络正常，再点「重试」。"); }
   busy = false;
   if (pending) { pending = false; run(true); }
+}
+// ---------------- 记录与日志
+const OBS_KEY = "wpmObs", AUTO_KEY = "wpmAuto";
+const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e) { return d; } };
+const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } };
+const sast = t => new Date(t).toLocaleString("sv-SE", {timeZone: "Africa/Johannesburg"}).slice(0, 16);
+function snap() { if (!A) return {};
+  const lt = (A.ltr || []).filter(x => x.dc != null).at(-1);
+  return {lvl: LEVELS[lastD ? lastD.lvl : 0][0], sat: sast(A.tl), o30: +A.obs30.toFixed(1), o1h: +A.obs1h.toFixed(1), f30: +A.fc30.toFixed(1), f1h: +A.fc1h.toFixed(1),
+    peak: +A.peak.toFixed(1), li: lt ? Math.round(lt.dc) : null, li15: A.ltr?.at(-1)?.n15 ?? 0, p24: lastOMv ? +lastOMv.past24.toFixed(1) : null}; }
+let lastD = null, lastOMv = null;
+function autoLog(om, D) { lastD = D; lastOMv = om; if (demo || !A) return;
+  const L = loadJ(AUTO_KEY, []), s = snap(); if (L.length && L.at(-1).sat === s.sat) return;
+  L.push({t: sast(Date.now()), ...s}); saveJ(AUTO_KEY, L.slice(-20000)); logInfo(); }
+function openObs() { $("logDet").open = true; $("obsTime").value = sast(Date.now()).replace(" ", "T");
+  $("logCard").scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => $("obsState").focus(), 400); }
+function obsTable() { const O = loadJ(OBS_KEY, []);
+  $("obsTbl").innerHTML = !O.length ? "" : `<tr><th>时间</th><th>水情</th><th>水位 / 雨量计 / 备注</th><th>当时上游 30 分钟 / 1 小时</th><th></th></tr>` +
+    O.slice(-10).reverse().map((o, j) => `<tr><td>${o.time.replace("T", " ")}</td><td>${o.state}</td><td>${[o.level, o.rain !== "" ? o.rain + " mm" : "", o.note].filter(Boolean).join(" · ") || "—"}</td>
+      <td>${o.o30 ?? "—"} / ${o.o1h ?? "—"} mm</td><td><button class="x" data-i="${O.length - 1 - j}">删除</button></td></tr>`).join("");
+  $("obsTbl").querySelectorAll(".x").forEach(b => b.onclick = () => { if (!confirm("删除这条记录？")) return; const O = loadJ(OBS_KEY, []); O.splice(+b.dataset.i, 1); saveJ(OBS_KEY, O); obsTable(); logInfo(); }); }
+function logInfo() { const O = loadJ(OBS_KEY, []), L = loadJ(AUTO_KEY, []);
+  $("logInfo").textContent = `本设备：水情记录 ${O.length} 条；页面自动记录 ${L.length} 条${L.length ? `（${L[0].t} 起）` : ""}。` + (cloudTxt || ""); }
+let cloudTxt = "";
+const repo = (() => { const h = location.hostname.match(/^([\w-]+)\.github\.io$/), p = location.pathname.split("/").filter(Boolean)[0];
+  return h && p ? `${h[1]}/${p}` : "xieyuchen18-eng/moreleta-flood-alert"; })();
+async function cloudCheck() { try {
+  const m = sast(Date.now()).slice(0, 7), r = await fetch(`https://raw.githubusercontent.com/${repo}/logs/logs/${m}.csv?_=${Date.now()}`);
+  if (!r.ok) { cloudTxt = " 云端日志：还没有本月数据（刚开始时要等第一次自动运行）。"; return; }
+  const rows = (await r.text()).trim().split("\n"); cloudTxt = ` 云端日志：本月 ${rows.length - 1} 行，最新 ${rows.at(-1).split(",")[0]}。`;
+} catch(e) { cloudTxt = ""; } finally { logInfo(); } }
+function csvOut(name, head, rows) {
+  const q = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const blob = new Blob(["\ufeff" + [head, ...rows].map(r => r.map(q).join(",")).join("\r\n")], {type: "text/csv"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+const OBS_COLS = [["time","时间"],["state","水情"],["level","水位描述"],["rain","家里雨量计mm"],["note","备注"],["lvl","当时页面等级"],["sat","卫星时次"],
+  ["o30","上游30分钟雨量mm"],["o1h","上游1小时雨量mm"],["f30","外推未来30分钟mm"],["f1h","外推未来1小时mm"],["peak","上游最大雨强mm/h"],["li","最近闪电距上游km"],["li15","15km内闪电面积km2"],["p24","前24h雨量mm"]];
+function parseCsv(t) { const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"' && t[i+1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\n") { row.push(f.replace(/\r$/, "")); rows.push(row); row = []; f = ""; } else f += c; }
+  if (f || row.length) { row.push(f); rows.push(row); } return rows; }
+function initLog() {
+  $("cloudLink").href = `https://github.com/${repo}/tree/logs/logs`;
+  $("logDet").addEventListener("toggle", () => { if ($("logDet").open) { obsTable(); logInfo(); cloudCheck(); if (!$("obsTime").value) $("obsTime").value = sast(Date.now()).replace(" ", "T"); } });
+  $("btnObsSave").onclick = () => {
+    const o = {time: $("obsTime").value || sast(Date.now()).replace(" ", "T"), state: $("obsState").value, level: $("obsLevel").value.trim(),
+      rain: $("obsRain").value.trim(), note: $("obsNote").value.trim(), ...snap()};
+    const O = loadJ(OBS_KEY, []); O.push(o); O.sort((a, b) => a.time < b.time ? -1 : 1);
+    $("obsMsg").textContent = saveJ(OBS_KEY, O) ? `已保存（${o.time.replace("T", " ")} ${o.state}）` : "保存失败：浏览器存储已满，请先导出";
+    $("obsLevel").value = $("obsRain").value = $("obsNote").value = ""; obsTable(); logInfo(); };
+  $("btnObsCsv").onclick = () => csvOut(`水情记录_${sast(Date.now()).slice(0, 10)}.csv`, OBS_COLS.map(c => c[1]), loadJ(OBS_KEY, []).map(o => OBS_COLS.map(c => c[0] === "time" ? o.time.replace("T", " ") : o[c[0]])));
+  $("btnAutoCsv").onclick = () => csvOut(`页面自动记录_${sast(Date.now()).slice(0, 10)}.csv`,
+    ["记录时间","页面等级","卫星时次","上游30分钟雨量mm","上游1小时雨量mm","外推未来30分钟mm","外推未来1小时mm","上游最大雨强mm/h","最近闪电距上游km","15km内闪电面积km2","前24h雨量mm"],
+    loadJ(AUTO_KEY, []).map(r => [r.t, r.lvl, r.sat, r.o30, r.o1h, r.f30, r.f1h, r.peak, r.li, r.li15, r.p24]));
+  $("btnObsImp").onclick = () => $("obsFile").click();
+  $("obsFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
+    const rows = parseCsv((await f.text()).replace(/^\ufeff/, "")).filter(r => r.length > 1), head = rows.shift() || [];
+    const idx = OBS_COLS.map(c => head.indexOf(c[1])); if (idx[0] < 0 || idx[1] < 0) { alert("这个文件不是导出的水情记录"); return; }
+    const O = loadJ(OBS_KEY, []), have = new Set(O.map(o => o.time + o.state)); let n = 0;
+    for (const r of rows) { const o = {}; OBS_COLS.forEach((c, j) => { if (idx[j] >= 0) { const v = r[idx[j]]; o[c[0]] = /^(o30|o1h|f30|f1h|peak|li|li15|p24)$/.test(c[0]) && v !== "" ? +v : v; } });
+      o.time = (o.time || "").replace(" ", "T"); if (o.time && !have.has(o.time + o.state)) { O.push(o); have.add(o.time + o.state); n++; } }
+    O.sort((a, b) => a.time < b.time ? -1 : 1); saveJ(OBS_KEY, O); e.target.value = ""; $("obsMsg").textContent = `已导入 ${n} 条`; obsTable(); logInfo(); };
 }
 function schedule() { clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, Math.max(5, +cfg.interval || 5)*60000); }
 // 电脑休眠/切走标签页回来时，计时器可能没跑：回到页面若数据已过期就立即刷新
@@ -1065,7 +1149,7 @@ $("tabRadar").onclick = () => showTab(true);
 $("tabOut").onclick = () => showTab("out");
 addEventListener("resize", () => { if (A) { drawChart(); drawFc(lastOM); renderNow(lastOM); if (!map) drawFrame(+$("slider").value); } });
 
-initMap(); buildForm(); schedule(); run();
+initMap(); buildForm(); initLog(); schedule(); run();
 }
 </script>
 </body>
