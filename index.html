@@ -46,6 +46,12 @@ h2{font-size:16px;margin:0 0 10px}
 #map,#cv{width:100%;height:540px;border-radius:10px;background:light-dark(#e3ecf2,#0e1b26)}
 #cv{display:none}
 #radarPane{display:none}
+.nowgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px}
+@media(max-width:900px){.nowgrid{grid-template-columns:minmax(0,1fr)}}
+.nowgrid h3{font-size:14px;margin:0 0 6px;color:var(--mut);font-weight:600}.nowgrid p{font-size:14.5px;margin:6px 0}
+#liChart,#rnChart{width:100%;height:120px;display:block}
+#nowTbl{width:100%;border-collapse:collapse;font-size:14px}#nowTbl td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+#nowTbl td:first-child{white-space:nowrap;font-weight:600;width:84px}
 #outBody .ohead{border-radius:12px;padding:14px 16px;color:#fff;margin-bottom:12px}
 #outBody .ohead b{font-size:22px;display:block;margin-bottom:4px}
 #outBody table{border-collapse:collapse;width:100%;font-size:14px}
@@ -101,6 +107,15 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <section id="hero" aria-live="polite">
     <div><div class="lv">正在加载…</div><div class="ds">首次加载约需 10–30 秒</div></div>
     <div></div>
+  </section>
+
+  <section class="card" id="nowCard">
+    <h2>短时分析（未来 0–2 小时）<span class="note" id="nowMode"></span></h2>
+    <div class="nowgrid">
+      <div><h3>闪电距离趋势（近 45 分钟）</h3><svg id="liChart" role="img" aria-label="最近闪电与上游距离的变化"></svg><p id="liTxt"></p></div>
+      <div><h3>周边 30 km 降水强度（近 40 分钟）</h3><svg id="rnChart" role="img" aria-label="周边 30 公里强降水面积的变化"></svg><p id="rnTxt"></p></div>
+      <div><h3>接下来会怎样</h3><table id="nowTbl"></table><p class="note" id="nowNote"></p></div>
+    </div>
   </section>
 
   <div class="row">
@@ -318,12 +333,14 @@ async function fetchSat() {
       return {t, rate: rr}; } catch(e) { return null; }
   }));
   const ok = frames.filter(Boolean); if (ok.length < 3) throw new Error("卫星降水数据不足");
-  const light = new Uint8Array(N*N);
-  await Promise.all(Array.from({length: 6}, (_, i) => tL - i*300000).map(async t => {
-    try { const d = await wmsGrid("li_afa", new Date(t).toISOString());
-      for (let i = 0; i < N*N; i++) if (d[i*4+3] > 0 && d[i*4+1] < 150) light[i] = Math.max(light[i], d[i*4+1] < 80 ? 2 : 1); } catch(e) {}
+  const light = new Uint8Array(N*N), lframes = [];
+  await Promise.all(Array.from({length: 9}, (_, i) => tL - i*300000).map(async (t, i) => {   // 最近 45 分钟，每 5 分钟一帧
+    try { const d = await wmsGrid("li_afa", new Date(t).toISOString()), px = new Uint8Array(N*N);
+      for (let k = 0; k < N*N; k++) if (d[k*4+3] > 0 && d[k*4+1] < 150) px[k] = d[k*4+1] < 80 ? 2 : 1;
+      lframes.push({t, px}); if (i < 6) for (let k = 0; k < N*N; k++) if (px[k] > light[k]) light[k] = px[k]; } catch(e) {}
   }));
-  return {frames: ok, light, tL, G: geo()};
+  lframes.sort((a, b) => a.t - b.t);
+  return {frames: ok, light, lframes, tL, G: geo()};
 }
 async function fetchOM() { for (let k = 0; k < 2; k++) { const r = await fetchOM1(); if (r) return r; await new Promise(z => setTimeout(z, 4000)); } return lastOM; }
 async function fetchOM1() {   // Open-Meteo 数值预报：上游汇水区中心，过去 24 h + 未来 24 h 逐小时
@@ -385,7 +402,10 @@ function demoSat() {   // 约堡方向来的雷暴，45 km/h 向东北移动
     frames.push({t: t0 + i*600000, rate: rr});
   }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x-cx)**2/60 + (y-cy)**2/30 < 1 && Math.random() < .5) light[y*N+x] = 2;
-  return {frames, light, tL: frames.at(-1).t, G};
+  const lframes = Array.from({length: 9}, (_, j) => { const px = new Uint8Array(N*N), back = (8 - j)*v/2, lx = cx - back, ly = cy + back;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if ((x-lx)**2/40 + (y-ly)**2/20 < 1 && Math.random() < .4) px[y*N+x] = 2;
+    return {t: frames.at(-1).t + 300000*(j - 6), px}; });
+  return {frames, light, lframes, tL: lframes.at(-1).t, G};
 }
 
 // ---------------- 分析
@@ -448,7 +468,23 @@ function analyse(S) {
     const toward = speed*Math.cos(rad(heading - ((nearRain.b + 180) % 360)));
     nearRain.eta = toward > 5 ? Math.round(nearRain.d/toward*60) : null;
   }
-  return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F,
+  // ---- 短时趋势：闪电距离、周边 30 km 降水强度
+  const [cx0, cy0] = [cfg.clat, cfg.clon], dC = new Float32Array(N*N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) dC[y*N+x] = distBear([cx0, cy0], px2ll(G, x+.5, y+.5))[0];
+  const ltr = (S.lframes || []).map(f => { let dh = null, bh = null, dc = null, n15 = 0, n30 = 0;
+    for (let i = 0; i < N*N; i++) { if (!f.px[i]) continue; const d = dHome[i];
+      if (dh == null || d < dh) { dh = d; bh = bHome[i]; } if (dc == null || dC[i] < dc) dc = dC[i]; if (d <= 15) n15++; if (d <= 30) n30++; }
+    return {t: f.t, dh, bh, dc, n15: Math.round(n15*k*k), n30: Math.round(n30*k*k)}; });
+  const pts = ltr.filter(x => x.dc != null && x.dc <= 80).slice(-5); let liRate = null, liEta = null;
+  if (pts.length >= 3) { const t0 = pts[0].t, xs = pts.map(p => (p.t - t0)/3600000), ys = pts.map(p => p.dc), mx = xs.reduce((a, b) => a + b)/xs.length, my = ys.reduce((a, b) => a + b)/ys.length;
+    const sl = xs.reduce((s, x, i) => s + (x - mx)*(ys[i] - my), 0)/Math.max(1e-6, xs.reduce((s, x) => s + (x - mx)**2, 0)); liRate = sl;   // km/h，负值 = 靠近
+    const lastD = pts.at(-1).dc; if (lastD <= 3) liEta = 0; else if (sl < -5) liEta = Math.round((lastD - 3)/-sl*60); }
+  const rtr = frames.slice(-5).map(f => { let heavy = 0, mx = 0, sum = 0;
+    for (let i = 0; i < N*N; i++) if (dHome[i] <= 30) { const v = f.rate[i]; if (v >= cfg.rateY) heavy += k*k; if (v > mx) mx = v; sum += v*k*k; }
+    return {t: f.t, heavy: Math.round(heavy), mx, vol: sum}; });
+  const vtr = rtr.length >= 3 ? (rtr.at(-1).vol - rtr[0].vol)/Math.max(50, rtr[0].vol) : 0;
+  const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "大致稳定";
+  return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F, ltr, liRate, liEta, rtr, rainTrend,
           maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length};
 }
 function decide(a, om) { return decide0(a, om); }
@@ -467,6 +503,7 @@ function decide0(a, om) {
     else note.push(a.eta === 0 ? "上游有局部强降水，雨量尚不大" : `强降水约 ${a.eta} 分钟后可能到达上游`);
   } else if (a.eta != null) note.push(`强降水约 ${a.eta} 分钟后可能到达上游`);
   if (a.liCatch > 0) { if (r30 >= Y*.5) { lvl = Math.max(lvl, 1); why.push("上游有雷暴（闪电）并伴随明显降雨"); } else note.push("上游附近有闪电"); }
+  if (a.liEta != null && a.liEta > 0 && a.liEta <= 45) note.push(`闪电区正以约 ${(-a.liRate).toFixed(0)} km/h 靠近，约 ${a.liEta} 分钟后到上游`);
   if (a.nearRain && a.nearRain.eta != null && a.nearRain.eta <= 60 && a.nearRain.d > 3) note.push(`${a.nearRain.d.toFixed(0)} km 外（${dirName(a.nearRain.b)}方）的强降水正朝这边移动，约 ${a.nearRain.eta} 分钟后到`);
   const [n, m, fr, ot] = a.fan, act = b => b.heavy >= 10 || b.li > 3;
   const what = b => b.li > 3 ? "雷暴" : "强降水", where = b => { const d = b.li > 3 && b.lb != null ? b.lb : b.b; return d == null ? "" : `（${dirName(d)}方）`; };
@@ -661,6 +698,46 @@ function drawFc(om) {
     : `未来 6 小时约 ${fmt(tot(0, 6))} mm、24 小时约 ${fmt(tot(0, 24))} mm；雨最大在 ${tstr(pk.t - 3600000)}–${tstr(pk.t)}（约 ${fmt(pk.p)} mm/h，概率 ${pk.prob ?? "—"}%）` +
       (th.length ? `；${tstr(th[0].t - 3600000)} 起可能有雷暴。` : "。") + "模式预报对局地雷暴的时间和位置把握有限，仅作趋势参考。";
 }
+function miniLine(svg, pts, opt) {   // pts: [{x(label), y(null可)}]
+  const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
+  const ys = pts.map(p => p.y).filter(v => v != null), mx = Math.max(opt.min || 1, ...ys)*1.15, pad = 26, bw = (W - pad)/Math.max(1, pts.length);
+  const X = i => pad + i*bw + bw/2, Y = v => H - 18 - v/mx*(H - 30);
+  let g = `<line x1="${pad}" x2="${W}" y1="${H-18}" y2="${H-18}" stroke="currentColor" opacity=".2"/><text x="${pad-4}" y="${Y(mx/1.15)+4}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${Math.round(mx/1.15)}</text><text x="${pad-4}" y="${H-14}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">0</text>`;
+  if (opt.bars) pts.forEach((p, i) => { if (p.y) g += `<rect x="${X(i) - bw*.35}" y="${Y(p.y)}" width="${bw*.7}" height="${H-18-Y(p.y)}" rx="2" fill="${opt.col}"><title>${p.x}：${p.y}${opt.unit}</title></rect>`; });
+  else { const seg = pts.map((p, i) => p.y == null ? null : `${X(i)},${Y(p.y)}`).filter(Boolean); if (seg.length > 1) g += `<polyline points="${seg.join(" ")}" fill="none" stroke="${opt.col}" stroke-width="2.5"/>`;
+    pts.forEach((p, i) => { if (p.y != null) g += `<circle cx="${X(i)}" cy="${Y(p.y)}" r="3.5" fill="${opt.col}"><title>${p.x}：${p.y.toFixed(0)}${opt.unit}</title></circle>`; }); }
+  if (opt.ref != null) g += `<line x1="${pad}" x2="${W}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="var(--l2)" stroke-dasharray="4 4"/><text x="${W-2}" y="${Y(opt.ref)-3}" font-size="10" text-anchor="end" fill="var(--l2)">${opt.refLab}</text>`;
+  pts.forEach((p, i) => { if (i % (W < 300 ? 3 : 2) === 0 || i === pts.length - 1) g += `<text x="${X(i)}" y="${H-4}" font-size="10" text-anchor="middle" fill="currentColor" opacity=".6">${p.x}</text>`; });
+  svg.innerHTML = g;
+}
+function renderNow(om) {
+  const a = A, lt = a.ltr || [];
+  const near = lt.at(-1)?.dh, active = (near != null && near <= 30) || (a.rtr.at(-1)?.heavy > 0);
+  $("nowMode").textContent = active ? " · 雷暴模式：附近有对流，每 5 分钟自动刷新" : "";
+  miniLine($("liChart"), lt.map(x => ({x: tstr(x.t), y: x.dc != null && x.dc <= 80 ? x.dc : null})), {col: "#c99400", unit: " km", min: 20, ref: 3, refLab: "上游"});
+  const lastL = lt.filter(x => x.dc != null).at(-1);
+  $("liTxt").textContent = !lastL || lastL.dc > 80 ? "80 km 内没有闪电。"
+    : `最近闪电距上游约 ${lastL.dc.toFixed(0)} km（在你家${dirName(lastL.bh)}方 ${lastL.dh.toFixed(0)} km），${tstr(lastL.t)} 的数据。` +
+      (a.liEta === 0 ? "闪电已在上游上空。" : a.liRate == null ? "数据点太少，看不出趋势。" : a.liRate < -5 ? `正以约 ${(-a.liRate).toFixed(0)} km/h 靠近${a.liEta != null ? `，按这个速度约 ${a.liEta} 分钟后到上游` : ""}。` : a.liRate > 5 ? `正以约 ${a.liRate.toFixed(0)} km/h 远离。` : "距离大致不变。") +
+      ` 15 km 内闪电面积约 ${lt.at(-1)?.n15 ?? 0} km²。`;
+  miniLine($("rnChart"), a.rtr.map(x => ({x: tstr(x.t), y: x.heavy})), {col: "#0a5b88", unit: " km²", min: 10, bars: true});
+  const rl = a.rtr.at(-1) || {};
+  $("rnTxt").textContent = `30 km 内 ≥${cfg.rateY} mm/h 的强降水面积约 ${rl.heavy ?? 0} km²，最大雨强约 ${fmt(rl.mx ?? 0, 0)} mm/h，趋势：${a.rainTrend}。` +
+    (a.conf > .2 && a.speed > 3 ? ` 降水系统向${dirName(a.heading)}移动，约 ${a.speed.toFixed(0)} km/h。` : "");
+  // 时间线
+  const m = om && om.fc ? om.fc : [], cls = v => v >= cfg.o30 ? ["可能涨水", "var(--l2)"] : v >= cfg.y30*.6 ? ["留意", "var(--l1)"] : ["低", "var(--l0)"];
+  const tag = v => { const [t, c] = cls(v); return `<span class="rk" style="display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;background:${c};color:${c === "var(--l1)" ? "#1d1600" : "#fff"}">${t}</span>`; };
+  const ago = Math.round((Date.now() - a.tl)/60000), r1 = a.fc30, r2 = Math.max(0, a.fc1h - a.fc30), m2 = m.slice(1, 2).reduce((s, x) => s + x.p, 0), th2 = m.slice(0, 2).some(x => x.code >= 95);
+  const rows = [
+    ["0–30 分钟", r1, `卫星外推：上游约 ${fmt(r1)} mm` + (a.liEta != null && a.liEta <= 30 ? `；闪电约 ${a.liEta} 分钟到` : "") + (a.eta != null && a.eta <= 30 ? `；成片强降水${a.eta ? `约 ${a.eta} 分钟后` : "正在"}到上游` : "")],
+    ["30–60 分钟", r2, `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟到` : "")],
+    ["1–2 小时", m2, `数值预报：上游约 ${fmt(m2)} mm` + (m[1] ? `，概率 ${m[1].prob ?? "—"}%` : "") + (th2 ? "，可能有雷暴" : "")]];
+  $("nowTbl").innerHTML = rows.map(([t, v, d]) => `<tr><td>${t}</td><td>${tag(v)} ${d}</td></tr>`).join("");
+  $("nowNote").textContent = `卫星降水是 ${ago} 分钟前的，"0–30 分钟"其实包含了补算的空档。外推假设雨区保持现在的移动方向和强度，雷暴生消很快，30 分钟以后误差明显变大。最准的是「实时雷达」（约 3 分钟一帧）。`;
+  // 雷暴模式：缩短刷新间隔
+  const want = active ? 5 : Math.max(5, +cfg.interval || 5); if (want !== curInterval) { curInterval = want; clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, want*60000); }
+}
+let curInterval = 0;
 function render(om, D) {
   let [name, desc, col] = LEVELS[D.lvl]; const nr = A.nearRain, nl = A.nearLi;
   const hero = $("hero"); hero.style.background = col; hero.style.color = D.lvl === 1 ? "#1d1600" : "#fff";
@@ -700,7 +777,7 @@ function render(om, D) {
       STEPS.push({t: te, rate: gridField(GRID.P[h]), src: `数值预报（${tstr(te - 3600000)}–${tstr(te)} 雨量）`, lead: `约 +${Math.max(1, Math.round(lead))} 小时`, bolts}); }); }
   $("fslider").max = STEPS.length; $("fslider").value = 0;
   $("fend").textContent = STEPS.length ? STEPS.at(-1).lead.replace("约 ", "") : "—";
-  drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); renderOutlook(om); lastOM = om;
+  drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); renderOutlook(om); renderNow(om); lastOM = om;
   const ago = t => Math.round((Date.now() - t)/60000), chip = (txt, old) => `<span class="chip${old ? " old" : ""}">${txt}</span>`;
   $("chips").innerHTML = demo ? chip("演示模式", true) :
     chip(`卫星降水 ${tstr(A.tl)} · ${ago(A.tl)} 分钟前`, ago(A.tl) > 45) + chip(`闪电 ${tstr(S.tL)} · ${ago(S.tL)} 分钟前`, ago(S.tL) > 30) + chip(`更新 ${tstr(Date.now())}（南非时间）`);
@@ -936,7 +1013,7 @@ $("btnRadar").onclick = () => reloadRadar();
 $("tabMap").onclick = () => showTab(false);
 $("tabRadar").onclick = () => showTab(true);
 $("tabOut").onclick = () => showTab("out");
-addEventListener("resize", () => { if (A) { drawChart(); drawFc(lastOM); if (!map) drawFrame(+$("slider").value); } });
+addEventListener("resize", () => { if (A) { drawChart(); drawFc(lastOM); renderNow(lastOM); if (!map) drawFrame(+$("slider").value); } });
 
 initMap(); buildForm(); schedule(); run();
 }
