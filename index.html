@@ -483,7 +483,7 @@ function analyse(S) {
     for (let i = 0; i < N*N; i++) if (dHome[i] <= 30) { const v = f.rate[i]; if (v >= cfg.rateY) heavy += k*k; if (v > mx) mx = v; sum += v*k*k; }
     return {t: f.t, heavy: Math.round(heavy), mx, vol: sum}; });
   const vtr = rtr.length >= 3 ? (rtr.at(-1).vol - rtr[0].vol)/Math.max(50, rtr[0].vol) : 0;
-  const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "大致稳定";
+  const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无雨" : Math.max(...rtr.map(x => x.mx)) < 5 ? "只有零星小雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "大致稳定";
   return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F, ltr, liRate, liEta, rtr, rainTrend,
           maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length};
 }
@@ -717,7 +717,7 @@ function renderNow(om) {
   miniLine($("liChart"), lt.map(x => ({x: tstr(x.t), y: x.dc != null && x.dc <= 80 ? x.dc : null})), {col: "#c99400", unit: " km", min: 20, ref: 3, refLab: "上游"});
   const lastL = lt.filter(x => x.dc != null).at(-1);
   $("liTxt").textContent = !lastL || lastL.dc > 80 ? "80 km 内没有闪电。"
-    : `最近闪电距上游约 ${lastL.dc.toFixed(0)} km（在你家${dirName(lastL.bh)}方 ${lastL.dh.toFixed(0)} km），${tstr(lastL.t)} 的数据。` +
+    : `${tstr(lastL.t)} 那一帧最近的闪电距上游约 ${lastL.dc.toFixed(0)} km（在你家${dirName(lastL.bh)}方 ${lastL.dh.toFixed(0)} km；顶部"最近闪电"取的是 30 分钟内最近的一次）。` +
       (a.liEta === 0 ? "闪电已在上游上空。" : a.liRate == null ? "数据点太少，看不出趋势。" : a.liRate < -5 ? `正以约 ${(-a.liRate).toFixed(0)} km/h 靠近${a.liEta != null ? `，按这个速度约 ${a.liEta} 分钟后到上游` : ""}。` : a.liRate > 5 ? `正以约 ${a.liRate.toFixed(0)} km/h 远离。` : "距离大致不变。") +
       ` 15 km 内闪电面积约 ${lt.at(-1)?.n15 ?? 0} km²。`;
   miniLine($("rnChart"), a.rtr.map(x => ({x: tstr(x.t), y: x.heavy})), {col: "#0a5b88", unit: " km²", min: 10, bars: true});
