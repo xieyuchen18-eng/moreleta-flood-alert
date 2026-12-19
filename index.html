@@ -137,7 +137,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
           <button id="btnDraw">重画我的河沟</button>
         </div>
         <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>我的小河沟</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
-          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span>⚡ 近 30 分钟闪电（越大越密集，越淡越早）</span>
+          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,214,0)"></i><i style="background:rgb(255,140,0)"></i><i style="background:rgb(214,20,20)"></i>近 30 分钟闪电范围（零星→密集，越淡越早）</span><span>⚡ 最近 10 分钟雷暴最活跃处</span>
           <span>上条 = 卫星实况（约晚 30 分钟）；下条 = 预测：先用卫星外推补到现在和未来约半小时，再接数值预报到 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="outPane" style="display:none">
@@ -531,14 +531,21 @@ function fieldCanvas(rate) {
       im.data[i*4] = p[0]; im.data[i*4+1] = p[1]; im.data[i*4+2] = p[2]; im.data[i*4+3] = 165; } }
   ctx.putImageData(im, 0, 0); return c;
 }
-function boltCells(S0, G) {   // 近 30 分钟所有闪电：约 4 km 一格；符号大小 = 密集程度，透明度 = 新旧
-  const B = 6, fr = (S0.lframes || []).filter(f => f.t > S0.tL - 1800000), out = [];
-  if (!fr.length) return out;
-  for (let by = 0; by < N; by += B) for (let bx = 0; bx < N; bx += B) { let lv = 0, newest = 0;
-    for (const f of fr) for (let y = by; y < Math.min(N, by+B); y++) for (let x = bx; x < Math.min(N, bx+B); x++) { const v = f.px[y*N+x];
-      if (v) { if (v > lv) lv = v; if (f.t > newest) newest = f.t; } }
-    if (lv) out.push({ll: px2ll(G, bx + B/2, by + B/2), x: bx + B/2, y: by + B/2, lv, age: Math.round((S0.tL - newest)/60000)}); }
-  return out.sort((a, b) => b.lv - a.lv || a.age - b.age).slice(0, 900);
+function lightCanvas(S0) {   // 近 30 分钟全部闪电范围：黄 = 零星，橙 = 较多，红 = 密集；越早越淡
+  const fr = (S0.lframes || []).filter(f => f.t > S0.tL - 1800000), c = document.createElement("canvas"); c.width = c.height = N;
+  if (!fr.length) return null;
+  const ctx = c.getContext("2d"), im = ctx.createImageData(N, N), col = [null, [255, 214, 0], [255, 140, 0], [214, 20, 20]];
+  for (let i = 0; i < N*N; i++) { let lv = 0, newest = 0; for (const f of fr) { const v = f.px[i]; if (v) { if (v > lv) lv = v; if (f.t > newest) newest = f.t; } }
+    if (!lv) continue; const age = (S0.tL - newest)/60000, a = (age <= 10 ? 1 : age <= 20 ? .75 : .5)*[0, 120, 170, 210][lv];
+    im.data[i*4] = col[lv][0]; im.data[i*4+1] = col[lv][1]; im.data[i*4+2] = col[lv][2]; im.data[i*4+3] = a; }
+  ctx.putImageData(im, 0, 0); return c;
+}
+function boltCells(S0, G) {   // ⚡ 只标约 10 km 格子里最近 10 分钟仍在打、且较多/密集的闪电
+  const B = 14, fr = (S0.lframes || []).filter(f => f.t > S0.tL - 600000), out = [];
+  for (let by = 0; by < N; by += B) for (let bx = 0; bx < N; bx += B) { let lv = 0, n = 0;
+    for (const f of fr) for (let y = by; y < Math.min(N, by+B); y++) for (let x = bx; x < Math.min(N, bx+B); x++) { const v = f.px[y*N+x]; if (v >= 2) { n++; if (v > lv) lv = v; } }
+    if (lv >= 2 && n >= 6) out.push({ll: px2ll(G, bx + B/2, by + B/2), x: bx + B/2, y: by + B/2, lv, age: 0, n}); }
+  return out.sort((a, b) => b.lv - a.lv || b.n - a.n).slice(0, 120);
 }
 function sector(c, r, d0, d1) { const pts = []; for (let b = d0; b <= d1 + .01; b += 3) pts.push(dest(c, r, b)); return pts; }
 function fitFan() { if (!map) return; const h = [cfg.lat, cfg.lon], F = fanSpec();
@@ -606,8 +613,9 @@ function drawFrame(i) {
   if (map) {
     if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: .85}).addTo(map);
     if (!liLayer) liLayer = L.layerGroup().addTo(map); liLayer.clearLayers();
+    const lc = isLast ? lightCanvas(S) : null; if (lc) L.imageOverlay(lc.toDataURL(), [[G.s, G.w], [G.n, G.e]], {interactive: false}).addTo(liLayer);
     const icons = {};
-    for (const b of bolts) { const sz = b.lv ? [0, 11, 14, 18][b.lv] : 16, op = b.lv ? (b.age <= 10 ? 1 : b.age <= 20 ? .7 : .45) : 1, key = sz + "_" + op;
+    for (const b of bolts) { const sz = b.lv === 3 ? 18 : 15, op = 1, key = sz + "_" + op;
       icons[key] ||= L.divIcon({className: "bolt", html: `<span style="font-size:${sz}px;opacity:${op}">⚡</span>`, iconSize: [sz, sz], iconAnchor: [sz/2, sz/2]});
       L.marker(b.ll, {icon: icons[key], interactive: false, keyboard: false}).addTo(liLayer); }
   } else {
