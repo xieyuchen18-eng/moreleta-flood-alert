@@ -94,7 +94,9 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .form input{font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .form h3{grid-column:1/-1;font-size:14px;margin:8px 0 0}
 #msg{color:var(--mut);font-size:13.5px;min-height:20px;margin-top:8px}
-.bolt{background:none;border:none;line-height:1;text-align:center;filter:drop-shadow(0 0 1.5px #000)}
+.bolt{background:none;border:none}
+.bolt span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#1b1b1b;border:2px solid #ffd400;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.5);line-height:1}
+.bolt.l3 span{background:#b00000;border-color:#fff200}
 .lbl{background:none;border:none;box-shadow:none;font-weight:600;color:#0b3d5c;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
 </style>
 </head>
@@ -564,6 +566,7 @@ function initMap() {
     {maxZoom: 17, attribution: "© Esri · 降水/闪电 © EUMETSAT H SAF · 水系 © OpenStreetMap"}).addTo(map);
   map.createPane("water"); map.getPane("water").style.zIndex = 450;
   deco = L.layerGroup().addTo(map); water = L.layerGroup().addTo(map);
+  map.on("zoomend", () => { if (S && A) drawFrame(curFrame); });
   map.on("click", e => { if (!drawing) return; drawing.pts.push([+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]); drawing.line.setLatLngs(drawing.pts);
     say(`已点 ${drawing.pts.length} 个点。继续沿河沟往下游点，完成后再按「完成」。`); });
 }
@@ -605,8 +608,9 @@ function drawDeco() {
       homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; $("btnHome").classList.remove("on"); say(`住所已更新为 ${cfg.lat}, ${cfg.lon}，正在重新计算…`); run(); });
   } else homeMk.setLatLng(h);
 }
+let curFrame = 0;
 function drawFrame(i) {
-  if (!S || !A) return;
+  if (!S || !A) return; curFrame = i;
   const all = [...S.frames.map(f => ({t: f.t, rate: f.rate})), ...STEPS];
   const fr = all[i], isLast = i === S.frames.length - 1;
   $("ftime").textContent = fr.src ? `${fr.lead} · ${tstr(fr.t)} ${fr.src}` : `${tstr(fr.t)} ${isLast ? "最新卫星实况" : "卫星实况"} · 闪电：${isLast ? `${tstr(S.tL - 1800000)}–${tstr(S.tL)}` : `${tstr(fr.t - 600000)}–${tstr(fr.t)}`}`;
@@ -616,8 +620,10 @@ function drawFrame(i) {
     if (!liLayer) liLayer = L.layerGroup().addTo(map); liLayer.clearLayers();
     const lc = fr.src ? null : lightCanvas(S, liT, liW); if (lc) L.imageOverlay(lc.toDataURL(), [[G.s, G.w], [G.n, G.e]], {interactive: false}).addTo(liLayer);
     const icons = {};
-    for (const b of bolts) { const sz = b.lv === 3 ? 18 : 15, op = 1, key = sz + "_" + op;
-      icons[key] ||= L.divIcon({className: "bolt", html: `<span style="font-size:${sz}px;opacity:${op}">⚡</span>`, iconSize: [sz, sz], iconAnchor: [sz/2, sz/2]});
+    const kept = [];   // 屏幕上互不重叠：先放最强的
+    for (const b of bolts) { const l3 = b.lv === 3, sz = l3 ? 30 : 25, key = sz, p = map.latLngToContainerPoint(b.ll);
+      if (kept.some(q => Math.hypot(q.x - p.x, q.y - p.y) < sz + 2)) continue; kept.push(p);
+      icons[key] ||= L.divIcon({className: "bolt" + (l3 ? " l3" : ""), html: `<span style="font-size:${l3 ? 18 : 15}px">⚡</span>`, iconSize: [sz, sz], iconAnchor: [sz/2, sz/2]});
       L.marker(b.ll, {icon: icons[key], interactive: false, keyboard: false}).addTo(liLayer); }
   } else {
     const cv = $("cv"), W = cv.clientWidth, H = cv.clientHeight; cv.width = W; cv.height = H;
