@@ -27,6 +27,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 40px;display:grid
 h2{font-size:16px;margin:0 0 10px}
 .note{font-size:13px;color:var(--mut);margin:0}
 /* status hero */
+#ask{border:2px solid var(--water);border-radius:14px;padding:12px 16px;background:var(--water2);display:grid;gap:8px}#ask p{margin:0;font-size:15px;line-height:1.5}#ask .tools{margin-top:0}
 #hero{border-radius:16px;padding:18px 20px;color:#fff;background:#5b6c7b;display:grid;gap:14px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;transition:background .4s}
 @media(max-width:760px){#hero{grid-template-columns:minmax(0,1fr)}}
 #hero .lv{font-size:clamp(30px,6vw,46px);font-weight:700;line-height:1.05}
@@ -108,6 +109,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
   <div class="chips" id="chips"><span class="chip">加载中…</span></div>
 </div></header>
 <main>
+  <section id="ask" hidden></section>
   <section id="hero" aria-live="polite">
     <div><div class="lv">正在加载…</div><div class="ds">首次加载约需 10–30 秒</div></div>
     <div></div>
@@ -1170,6 +1172,31 @@ function parseCsv(t) { const rows = []; let row = [], f = "", q = false;
     if (q) { if (c === '"' && t[i+1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
     else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\n") { row.push(f.replace(/\r$/, "")); rows.push(row); row = []; f = ""; } else f += c; }
   if (f || row.length) { row.push(f); rows.push(row); } return rows; }
+// ---- 雨后一键回答：上游下过一场雨后，问一句"小河沟涨了吗"（一场雨只问一次）
+const ASK_KEY = "wpmAsked";
+async function askCheck() { if (demo) return; const box = $("ask");
+  try {
+    const now = Date.now(), months = [...new Set([sast(now - 864e5).slice(0, 7), sast(now).slice(0, 7)])];
+    let rows = [];
+    for (const m of months) { const r = await fetch(`${RAW}logs/${m}.csv?_=${Math.floor(now/600000)}`); if (r.ok) rows = rows.concat(parseCsv((await r.text()).replace(/^\ufeff/, "")).slice(1)); }
+    const T = s => new Date(s.replace(" ", "T") + ":00+02:00").getTime();
+    rows = rows.filter(r => r[0] && now - T(r[0]) < 864e5).map(r => ({t: T(r[0]), r: +r[1] || 0, a30: Math.max(+r[3] || 0, +r[17] || 0)}));
+    const wet = rows.filter(x => x.a30 >= 4); if (!wet.length) { box.hidden = true; return; }
+    const st = wet[0].t, ev = rows.filter(x => x.t >= st - 3600000), pk = ev.reduce((m, x) => x.r > m.r ? x : m, ev[0]);
+    const tot = ev.reduce((s, x) => s + x.r/6, 0), mx = Math.max(...ev.map(x => x.a30)), id = sast(st);
+    const asked = loadJ(ASK_KEY, []), O = getObs();
+    if (asked.includes(id) || O.some(o => { const t = new Date(o.time + ":00+02:00").getTime(); return t >= st - 3600000 && t <= now; })) { box.hidden = true; return; }
+    const lag = CAL?.threshold_evidence?.lag_min ?? 30, tObs = sast(pk.t + lag*60000).replace(" ", "T");
+    box.innerHTML = `<p><b>${id.slice(5).replace("-", "月").replace(" ", "日 ")} 起上游下了一场雨</b>：卫星估计共约 ${fmt(tot)} mm，30 分钟最多约 ${fmt(mx)} mm。<br>小河沟涨了吗？点一下就记下来（不知道就点「没注意」）。</p>
+      <div class="tools"><button data-s="有细流">没涨</button><button data-s="明显涨水">涨了</button><button data-s="漫过岸边或路面">漫过岸边或路面</button><button data-s="">没注意</button></div>`;
+    box.hidden = false;
+    box.querySelectorAll("button").forEach(b => b.onclick = () => {
+      saveJ(ASK_KEY, [...asked, id].slice(-200));
+      if (b.dataset.s) { const L = getObs(); L.push({id: newId(), time: tObs, state: b.dataset.s, level: "", rain: "", note: `一键回答（${id} 起的那场雨）`, quick: 1, sat: id});
+        L.sort((a, c) => a.time < c.time ? -1 : 1); saveJ(OBS_KEY, L); syncObs(); }
+      box.innerHTML = `<p>${b.dataset.s ? "已记下，谢谢！这条记录会用来校准预警标准。" : "好的，这场雨不再问了。"}</p>`; setTimeout(() => box.hidden = true, 4000); });
+  } catch(e) { box.hidden = true; }
+}
 function initLog() {
   $("cloudLink").href = `https://github.com/${repo}/tree/logs`;
   $("tokLink").href = `https://github.com/settings/personal-access-tokens/new?name=stream-flood-obs-sync&description=${encodeURIComponent("小河沟预警页面：同步水情记录（只需 " + repo + " 的 Contents 读写）")}&target_name=${repo.split("/")[0]}&expires_in=366&contents=write`;
@@ -1197,6 +1224,7 @@ function initLog() {
   $("btnTokClr").onclick = () => { localStorage.removeItem(TOK_KEY); syncTxt = "令牌已从本设备清除。"; logInfo(); };
   $("btnSync").onclick = () => syncObs();
   loadCal(); setInterval(loadCal, 1800000);
+  setTimeout(askCheck, 5000); setInterval(askCheck, 1800000);
   if (!demo) setTimeout(() => syncObs(true), 4000);
 }
 function schedule() { clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, Math.max(5, +cfg.interval || 5)*60000); }
