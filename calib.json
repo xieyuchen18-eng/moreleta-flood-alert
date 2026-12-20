@@ -1,0 +1,29 @@
+{
+ "updated": "2026-12-20 22:20",
+ "n_log_rows": 111,
+ "n_obs": 0,
+ "log_from": "2026-12-19",
+ "rain_factor": {
+  "value": 1.0,
+  "source": "数据不足",
+  "n": 0,
+  "radar_vs_sat": null,
+  "n_radar_rows": 0
+ },
+ "models": {
+  "enough": false,
+  "n_blocks": 0,
+  "n_rain_blocks": 0,
+  "bias_factor": 1.0,
+  "per_model": {},
+  "ens_reliability": []
+ },
+ "thresholds": null,
+ "threshold_evidence": {
+  "n_rise": 0,
+  "n_over": 0,
+  "n_quiet": 0,
+  "lag_min": null
+ },
+ "events": []
+}
