@@ -50,6 +50,7 @@ h2{font-size:16px;margin:0 0 10px}
 @media(max-width:900px){.nowgrid{grid-template-columns:minmax(0,1fr)}}
 .nowgrid h3{font-size:14px;margin:0 0 6px;color:var(--mut);font-weight:600}.nowgrid p{font-size:14.5px;margin:6px 0}
 #liChart,#rnChart{width:100%;height:120px;display:block}
+#calTbl{width:100%;border-collapse:collapse;font-size:14px}#calTbl td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.6}#calTbl td:first-child{white-space:nowrap;font-weight:600;padding-right:10px}
 #obsTbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}#obsTbl td,#obsTbl th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}#obsTbl th{font-size:13px;color:var(--mut);font-weight:600}#obsTbl .x{min-height:28px;padding:0 8px;font-size:13px}
 #nowTbl{width:100%;border-collapse:collapse;font-size:14px}#nowTbl td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
 #nowTbl td:first-child{white-space:nowrap;font-weight:600;width:84px}
@@ -225,7 +226,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 
   <section class="card" id="logCard">
     <details id="logDet"><summary>记录与日志（记下实际水情，用来校准预警标准）</summary>
-      <p class="note" style="margin-top:6px">看到小河沟涨水、到顶或退水时，在这里记一笔。页面会把当时的上游雨量、闪电距离一起存进去。几次暴雨之后，对照下面的自动日志，就能知道这条沟下多少雨会涨水。</p>
+      <p class="note" style="margin-top:6px">看到小河沟涨水、到顶或退水时记一笔；<b>下过大雨但没涨</b>也请记一笔（选「没水」或「有细流」），同样有用。页面会把当时的上游雨量、闪电距离一起存进去。设了令牌后记录会自动同步到在线存储；云端每 30 分钟用这些记录和自动日志重新校正：卫星雨量偏差、预警门槛、各数值模式的权重。</p>
       <div class="form">
         <label>时间<input type="datetime-local" id="obsTime"></label>
         <label>水情<select id="obsState"><option>没水 / 干沟</option><option>有细流</option><option>明显涨水</option><option>水到最高</option><option>漫过岸边或路面</option><option>开始退水</option></select></label>
@@ -235,10 +236,23 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       </div>
       <div class="tools"><button class="pri" id="btnObsSave">保存这条记录</button><span class="note" id="obsMsg"></span></div>
       <table id="obsTbl"></table>
+      <h3 style="font-size:15px;margin:16px 0 4px">在线同步（手机、电脑共用同一份水情记录）</h3>
+      <div class="tools"><input type="password" id="ghTok" placeholder="粘贴 GitHub 令牌" autocomplete="off" style="flex:1;min-width:200px;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button id="btnTokSave">保存令牌</button><button id="btnSync">立即同步</button><button id="btnTokClr">清除令牌</button></div>
+      <p class="note" id="syncInfo" style="margin-top:6px"></p>
+      <details class="edu"><summary>怎么拿到令牌（每台设备设一次）</summary>
+        <ol style="font-size:14px;line-height:1.7;padding-left:20px;margin:6px 0">
+          <li>电脑上登录 GitHub，打开 Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token。</li>
+          <li>Expiration 选 1 年；Repository access 选 <b>Only select repositories</b>，只勾 <b>moreleta-flood-alert</b>。</li>
+          <li>Permissions → Repository permissions → <b>Contents</b> 选 <b>Read and write</b>，其他都不用开。生成后复制，粘贴到上面，点「保存令牌」。</li>
+        </ol>
+        <p>令牌只存在这台设备的浏览器里，不会写进网页或仓库，权限只够改这一个仓库的文件。手机丢了或不放心时，到 GitHub 同一页面删掉这个令牌即可。没设令牌的设备也能读取在线记录，只是不能上传。注意：仓库是公开的，水情记录（时间、水位描述、备注）别人也能看到，请不要写个人信息。</p>
+      </details>
+      <h3 style="font-size:15px;margin:16px 0 4px">自我校正</h3>
+      <div id="calBox"></div>
       <h3 style="font-size:15px;margin:16px 0 4px">导出与自动日志</h3>
-      <div class="tools"><button id="btnObsCsv">导出我的水情记录</button><button id="btnAutoCsv">导出页面自动记录</button><button id="btnObsImp">导入水情记录</button><input type="file" id="obsFile" accept=".csv" hidden><a id="cloudLink" target="_blank" rel="noopener">查看云端自动日志 ↗</a></div>
+      <div class="tools"><button id="btnObsCsv">导出我的水情记录</button><button id="btnAutoCsv">导出页面自动记录</button><button id="btnObsImp">导入水情记录</button><input type="file" id="obsFile" accept=".csv" hidden><a id="cloudLink" target="_blank" rel="noopener">查看云端日志和记录 ↗</a></div>
       <p class="note" id="logInfo" style="margin-top:8px"></p>
-      <p class="note">水情记录和页面自动记录都存在这台设备的浏览器里，清浏览器数据会丢，请隔一段时间导出一次。换设备时用「导入」恢复。云端日志由 GitHub 每 30 分钟自动记录（每 10 分钟一行：上游雨量、雨强、强降水面积、闪电距离、数值预报），不用开电脑，全年不断。导出的 CSV 可以直接用 Excel 打开。</p>
+      <p class="note">水情记录和页面自动记录都存在这台设备的浏览器里，清浏览器数据会丢，请隔一段时间导出一次。换设备时用「导入」恢复。云端日志由 GitHub 每 30 分钟自动记录，不用开电脑：每 10 分钟一行实况（卫星和雷达的上游雨量、雨强、强降水面积、闪电距离和方位、强回波距离、土壤湿度、SAWS 预警），每小时一次 6 个模式和集合预报（用来检验预报准不准）。导出的 CSV 可以直接用 Excel 打开。</p>
     </details>
   </section>
 
@@ -270,12 +284,12 @@ const OTHER_WATER = [
 // ---------------- 配置
 const JHB = [-26.2041, 28.0473];
 const DEF = {lat:-25.7488, lon:28.3358, clat:-25.7660, clon:28.3317, radius:2.0, fanDir:"", fanWidth:360, fanR:100,
-  y30:12, o30:20, r30:30, y:20, o:30, r:45, rateY:15, wet24:25, interval:5, notifyLvl:2, ntfy:""};
+  y30:12, o30:20, r30:30, y:20, o:30, r:45, rateY:15, wet24:25, autoCal:1, interval:5, notifyLvl:2, ntfy:""};
 const LABEL = {lat:"住所纬度", lon:"住所经度", clat:"自定义汇水区中心纬度", clon:"自定义汇水区中心经度", radius:"自定义汇水区半径 km",
   fanDir:"扇区朝向°（张角<360 时用，空=约堡）", fanWidth:"张角°（360=全方位）", fanR:"警戒半径 km",
   y30:"黄色：30 分钟雨量 mm", o30:"橙色：30 分钟雨量 mm", r30:"红色：30 分钟雨量 mm",
   y:"黄色：1 小时雨量 mm", o:"橙色：1 小时雨量 mm", r:"红色：1 小时雨量 mm", rateY:"强降水雨强 mm/h",
-  wet24:"前 24h 偏湿 mm", interval:"刷新间隔 分钟", notifyLvl:"通知等级（1黄 2橙 3红）", ntfy:"ntfy 主题名（可空）"};
+  wet24:"前 24h 偏湿 mm", autoCal:"自我校正（1 开，0 关）", interval:"刷新间隔 分钟", notifyLvl:"通知等级（1黄 2橙 3红）", ntfy:"ntfy 主题名（可空）"};
 const GROUPS = {lat:"位置与汇水区", fanDir:"警戒范围", y30:"预警标准", interval:"刷新与通知"};
 const TEXT_KEYS = ["ntfy", "fanDir"];
 let cfg = {...DEF}, custom = null;   // custom = 用户改选/自画的河沟；null = 用地形算出的汇水区
@@ -516,13 +530,14 @@ function decide0(a, om) {
   const wet = om && om.past24 >= cfg.wet24, f = wet ? .85 : 1;
   const why = [], note = []; let lvl = 0;
   const r30 = Math.max(a.obs30, a.fc30), r60 = Math.max(a.obs1h, a.fc1h, a.obs30 + a.fc30);
-  for (const [i, t30, t60] of [[3, cfg.r30, cfg.r], [2, cfg.o30, cfg.o], [1, cfg.y30, cfg.y]]) {
+  const T = TH();
+  for (const [i, t30, t60] of [[3, T.r30, T.r], [2, T.o30, T.o], [1, T.y30, T.y]]) {
     if (r30 >= t30*f) { lvl = i; why.push(`上游 30 分钟雨量约 ${fmt(r30)} mm，达到${LEVELS[i][0].replace("预警","")}标准 ${(t30*f).toFixed(0)} mm`); break; }
     if (r60 >= t60*f) { lvl = i; why.push(`上游 1 小时雨量约 ${fmt(r60)} mm，达到${LEVELS[i][0].replace("预警","")}标准 ${(t60*f).toFixed(0)} mm`); break; }
   }
-  const Y = cfg.y30*f;
+  const Y = T.y30*f;
   if (a.eta != null && a.eta <= 30) {
-    if (r30 >= Y*.6) { lvl = Math.max(lvl, r30 >= cfg.o30*f*.8 ? 2 : 1); why.push(a.eta === 0 ? "成片强降水正在上游" : `成片强降水约 ${a.eta} 分钟后到达上游`); }
+    if (r30 >= Y*.6) { lvl = Math.max(lvl, r30 >= T.o30*f*.8 ? 2 : 1); why.push(a.eta === 0 ? "成片强降水正在上游" : `成片强降水约 ${a.eta} 分钟后到达上游`); }
     else note.push(a.eta === 0 ? "上游有局部强降水，雨量尚不大" : `强降水约 ${a.eta} 分钟后可能到达上游`);
   } else if (a.eta != null) note.push(`强降水约 ${a.eta} 分钟后可能到达上游`);
   if (a.liCatch > 0) { if (r30 >= Y*.5) { lvl = Math.max(lvl, 1); why.push("上游有雷暴（闪电）并伴随明显降雨"); } else note.push("上游附近有闪电"); }
@@ -535,6 +550,8 @@ function decide0(a, om) {
   else if (act(m)) note.push(`15–30 km${where(m)}有${what(m)}`);
   else if (act(fr)) note.push(`30–${jk} km${where(fr)}有${what(fr)}`);
   else if (act(ot)) note.push(`${jk}–${R} km${where(ot)}有${what(ot)}`);
+  if (a.cf && a.cf !== 1 && lvl > 0) why.push(`卫星雨量已按自我校正 ×${a.cf} 修正`);
+  if (TH().learned && lvl > 0) why.push("预警标准来自你记录的水情（自我校正）");
   if (wet && lvl > 0) why.push(`前 24 小时已降雨 ${om.past24.toFixed(0)} mm，地面偏湿，标准已下调 15%`);
   if (om && om.fc && om.fc.length) {
     const f3 = om.fc.slice(0, 3), sum3 = f3.reduce((s, x) => s + x.p, 0), pr3 = Math.max(...f3.map(x => x.prob ?? 0));
@@ -716,7 +733,8 @@ function renderOutlook() {
     const sums = mods.map(([, m]) => b.ii.reduce((s, i) => s + (m.p[i] || 0), 0)), wet = sums.filter(x => x >= 1).length;
     const thN = mods.filter(([, m]) => b.ii.some(i => (m.c[i] || 0) >= 95)).length, capeMed = med(mods.map(([, m]) => Math.max(...b.ii.map(i => m.cape[i] || 0))));
     const es = O.mem.map(v => b.ei.reduce((s, i) => s + (v[i] || 0), 0)), pr = th => es.length ? Math.round(es.filter(x => x >= th).length/es.length*100) : null;
-    const p1 = pr(1) ?? Math.round(wet/mods.length*100), p5 = pr(5), p10 = pr(10) ?? 0;
+    const p1 = pr(1) ?? Math.round(wet/mods.length*100), p5 = pr(5), p10 = pr(10) ?? 0, p1c = calProb(p1);
+    const cm = calMed(mods.map(([n]) => n), sums);
     let wx, lv;
     if (p1 < 20 && wet <= 1) { wx = "基本无雨"; lv = 0; }
     else if (thN >= 2 && (p10 >= 20 || capeMed >= 1500)) { wx = "强雷暴可能"; lv = 3; }
@@ -727,8 +745,8 @@ function renderOutlook() {
     worst = Math.max(worst, lv); if (lv >= 2 && !firstTh) firstTh = b; if (rk[0] !== "低" && !firstRisk) firstRisk = {b, rk: rk[0]};
     const hh = `${String(b.h0).padStart(2, "0")}–${String(b.h0 + 6).padStart(2, "0")} 时`;
     rows.push(`<tr><td>${b.day}${names[b.h0]}<br><span class="note">${hh}</span></td><td>${wx}${thN ? ` ⚡<span class="note">${thN}/${mods.length}</span>` : ""}</td>
-      <td class="n">${fmt(med(sums))} mm<br><span class="note">${fmt(Math.min(...sums))}–${fmt(Math.max(...sums))}</span></td>
-      <td class="n">${p1}%<br><span class="note">≥10mm ${p10}%</span></td><td class="n hide-s">${wet}/${mods.length} 有雨<br><span class="note">可信度${conf}</span></td>
+      <td class="n">${fmt(cm ?? med(sums))} mm<br><span class="note">${fmt(Math.min(...sums))}–${fmt(Math.max(...sums))}</span></td>
+      <td class="n" title="集合预报原始概率 ${p1}%">${p1c}%<br><span class="note">≥10mm ${p10}%</span></td><td class="n hide-s">${wet}/${mods.length} 有雨<br><span class="note">可信度${conf}</span></td>
       <td><span class="rk" style="background:${rk[1]};color:${rk[1] === "var(--l1)" ? "#1d1600" : "#fff"}">${rk[0]}</span></td></tr>`); }
   const head = [["未来 48 小时对流不活跃", "各模式和集合预报都显示基本无雨，小河沟涨水风险低。", "var(--l0)"],
     ["以零星阵雨为主", "可能有局地阵雨，对流较弱，一般不会让小河沟明显上涨。", "#3f86b8"],
@@ -743,7 +761,7 @@ function renderOutlook() {
     <table><thead><tr><th>时段</th><th>天气</th><th style="text-align:right">上游雨量<br>中位（范围）</th><th style="text-align:right">下雨概率</th><th class="hide-s" style="text-align:right">模式一致性</th><th>小河沟</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <h3>各模式未来 48 小时上游雨量</h3><p>${tot(0, 48).map(([n, v]) => `${n} ${fmt(v)} mm`).join(" · ")}</p>
     <h3>高空形势</h3><p>${/获取|加载|滚动/.test($("uaSum")?.textContent || "") || !$("uaSum")?.textContent ? "正在加载高空数据…" : $("uaSum").textContent}</p>
-    <p class="note">怎么读：雷暴雨下在哪一片很随机，单一模式经常报错。这里同时看 ${mods.length} 个全球模式（ECMWF、GFS、ICON、英国 UKMO、法国、加拿大 GEM）和 ${O.mem.length || 0} 个集合预报成员。「下雨概率」= 集合成员中该时段上游雨量 ≥1 mm（及 ≥10 mm）的比例；「模式一致性」= 几个模式报有雨，越一致越可信；⚡ 后的数字 = 几个模式报雷暴。雨量"范围"差得越大，不确定性越大。数据每小时更新；临近时以卫星、闪电、雷达和 SAWS 预警为准。</p>`;
+    <p class="note">怎么读：雷暴雨下在哪一片很随机，单一模式经常报错。这里同时看 ${mods.length} 个全球模式（ECMWF、GFS、ICON、英国 UKMO、法国、加拿大 GEM）和 ${O.mem.length || 0} 个集合预报成员。「下雨概率」= 集合成员中该时段上游雨量 ≥1 mm（及 ≥10 mm）的比例；「模式一致性」= 几个模式报有雨，越一致越可信；${calOutNote()}⚡ 后的数字 = 几个模式报雷暴。雨量"范围"差得越大，不确定性越大。数据每小时更新；临近时以卫星、闪电、雷达和 SAWS 预警为准。</p>`;
 }
 function drawFc(om) {
   const s = $("fcchart"), W = s.clientWidth, H = s.clientHeight; if (!W) return;
@@ -794,7 +812,7 @@ function renderNow(om) {
   $("rnTxt").textContent = `30 km 内 ≥${cfg.rateY} mm/h 的强降水面积约 ${rl.heavy ?? 0} km²，最大雨强约 ${fmt(rl.mx ?? 0, 0)} mm/h，趋势：${a.rainTrend}。` +
     (a.conf > .2 && a.speed > 3 ? ` 降水系统向${dirName(a.heading)}移动，约 ${a.speed.toFixed(0)} km/h。` : "");
   // 时间线
-  const m = om && om.fc ? om.fc : [], cls = v => v >= cfg.o30 ? ["可能涨水", "var(--l2)"] : v >= cfg.y30*.6 ? ["留意", "var(--l1)"] : ["低", "var(--l0)"];
+  const m = om && om.fc ? om.fc : [], cls = v => v >= TH().o30 ? ["可能涨水", "var(--l2)"] : v >= TH().y30*.6 ? ["留意", "var(--l1)"] : ["低", "var(--l0)"];
   const tag = v => { const [t, c] = cls(v); return `<span class="rk" style="display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;background:${c};color:${c === "var(--l1)" ? "#1d1600" : "#fff"}">${t}</span>`; };
   const ago = Math.round((Date.now() - a.tl)/60000), r1 = a.fc30, r2 = Math.max(0, a.fc1h - a.fc30), m2 = m.slice(1, 2).reduce((s, x) => s + x.p, 0), th2 = m.slice(0, 2).some(x => x.code >= 95);
   const rows = [
@@ -1032,7 +1050,7 @@ async function run(force) {
     const om = demo ? demoOM() : await fetchOM();
     GRID = demo ? demoGrid() : await fetchGrid(force);
     if (!demo) await fetchOutlook(force);
-    A = analyse(S); const D = decide(A, om); busy = false; render(om, D); autoLog(om, D); await alertUser(D);
+    A = calApply(analyse(S)); const D = decide(A, om); busy = false; render(om, D); autoLog(om, D); await alertUser(D);
     lastRun = Date.now();
     if (!demo) say(`${tstr(lastRun)} 已刷新：${S.frames.length} 帧卫星降水。下次自动刷新约 ${tstr(lastRun + Math.max(5, +cfg.interval || 5)*60000)}`);
     setBtn(`已刷新 ${tstr(lastRun)}`); setTimeout(() => { if (!busy) setBtn("立即刷新"); }, 4000);
@@ -1041,67 +1059,143 @@ async function run(force) {
   if (pending) { pending = false; run(true); }
 }
 // ---------------- 记录与日志
-const OBS_KEY = "wpmObs", AUTO_KEY = "wpmAuto";
+const OBS_KEY = "wpmObs", DEL_KEY = "wpmObsDel", AUTO_KEY = "wpmAuto", TOK_KEY = "wpmGh", CAL_KEY = "wpmCal";
 const loadJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e) { return d; } };
 const saveJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e) { return false; } };
 const sast = t => new Date(t).toLocaleString("sv-SE", {timeZone: "Africa/Johannesburg"}).slice(0, 16);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let lastD = null, lastOMv = null, cloudTxt = "", syncTxt = "";
 function snap() { if (!A) return {};
   const lt = (A.ltr || []).filter(x => x.dc != null).at(-1);
   return {lvl: LEVELS[lastD ? lastD.lvl : 0][0], sat: sast(A.tl), o30: +A.obs30.toFixed(1), o1h: +A.obs1h.toFixed(1), f30: +A.fc30.toFixed(1), f1h: +A.fc1h.toFixed(1),
-    peak: +A.peak.toFixed(1), li: lt ? Math.round(lt.dc) : null, li15: A.ltr?.at(-1)?.n15 ?? 0, p24: lastOMv ? +lastOMv.past24.toFixed(1) : null}; }
-let lastD = null, lastOMv = null;
+    peak: +A.peak.toFixed(1), li: lt ? Math.round(lt.dc) : null, li15: A.ltr?.at(-1)?.n15 ?? 0, p24: lastOMv ? +lastOMv.past24.toFixed(1) : null, cf: A.cf ?? 1}; }
 function autoLog(om, D) { lastD = D; lastOMv = om; if (demo || !A) return;
   const L = loadJ(AUTO_KEY, []), s = snap(); if (L.length && L.at(-1).sat === s.sat) return;
   L.push({t: sast(Date.now()), ...s}); saveJ(AUTO_KEY, L.slice(-20000)); logInfo(); }
+function getObs() { const O = loadJ(OBS_KEY, []); let ch = false; O.forEach(o => { if (!o.id) { o.id = newId(); ch = true; } }); if (ch) saveJ(OBS_KEY, O); return O; }
 function openObs() { $("logDet").open = true; $("obsTime").value = sast(Date.now()).replace(" ", "T");
   $("logCard").scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => $("obsState").focus(), 400); }
-function obsTable() { const O = loadJ(OBS_KEY, []);
+function obsTable() { const O = getObs();
   $("obsTbl").innerHTML = !O.length ? "" : `<tr><th>时间</th><th>水情</th><th>水位 / 雨量计 / 备注</th><th>当时上游 30 分钟 / 1 小时</th><th></th></tr>` +
-    O.slice(-10).reverse().map((o, j) => `<tr><td>${o.time.replace("T", " ")}</td><td>${o.state}</td><td>${[o.level, o.rain !== "" ? o.rain + " mm" : "", o.note].filter(Boolean).join(" · ") || "—"}</td>
-      <td>${o.o30 ?? "—"} / ${o.o1h ?? "—"} mm</td><td><button class="x" data-i="${O.length - 1 - j}">删除</button></td></tr>`).join("");
-  $("obsTbl").querySelectorAll(".x").forEach(b => b.onclick = () => { if (!confirm("删除这条记录？")) return; const O = loadJ(OBS_KEY, []); O.splice(+b.dataset.i, 1); saveJ(OBS_KEY, O); obsTable(); logInfo(); }); }
-function logInfo() { const O = loadJ(OBS_KEY, []), L = loadJ(AUTO_KEY, []);
-  $("logInfo").textContent = `本设备：水情记录 ${O.length} 条；页面自动记录 ${L.length} 条${L.length ? `（${L[0].t} 起）` : ""}。` + (cloudTxt || ""); }
-let cloudTxt = "";
+    O.slice(-10).reverse().map(o => `<tr><td>${o.time.replace("T", " ")}</td><td>${o.state}</td><td>${[o.level, o.rain ? o.rain + " mm" : "", o.note].filter(Boolean).map(esc).join(" · ") || "—"}</td>
+      <td>${o.o30 ?? "—"} / ${o.o1h ?? "—"} mm</td><td><button class="x" data-id="${o.id}">删除</button></td></tr>`).join("");
+  $("obsTbl").querySelectorAll(".x").forEach(b => b.onclick = () => { if (!confirm("删除这条记录？（已同步的也会从在线存储删除）")) return;
+    saveJ(OBS_KEY, getObs().filter(o => o.id !== b.dataset.id)); saveJ(DEL_KEY, [...loadJ(DEL_KEY, []), b.dataset.id]); obsTable(); logInfo(); syncObs(); }); }
+const esc = v => String(v).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+function logInfo() { const O = getObs(), L = loadJ(AUTO_KEY, []);
+  $("logInfo").textContent = `本设备：水情记录 ${O.length} 条；页面自动记录 ${L.length} 条${L.length ? `（${L[0].t} 起）` : ""}。` + cloudTxt;
+  $("syncInfo").textContent = (localStorage.getItem(TOK_KEY) ? "在线同步：已设置令牌。" : "在线同步：未设置令牌（只能读取在线记录，不能上传）。") + " " + syncTxt; }
 const repo = (() => { const h = location.hostname.match(/^([\w-]+)\.github\.io$/), p = location.pathname.split("/").filter(Boolean)[0];
   return h && p ? `${h[1]}/${p}` : "xieyuchen18-eng/moreleta-flood-alert"; })();
+const RAW = `https://raw.githubusercontent.com/${repo}/logs/`;
 async function cloudCheck() { try {
-  const m = sast(Date.now()).slice(0, 7), r = await fetch(`https://raw.githubusercontent.com/${repo}/logs/logs/${m}.csv?_=${Date.now()}`);
-  if (!r.ok) { cloudTxt = " 云端日志：还没有本月数据（刚开始时要等第一次自动运行）。"; return; }
+  const m = sast(Date.now()).slice(0, 7), r = await fetch(`${RAW}logs/${m}.csv?_=${Date.now()}`);
+  if (!r.ok) { cloudTxt = " 云端日志：还没有本月数据。"; return; }
   const rows = (await r.text()).trim().split("\n"); cloudTxt = ` 云端日志：本月 ${rows.length - 1} 行，最新 ${rows.at(-1).split(",")[0]}。`;
 } catch(e) { cloudTxt = ""; } finally { logInfo(); } }
+
+// ---- 水情记录在线同步：存到仓库 logs 分支的 obs/observations.json（GitHub API，令牌只存在本设备浏览器里）
+const b64e = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
+const OBS_PATH = "obs/observations.json";
+let syncing = false;
+async function syncObs(quiet) {
+  if (syncing || demo) return; syncing = true; const tok = localStorage.getItem(TOK_KEY);
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let remote = {records: [], deleted: []}, sha = null;
+      if (tok) { const r = await fetch(`https://api.github.com/repos/${repo}/contents/${OBS_PATH}?ref=logs&_=${Date.now()}`, {headers: {Authorization: "Bearer " + tok, Accept: "application/vnd.github+json"}, cache: "no-store"});
+        if (r.status === 401 || r.status === 403) throw new Error("令牌无效或没有这个仓库的 Contents 读写权限");
+        if (r.ok) { const j = await r.json(); sha = j.sha; remote = JSON.parse(b64d(j.content)); } else if (r.status !== 404) throw new Error("GitHub " + r.status); }
+      else { const r = await fetch(`${RAW}${OBS_PATH}?_=${Date.now()}`, {cache: "no-store"}); if (r.ok) remote = await r.json(); }
+      const dead = new Set([...(remote.deleted || []), ...loadJ(DEL_KEY, [])]), map = new Map();
+      for (const o of [...(remote.records || []), ...getObs()]) if (o.id && !dead.has(o.id)) map.set(o.id, {...map.get(o.id), ...o});
+      const merged = [...map.values()].sort((a, b) => a.time < b.time ? -1 : 1);
+      saveJ(OBS_KEY, merged); saveJ(DEL_KEY, [...dead]);
+      const need = tok && (merged.length !== (remote.records || []).length || dead.size !== (remote.deleted || []).length || merged.some(o => !(remote.records || []).some(x => x.id === o.id)));
+      if (!need) { syncTxt = tok ? `已同步（${sast(Date.now())}，共 ${merged.length} 条）。` : `已读取在线记录（共 ${merged.length} 条）。`; break; }
+      const body = {message: `水情记录 ${sast(Date.now())}`, branch: "logs", content: b64e(JSON.stringify({version: 1, updated: sast(Date.now()), records: merged, deleted: [...dead]}, null, 1))};
+      if (sha) body.sha = sha;
+      const w = await fetch(`https://api.github.com/repos/${repo}/contents/${OBS_PATH}`, {method: "PUT", headers: {Authorization: "Bearer " + tok, Accept: "application/vnd.github+json"}, body: JSON.stringify(body)});
+      if (w.ok) { syncTxt = `已上传（${sast(Date.now())}，共 ${merged.length} 条）。`; break; }
+      if (w.status === 401 || w.status === 403) throw new Error("令牌没有写入权限（需要 Contents: Read and write）");
+      if (w.status === 404) throw new Error("仓库里还没有 logs 分支（要等云端日志第一次运行）或令牌没授权这个仓库");
+      await new Promise(r => setTimeout(r, 1500));   // 409/422：别处刚改过，重新读取再合并
+    }
+  } catch(e) { syncTxt = "同步失败：" + e.message + "。记录仍保存在本设备，下次会再试。"; }
+  syncing = false; if ($("logDet").open) obsTable(); logInfo();
+}
+
+// ---- 自我校正（calib.json 由云端每 30 分钟根据日志和水情记录重新计算）
+let CAL = loadJ(CAL_KEY, null);
+async function loadCal() { if (demo) return; try { const r = await fetch(`${RAW}calib.json?_=${Math.floor(Date.now()/600000)}`);
+  if (r.ok) { CAL = await r.json(); saveJ(CAL_KEY, CAL); } } catch(e) {} calPanel(); }
+const calOn = () => +cfg.autoCal !== 0 && CAL && !demo;
+function TH() { const base = {y30: cfg.y30, o30: cfg.o30, r30: cfg.r30, y: cfg.y, o: cfg.o, r: cfg.r};
+  const custom = ["y30","o30","r30","y","o","r"].some(k => +cfg[k] !== DEF[k]);   // 自己改过标准就以你的为准
+  return calOn() && CAL.thresholds && !custom ? {...CAL.thresholds, learned: true} : base; }
+function calApply(a) { const f = calOn() && CAL.rain_factor ? CAL.rain_factor.value : 1; a.cf = f; if (f === 1) return a;
+  for (const k of ["obs30","obs1h","obs2h","peak","fc30","fc1h","fcPeak","maxNow"]) a[k] *= f;
+  a.past = a.past.map(p => ({...p, mean: p.mean*f, peak: p.peak*f})); a.fc = a.fc.map(p => ({...p, mean: p.mean*f})); return a; }
+function calProb(p) { if (!calOn() || p == null) return p; const b = (CAL.models?.ens_reliability || []).find(x => p >= x.from && (p < x.to || x.to === 100));
+  return b && b.n >= 8 ? Math.round((p*4 + b.observed*b.n/2)/(4 + b.n/2)) : p; }   // 样本越多越相信实测频率
+function calMed(names, sums) { const M = calOn() && CAL.models?.enough ? CAL.models : null; if (!M) return null;
+  const it = names.map((n, i) => [sums[i], M.per_model[n]?.w ?? 1]).sort((x, y) => x[0] - y[0]), tot = it.reduce((s, x) => s + x[1], 0); let acc = 0;
+  for (const [v, w] of it) { acc += w; if (acc >= tot/2) return v*M.bias_factor; } return null; }
+function calOutNote() { if (!calOn() || !CAL.models?.enough) return "";
+  const best = Object.entries(CAL.models.per_model).sort((a, b) => b[1].w - a[1].w)[0];
+  return `「上游雨量」已按过去 ${CAL.models.n_rain_blocks} 个有雨时段的检验自我校正：各模式按准确度加权（目前最准的是 ${best[0]}），再乘以本地偏差 ×${CAL.models.bias_factor}；「下雨概率」按实测命中率修正。`; }
+function calPanel() { const box = $("calBox"); if (!box) return;
+  if (!CAL) { box.innerHTML = '<p class="note">还没有校正结果（云端日志第一次运行后约 30 分钟出现）。</p>'; return; }
+  const rf = CAL.rain_factor || {}, M = CAL.models || {}, ev = CAL.threshold_evidence || {}, T = CAL.thresholds, on = +cfg.autoCal !== 0;
+  const custom = ["y30","o30","r30","y","o","r"].some(k => +cfg[k] !== DEF[k]);
+  const mods = Object.entries(M.per_model || {}).sort((a, b) => (b[1].w ?? 1) - (a[1].w ?? 1));
+  box.innerHTML = `<p class="note">${on ? "自我校正：<b>已开启</b>" : "自我校正：<b>已关闭</b>（设置里「自我校正」填 1 开启）"} · 依据 ${CAL.log_from || "—"} 以来 ${CAL.n_log_rows} 行日志、${CAL.n_obs} 条水情记录 · 更新于 ${CAL.updated}</p>
+    <table id="calTbl"><tr><td>卫星雨量系数</td><td><b>×${rf.value ?? 1}</b>　${rf.source === "数据不足" ? "数据还不够，暂不修正（需要至少 2 次带雨量计读数的记录，或 2 小时以上的雷达降雨对比）" : `依据：${rf.source}（${rf.n} ${rf.source === "雷达" ? "个 10 分钟时次" : "次"}）`}${rf.radar_vs_sat ? `；雷达 / 卫星 = ${rf.radar_vs_sat}` : ""}</td></tr>
+    <tr><td>预警标准</td><td>${T ? `从 ${ev.n_rise} 次涨水、${ev.n_quiet} 次"下雨没涨"学到：30 分钟 黄 ${T.y30} / 橙 ${T.o30} / 红 ${T.r30} mm；1 小时 黄 ${T.y} / 橙 ${T.o} / 红 ${T.r} mm${custom ? "（你在设置里改过标准，按你的为准）" : on ? "（<b>正在使用</b>）" : ""}`
+      : `数据还不够：已有 ${ev.n_rise ?? 0} 次涨水记录，至少要 2 次。现在用默认标准。`}${ev.lag_min != null ? `<br>上游雨最大之后约 <b>${ev.lag_min} 分钟</b> 小河沟涨水。` : ""}</td></tr>
+    <tr><td>数值模式检验</td><td>${M.n_blocks ? `已检验 ${M.n_blocks} 个 6 小时时段（其中有雨 ${M.n_rain_blocks} 个）。` : "还没有可检验的时段（预报发出 6 小时后才能检验）。"}${M.enough ? `整体偏差 ×${M.bias_factor}。` : "有雨时段满 10 个后开始加权和修正。"}
+      ${mods.length ? `<br>${mods.map(([n, v]) => `${n}：误差 ${v.mae ?? "—"} mm，命中 ${v.hit}/${v.hit + v.miss}，空报 ${v.false}，权重 ${v.w ?? 1}`).join("<br>")}` : ""}</td></tr>
+    ${(M.ens_reliability || []).length ? `<tr><td>集合概率检验</td><td>${M.ens_reliability.map(b => `报 ${b.from}–${b.to}%：实际下雨 ${b.observed}%（${b.n} 次）`).join("<br>")}</td></tr>` : ""}</table>`; }
+
+const OBS_COLS = [["time","时间"],["state","水情"],["level","水位描述"],["rain","家里雨量计mm"],["note","备注"],["lvl","当时页面等级"],["sat","卫星时次"],
+  ["o30","上游30分钟雨量mm"],["o1h","上游1小时雨量mm"],["f30","外推未来30分钟mm"],["f1h","外推未来1小时mm"],["peak","上游最大雨强mm/h"],["li","最近闪电距上游km"],["li15","15km内闪电面积km2"],["p24","前24h雨量mm"],["cf","雨量系数"],["id","编号"]];
 function csvOut(name, head, rows) {
   const q = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
   const blob = new Blob(["\ufeff" + [head, ...rows].map(r => r.map(q).join(",")).join("\r\n")], {type: "text/csv"});
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-const OBS_COLS = [["time","时间"],["state","水情"],["level","水位描述"],["rain","家里雨量计mm"],["note","备注"],["lvl","当时页面等级"],["sat","卫星时次"],
-  ["o30","上游30分钟雨量mm"],["o1h","上游1小时雨量mm"],["f30","外推未来30分钟mm"],["f1h","外推未来1小时mm"],["peak","上游最大雨强mm/h"],["li","最近闪电距上游km"],["li15","15km内闪电面积km2"],["p24","前24h雨量mm"]];
 function parseCsv(t) { const rows = []; let row = [], f = "", q = false;
   for (let i = 0; i < t.length; i++) { const c = t[i];
     if (q) { if (c === '"' && t[i+1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
     else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\n") { row.push(f.replace(/\r$/, "")); rows.push(row); row = []; f = ""; } else f += c; }
   if (f || row.length) { row.push(f); rows.push(row); } return rows; }
 function initLog() {
-  $("cloudLink").href = `https://github.com/${repo}/tree/logs/logs`;
-  $("logDet").addEventListener("toggle", () => { if ($("logDet").open) { obsTable(); logInfo(); cloudCheck(); if (!$("obsTime").value) $("obsTime").value = sast(Date.now()).replace(" ", "T"); } });
+  $("cloudLink").href = `https://github.com/${repo}/tree/logs`;
+  $("logDet").addEventListener("toggle", () => { if ($("logDet").open) { obsTable(); logInfo(); cloudCheck(); syncObs(); calPanel(); if (!$("obsTime").value) $("obsTime").value = sast(Date.now()).replace(" ", "T"); } });
   $("btnObsSave").onclick = () => {
-    const o = {time: $("obsTime").value || sast(Date.now()).replace(" ", "T"), state: $("obsState").value, level: $("obsLevel").value.trim(),
+    const o = {id: newId(), time: $("obsTime").value || sast(Date.now()).replace(" ", "T"), state: $("obsState").value, level: $("obsLevel").value.trim(),
       rain: $("obsRain").value.trim(), note: $("obsNote").value.trim(), ...snap()};
-    const O = loadJ(OBS_KEY, []); O.push(o); O.sort((a, b) => a.time < b.time ? -1 : 1);
+    const O = getObs(); O.push(o); O.sort((a, b) => a.time < b.time ? -1 : 1);
     $("obsMsg").textContent = saveJ(OBS_KEY, O) ? `已保存（${o.time.replace("T", " ")} ${o.state}）` : "保存失败：浏览器存储已满，请先导出";
-    $("obsLevel").value = $("obsRain").value = $("obsNote").value = ""; obsTable(); logInfo(); };
-  $("btnObsCsv").onclick = () => csvOut(`水情记录_${sast(Date.now()).slice(0, 10)}.csv`, OBS_COLS.map(c => c[1]), loadJ(OBS_KEY, []).map(o => OBS_COLS.map(c => c[0] === "time" ? o.time.replace("T", " ") : o[c[0]])));
+    $("obsLevel").value = $("obsRain").value = $("obsNote").value = ""; obsTable(); logInfo(); syncObs(); };
+  $("btnObsCsv").onclick = () => csvOut(`水情记录_${sast(Date.now()).slice(0, 10)}.csv`, OBS_COLS.map(c => c[1]), getObs().map(o => OBS_COLS.map(c => c[0] === "time" ? o.time.replace("T", " ") : o[c[0]])));
   $("btnAutoCsv").onclick = () => csvOut(`页面自动记录_${sast(Date.now()).slice(0, 10)}.csv`,
-    ["记录时间","页面等级","卫星时次","上游30分钟雨量mm","上游1小时雨量mm","外推未来30分钟mm","外推未来1小时mm","上游最大雨强mm/h","最近闪电距上游km","15km内闪电面积km2","前24h雨量mm"],
-    loadJ(AUTO_KEY, []).map(r => [r.t, r.lvl, r.sat, r.o30, r.o1h, r.f30, r.f1h, r.peak, r.li, r.li15, r.p24]));
+    ["记录时间","页面等级","卫星时次","上游30分钟雨量mm","上游1小时雨量mm","外推未来30分钟mm","外推未来1小时mm","上游最大雨强mm/h","最近闪电距上游km","15km内闪电面积km2","前24h雨量mm","雨量系数"],
+    loadJ(AUTO_KEY, []).map(r => [r.t, r.lvl, r.sat, r.o30, r.o1h, r.f30, r.f1h, r.peak, r.li, r.li15, r.p24, r.cf ?? 1]));
   $("btnObsImp").onclick = () => $("obsFile").click();
   $("obsFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
     const rows = parseCsv((await f.text()).replace(/^\ufeff/, "")).filter(r => r.length > 1), head = rows.shift() || [];
     const idx = OBS_COLS.map(c => head.indexOf(c[1])); if (idx[0] < 0 || idx[1] < 0) { alert("这个文件不是导出的水情记录"); return; }
-    const O = loadJ(OBS_KEY, []), have = new Set(O.map(o => o.time + o.state)); let n = 0;
-    for (const r of rows) { const o = {}; OBS_COLS.forEach((c, j) => { if (idx[j] >= 0) { const v = r[idx[j]]; o[c[0]] = /^(o30|o1h|f30|f1h|peak|li|li15|p24)$/.test(c[0]) && v !== "" ? +v : v; } });
-      o.time = (o.time || "").replace(" ", "T"); if (o.time && !have.has(o.time + o.state)) { O.push(o); have.add(o.time + o.state); n++; } }
-    O.sort((a, b) => a.time < b.time ? -1 : 1); saveJ(OBS_KEY, O); e.target.value = ""; $("obsMsg").textContent = `已导入 ${n} 条`; obsTable(); logInfo(); };
+    const O = getObs(), have = new Set(O.map(o => o.time.replace(" ", "T") + o.state)), ids = new Set(O.map(o => o.id)); let n = 0;
+    for (const r of rows) { const o = {}; OBS_COLS.forEach((c, j) => { if (idx[j] >= 0) { const v = r[idx[j]]; o[c[0]] = /^(o30|o1h|f30|f1h|peak|li|li15|p24|cf)$/.test(c[0]) && v !== "" ? +v : v; } });
+      o.time = (o.time || "").replace(" ", "T"); if (!o.id) o.id = newId();
+      if (o.time && !have.has(o.time + o.state) && !ids.has(o.id)) { O.push(o); have.add(o.time + o.state); ids.add(o.id); n++; } }
+    O.sort((a, b) => a.time < b.time ? -1 : 1); saveJ(OBS_KEY, O); e.target.value = ""; $("obsMsg").textContent = `已导入 ${n} 条`; obsTable(); logInfo(); syncObs(); };
+  $("btnTokSave").onclick = () => { const v = $("ghTok").value.trim(); if (!v) return; localStorage.setItem(TOK_KEY, v); $("ghTok").value = ""; syncTxt = "令牌已保存，正在同步…"; logInfo(); syncObs(); };
+  $("btnTokClr").onclick = () => { localStorage.removeItem(TOK_KEY); syncTxt = "令牌已从本设备清除。"; logInfo(); };
+  $("btnSync").onclick = () => syncObs();
+  loadCal(); setInterval(loadCal, 1800000);
+  if (!demo) setTimeout(() => syncObs(true), 4000);
 }
 function schedule() { clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, Math.max(5, +cfg.interval || 5)*60000); }
 // 电脑休眠/切走标签页回来时，计时器可能没跑：回到页面若数据已过期就立即刷新

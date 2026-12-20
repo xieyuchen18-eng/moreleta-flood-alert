@@ -1,4 +1,4 @@
-# 小河沟自动气象日志：每 30 分钟记录一次卫星降水、闪电和数值预报，写到 logs 分支的 logs/YYYY-MM.csv
+# 小河沟自动气象日志 + 自我校正：每 30 分钟记录卫星、闪电、雷达、SAWS、数值预报到 logs 分支，并根据水情记录重新计算 calib.json
 # 日志放在单独的 logs 分支，不会触发网页（GitHub Pages）重新部署。
 name: weather-log
 
@@ -42,8 +42,9 @@ jobs:
 
       - name: 记录
         run: |
-          pip install -q pillow
-          python logger/log_weather.py index.html data/logs
+          pip install -q pillow numpy
+          python logger/log_weather.py index.html data
+          python logger/calibrate.py index.html data
 
       - name: 提交
         run: |

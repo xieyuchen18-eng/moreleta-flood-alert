@@ -1,34 +1,48 @@
 #!/usr/bin/env python3
-"""小河沟自动气象日志（GitHub Actions 定时运行）
+"""小河沟自动气象日志（GitHub Actions 每 30 分钟运行）
 
-每次运行：从 EUMETSAT 卫星取最近的降水（每 10 分钟一帧）和闪电（每 5 分钟一帧），
-按页面同样的方法算出上游汇水区的雨量、周边强降水、闪电距离，
-每个 10 分钟时次写一行到 logs/YYYY-MM.csv（南非时间）。上次以后漏掉的时次会自动补上（最多补 3 小时）。
+写两种日志（南非时间，Excel 可直接打开）：
+  logs/YYYY-MM.csv  每 10 分钟一行的实况：卫星降水、闪电、NWU Lekwena 雷达、SAWS 预警、土壤湿度、数值预报
+  fc/YYYY-MM.csv    每小时一次，6 个全球模式 + 集合预报对未来 0–24 小时上游雨量的预报（用来事后检验、自我校正）
+上次以后漏掉的时次会自动补上（卫星最多补 3 小时；雷达只有最近约 1 小时的帧）。
 
-用法：python log_weather.py <index.html 路径> <日志目录>
+用法：python log_weather.py <index.html 路径> <logs 分支目录>
 """
 import csv, io, json, math, os, re, sys, time, urllib.request
 from datetime import datetime, timedelta, timezone
+import numpy as np
 from PIL import Image
 
 WMS = "https://view.eumetsat.int/geoserver/mtg_fd"
+LEK = "https://data.lekwenaradar.co.za/10/live05/"
+SAWS = "https://www.weathersa.co.za/api/WarningAlerts"
 N, LA = 320, 1.05
 SAST = timezone(timedelta(hours=2))
+UTC = timezone.utc
 PAL = [("ccffcc", 1), ("99e699", 3), ("66cc66", 5.5), ("33b333", 8.5), ("3399cc", 12.5), ("3366ff", 17.5), ("0000ff", 22.5),
        ("6600cc", 27.5), ("9933cc", 35), ("cc0099", 45), ("800080", 60)]
-PAL = [(int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), v) for h, v in PAL]
+PAL_RGB = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h, _ in PAL], float)
+PAL_V = np.array([v for _, v in PAL], float)
+MODELS = [("ecmwf_ifs025", "ECMWF"), ("gfs_seamless", "GFS"), ("icon_seamless", "ICON"), ("ukmo_seamless", "UKMO"),
+          ("meteofrance_seamless", "法国"), ("gem_seamless", "GEM")]
 FIELDS = ["时间(南非)", "上游平均雨强mm/h", "上游最大雨强mm/h", "上游30分钟雨量mm", "上游1小时雨量mm",
           "30km内最大雨强mm/h", "30km内强降水面积km2", "最近闪电距上游km", "15km内闪电面积km2", "30km内闪电面积km2",
-          "观测等级", "前24h雨量mm", "预报未来1h mm", "预报未来6h mm", "预报未来6h最大CAPE"]
+          "观测等级", "前24h雨量mm", "预报未来1h mm", "预报未来6h mm", "预报未来6h最大CAPE",
+          # 第二版新增
+          "雷达上游平均雨强mm/h", "雷达上游最大dBZ", "雷达上游30分钟雨量mm", "雷达最近强回波(≥40dBZ)距上游km", "雷达帧数",
+          "最近闪电方位", "土壤湿度0-9cm", "SAWS预警"]
+FC_FIELDS = ["发布时间(南非)", "模式", "0-6h mm", "6-12h mm", "12-24h mm", "0-6h最大CAPE", "0-6h报雷暴", "P≥1mm 0-6h %", "P≥10mm 0-6h %"]
 LEVEL_NAMES = ["绿", "黄", "橙", "红"]
+DIRS = "北 东北 东 东南 南 西南 西 西北".split()
 
 
-def get(url, tries=3):
+def get(url, tries=3, timeout=60):
     for k in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "stream-flood-logger"}), timeout=60) as r:
+            req = urllib.request.Request(url, headers={"User-Agent": "stream-flood-logger (github.com/xieyuchen18-eng/moreleta-flood-alert)"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read(), r.headers.get("content-type", "")
-        except Exception as e:
+        except Exception:
             if k == tries - 1:
                 raise
             time.sleep(5)
@@ -39,183 +53,306 @@ def read_config(index_html):
     ring = json.loads(re.search(r"const WS_RING = (\[\[.*?\]\]);", s).group(1))
     d = re.search(r"const DEF = \{(.*?)\};", s, re.S).group(1)
     num = lambda k: float(re.search(rf"\b{k}:\s*(-?[\d.]+)", d).group(1))
-    return {"lat": num("lat"), "lon": num("lon"), "clat": num("clat"), "clon": num("clon"), "ring": ring,
-            "y30": num("y30"), "o30": num("o30"), "r30": num("r30"), "y": num("y"), "o": num("o"), "r": num("r"),
-            "rateY": num("rateY"), "wet24": num("wet24")}
+    C = {k: num(k) for k in ("lat", "lon", "clat", "clon", "y30", "o30", "r30", "y", "o", "r", "rateY", "wet24")}
+    C["ring"] = ring
+    return C
 
 
+def in_poly(LAT, LON, poly):
+    """向量化射线法：LAT/LON 为数组"""
+    inside = np.zeros(np.shape(LAT), bool)
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        yi, xi = poly[i]; yj, xj = poly[j]
+        if yi != yj:
+            cond = (yi > LAT) != (yj > LAT)
+            xint = (xj - xi) * (LAT - yi) / (yj - yi) + xi
+            inside ^= cond & (LON < xint)
+        j = i
+    return inside
+
+
+def km(lat0, lon0, LAT, LON):
+    return np.hypot((LON - lon0) * 111.32 * math.cos(math.radians(lat0)), (LAT - lat0) * 111.0)
+
+
+def bearing(lat0, lon0, lat, lon):
+    b = math.degrees(math.atan2((lon - lon0) * 111.32 * math.cos(math.radians(lat0)), (lat - lat0) * 111.0)) % 360
+    return DIRS[int(((b + 22.5) % 360) // 45)]
+
+
+def fnum(v, d=1):
+    return "" if v is None or (isinstance(v, float) and math.isnan(v)) else f"{v:.{d}f}"
+
+
+# ---------------------------------------------------------------- 卫星（EUMETSAT MTG）
 def latest(layer):
     t, _ = get(f"{WMS}/{layer}/ows?service=WMS&request=GetCapabilities&version=1.3.0&_={int(time.time())}")
     m = re.search(rb'name="time"[^>]*default="([^"]+)"', t)
     return datetime.fromisoformat(m.group(1).decode().replace("Z", "+00:00"))
 
 
-def grid(layer, t, G):
+def wms(layer, t, G):
     u = (f"{WMS}/{layer}/ows?service=WMS&version=1.3.0&request=GetMap&layers={layer}&styles=&crs=EPSG:4326"
          f"&bbox={G['s']},{G['w']},{G['n']},{G['e']}&width={N}&height={N}&format=image/png&transparent=true"
-         f"&time={t.strftime('%Y-%m-%dT%H:%M:%S.000Z')}")
+         f"&time={t.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%S.000Z')}")
     try:
         b, ct = get(u)
     except Exception:
         return None
     if "png" not in ct:
         return None
-    return Image.open(io.BytesIO(b)).convert("RGBA").load()
+    return np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")).astype(np.int32)
 
 
-_pc = {}
-def rgb2rate(r, g, b):
-    k = (r, g, b)
-    if k not in _pc:
-        _pc[k] = min(PAL, key=lambda p: (r - p[0]) ** 2 + (g - p[1]) ** 2 + (b - p[2]) ** 2)[3]
-    return _pc[k]
+def rain_rate(img):
+    rgb, a = img[..., :3].astype(float), img[..., 3]
+    d = ((rgb[..., None, :] - PAL_RGB) ** 2).sum(-1)
+    return np.where(a > 0, PAL_V[d.argmin(-1)], 0.0)
 
 
-def in_poly(lat, lon, poly):
-    c, j = False, len(poly) - 1
-    for i in range(len(poly)):
-        yi, xi = poly[i]; yj, xj = poly[j]
-        if (yi > lat) != (yj > lat) and lon < (xj - xi) * (lat - yi) / (yj - yi) + xi:
-            c = not c
-        j = i
-    return c
+def light_level(img):
+    g, a = img[..., 1], img[..., 3]
+    return np.where(a > 0, np.where(g < 80, 3, np.where(g < 200, 2, 1)), 0)
 
 
-def main(index_html, log_dir):
+# ---------------------------------------------------------------- 雷达（NWU Lekwena）
+def merc_y(lat):
+    return np.log(np.tan(np.pi / 4 + np.radians(lat) / 2))
+
+
+def radar_frames(C, t_from):
+    """返回 [(时间, 上游各像元 dBZ 数组, 50 km 内强回波距上游最近距离)]；失败返回 []"""
+    try:
+        man = json.loads(get(LEK + f"frames.json?_={int(time.time())}", timeout=30)[0])
+        (s, w), (n, e) = man["bounds"]
+        W, H = man["size"]
+        xs = (np.arange(W) + .5) / W * (e - w) + w
+        lats = np.degrees(2 * np.arctan(np.exp(merc_y(n) - (np.arange(H) + .5) / H * (merc_y(n) - merc_y(s)))) - np.pi / 2)
+        dlat, dlon = 60 / 111.0, 60 / (111.32 * math.cos(math.radians(C["clat"])))   # 只取上游 60 km 内的窗口
+        yi = np.flatnonzero(np.abs(lats - C["clat"]) <= dlat); xi = np.flatnonzero(np.abs(xs - C["clon"]) <= dlon)
+        if not yi.size or not xi.size:
+            return []
+        LON, LAT = np.meshgrid(xs[xi], lats[yi])
+        dc = km(C["clat"], C["clon"], LAT, LON)
+        mask = in_poly(LAT, LON, C["ring"])
+        if not mask.any():
+            mask = dc == dc.min()
+        out = []
+        for f in man["frames"]:
+            t = datetime.fromisoformat(f["t"].replace("Z", "+00:00"))
+            if t <= t_from:
+                continue
+            try:
+                a = np.asarray(Image.open(io.BytesIO(get(LEK + f["c"], timeout=30)[0])).convert("LA"))
+            except Exception:
+                continue
+            a = a[yi[0]:yi[-1] + 1, xi[0]:xi[-1] + 1]
+            dbz = np.where((a[..., 0] > 0) & (a[..., 1] > 0), a[..., 0].astype(float) - 33.0, np.nan)
+            strong = (dbz >= 40) & (dc <= 50)
+            out.append((t, dbz[mask], float(dc[strong].min()) if strong.any() else None))
+        return out
+    except Exception as ex:
+        print("雷达失败：", ex)
+        return []
+
+
+def dbz_rate(dbz):
+    d = np.where(np.isnan(dbz) | (dbz < 15), np.nan, np.minimum(dbz, 55))
+    return np.where(np.isnan(d), 0.0, ((10 ** (np.nan_to_num(d) / 10)) / 200) ** (1 / 1.6))
+
+
+# ---------------------------------------------------------------- 其他
+def saws(C):
+    try:
+        data = json.loads(get(SAWS, timeout=30)[0])
+    except Exception as ex:
+        print("SAWS 失败：", ex); return None
+    now = datetime.now(SAST).replace(tzinfo=None)
+    hits = []
+    for w in data:
+        try:
+            poly = [tuple(map(float, p.split(","))) for p in (w.get("polygon") or "").split()]
+            if not poly or datetime.fromisoformat(w["expires"][:19]) <= now:
+                continue
+            if in_poly(np.array([C["lat"]]), np.array([C["lon"]]), poly)[0]:
+                txt = next((str(w[k]) for k in ("event", "headline", "title", "warningType", "description") if w.get(k)), "预警")
+                lv = next((str(w[k]) for k in ("level", "impactLevel", "severity") if w.get(k)), "")
+                hits.append((lv + " " + txt).strip()[:60])
+        except Exception:
+            continue
+    return "；".join(dict.fromkeys(hits))
+
+
+def open_meteo(C):
+    try:
+        q = (f"https://api.open-meteo.com/v1/forecast?latitude={C['clat']}&longitude={C['clon']}&timezone=Africa%2FJohannesburg"
+             f"&hourly=precipitation,cape,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm&past_hours=24&forecast_hours=7")
+        h = json.loads(get(q)[0])["hourly"]
+        now = datetime.now(SAST)
+        ts = [datetime.fromisoformat(s).replace(tzinfo=SAST) for s in h["time"]]
+        k = next((i for i, x in enumerate(ts) if x > now), len(ts))
+        sm = [h[v][max(0, k - 1)] for v in ("soil_moisture_0_to_1cm", "soil_moisture_1_to_3cm", "soil_moisture_3_to_9cm") if v in h]
+        sm = [x for x in sm if x is not None]
+        return {"past24": sum(v or 0 for v in h["precipitation"][max(0, k - 24):k]),
+                "n1": h["precipitation"][k] if k < len(ts) else None,
+                "n6": sum(v or 0 for v in h["precipitation"][k:k + 6]),
+                "cape": max([v or 0 for v in h["cape"][k:k + 6]] or [0]),
+                "soil": sum(sm) / len(sm) if sm else None}
+    except Exception as ex:
+        print("Open-Meteo 失败：", ex); return {}
+
+
+def write_rows(fn, fields, rows):
+    """追加行；表头变了（新增列）就把旧文件补齐空列重写"""
+    os.makedirs(os.path.dirname(fn), exist_ok=True)
+    old = list(csv.reader(open(fn, encoding="utf-8-sig"))) if os.path.exists(fn) else []
+    if old and old[0] != fields:
+        old = [fields] + [r + [""] * (len(fields) - len(r)) for r in old[1:]]
+    elif not old:
+        old = [fields]
+    with open(fn, "w", newline="", encoding="utf-8-sig") as fh:
+        csv.writer(fh).writerows(old + rows)
+
+
+def forecast_log(C, root):
+    """每小时记一次多模式 + 集合预报（上游中心）"""
+    issue = datetime.now(SAST).replace(minute=0, second=0, microsecond=0)
+    fn = os.path.join(root, "fc", issue.strftime("%Y-%m") + ".csv")
+    key = issue.strftime("%Y-%m-%d %H:%M")
+    if os.path.exists(fn) and any(r and r[0] == key for r in csv.reader(open(fn, encoding="utf-8-sig"))):
+        return 0
+    base = f"latitude={C['clat']}&longitude={C['clon']}&timezone=Africa%2FJohannesburg&forecast_hours=26"
+    try:
+        m = json.loads(get(f"https://api.open-meteo.com/v1/forecast?{base}&hourly=precipitation,cape,weather_code&models="
+                           + ",".join(k for k, _ in MODELS))[0])["hourly"]
+    except Exception as ex:
+        print("多模式失败：", ex); return 0
+    ts = [datetime.fromisoformat(s).replace(tzinfo=SAST) for s in m["time"]]
+    blk = lambda a, b: [i for i, t in enumerate(ts) if issue + timedelta(hours=a) < t <= issue + timedelta(hours=b)]
+    i06, i612, i1224 = blk(0, 6), blk(6, 12), blk(12, 24)
+    rows = []
+    for k, name in MODELS:
+        p = m.get("precipitation_" + k)
+        if not p or all(v is None for v in p):
+            continue
+        s = lambda ii: sum(p[i] or 0 for i in ii)
+        cape = m.get("cape_" + k) or []; wc = m.get("weather_code_" + k) or []
+        rows.append([key, name, fnum(s(i06)), fnum(s(i612)), fnum(s(i1224)),
+                     fnum(max([cape[i] or 0 for i in i06] or [0]), 0) if cape else "",
+                     int(any((wc[i] or 0) >= 95 for i in i06)) if wc else "", "", ""])
+    try:
+        e = json.loads(get(f"https://ensemble-api.open-meteo.com/v1/ensemble?{base}&hourly=precipitation&models=ecmwf_ifs025,gfs025")[0])["hourly"]
+        ets = [datetime.fromisoformat(s).replace(tzinfo=SAST) for s in e["time"]]
+        ii = [i for i, t in enumerate(ets) if issue < t <= issue + timedelta(hours=6)]
+        mem = [sum(v[i] or 0 for i in ii) for k, v in e.items() if k.startswith("precipitation") and any(x is not None for x in v)]
+        if mem:
+            rows.append([key, "集合预报", fnum(float(np.median(mem))), "", "", "", "",
+                         f"{100 * sum(x >= 1 for x in mem) / len(mem):.0f}", f"{100 * sum(x >= 10 for x in mem) / len(mem):.0f}"])
+    except Exception as ex:
+        print("集合预报失败：", ex)
+    if rows:
+        write_rows(fn, FC_FIELDS, rows)
+    return len(rows)
+
+
+# ---------------------------------------------------------------- 主流程
+def main(index_html, root):
     C = read_config(index_html)
+    log_dir = os.path.join(root, "logs")
     lo = LA * 111.0 / (111.32 * math.cos(math.radians(C["lat"])))
     G = {"s": C["lat"] - LA, "n": C["lat"] + LA, "w": C["lon"] - lo, "e": C["lon"] + lo}
     kmpp = 2 * LA * 111.0 / N
-    px2ll = lambda x, y: (G["n"] - y / N * (G["n"] - G["s"]), G["w"] + x / N * (G["e"] - G["w"]))
-    dist = lambda a, b: math.hypot((b[1] - a[1]) * 111.32 * math.cos(math.radians(a[0])), (b[0] - a[0]) * 111.0)
+    area = kmpp * kmpp
+    yy, xx = np.mgrid[0:N, 0:N] + .5
+    LAT = G["n"] - yy / N * (G["n"] - G["s"]); LON = G["w"] + xx / N * (G["e"] - G["w"])
+    catch = in_poly(LAT, LON, C["ring"])
+    dH, dC = km(C["lat"], C["lon"], LAT, LON), km(C["clat"], C["clon"], LAT, LON)
+    if not catch.any():
+        catch = dC == dC.min()
 
-    # 像素预处理：汇水区掩膜、到住所 / 上游中心的距离（只保留 100 km 内的像素）
-    catch, pix = [], []
-    for y in range(N):
-        for x in range(N):
-            ll = px2ll(x + .5, y + .5)
-            if in_poly(ll[0], ll[1], C["ring"]):
-                catch.append((x, y))
-            dh, dc = dist((C["lat"], C["lon"]), ll), dist((C["clat"], C["clon"]), ll)
-            if dc <= 100 or dh <= 30:
-                pix.append((x, y, dh, dc))
+    n_fc = forecast_log(C, root)
 
-    # 已记录到哪个时次
-    os.makedirs(log_dir, exist_ok=True)
     last = None
-    for f in sorted(os.listdir(log_dir))[-2:]:
-        if f.endswith(".csv"):
+    if os.path.isdir(log_dir):
+        for f in sorted(os.listdir(log_dir))[-2:]:
             rows = list(csv.reader(open(os.path.join(log_dir, f), encoding="utf-8-sig")))
             if len(rows) > 1:
                 last = datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M").replace(tzinfo=SAST)
 
     tR, tL = latest("h40b"), latest("li_afa")
-    first = tR - timedelta(hours=3)
-    if last and last + timedelta(minutes=10) > first:
-        first = last + timedelta(minutes=10)
+    first = max(tR - timedelta(hours=3), last + timedelta(minutes=10)) if last else tR - timedelta(hours=3)
     targets = []
     t = tR
     while t >= first:
         targets.append(t); t -= timedelta(minutes=10)
     targets.reverse()
     if not targets:
-        print("没有新的时次"); return
+        print(f"没有新的卫星时次；预报 {n_fc} 行"); return
 
-    # 降水帧：目标时次 + 之前 50 分钟（算 1 小时雨量）
     rain = {}
     t = targets[0] - timedelta(minutes=50)
     while t <= tR:
-        im = grid("h40b", t, G)
+        im = wms("h40b", t, G)
         if im is not None:
-            fr = {}
-            for x, y, dh, dc in pix:
-                p = im[x, y]
-                if p[3] > 0:
-                    fr[(x, y)] = rgb2rate(*p[:3])
-            for x, y in catch:
-                p = im[x, y]
-                if p[3] > 0 and (x, y) not in fr:
-                    fr[(x, y)] = rgb2rate(*p[:3])
-            rain[t] = fr
+            rain[t] = rain_rate(im)
         t += timedelta(minutes=10)
-
-    # 闪电帧（每 5 分钟）
     light = {}
     t = targets[0] - timedelta(minutes=5)
     while t <= min(tL, targets[-1]):
-        im = grid("li_afa", t, G)
+        im = wms("li_afa", t, G)
         if im is not None:
-            light[t] = {(x, y): (3 if im[x, y][1] < 80 else 2 if im[x, y][1] < 200 else 1)
-                        for x, y, dh, dc in pix if im[x, y][3] > 0}
+            light[t] = light_level(im)
         t += timedelta(minutes=5)
 
-    # 数值预报（Open-Meteo，上游中心）
-    om = {}
-    try:
-        q = (f"https://api.open-meteo.com/v1/forecast?latitude={C['clat']}&longitude={C['clon']}&timezone=Africa%2FJohannesburg"
-             f"&hourly=precipitation,cape&past_hours=24&forecast_hours=7")
-        h = json.loads(get(q)[0])["hourly"]
-        now = datetime.now(SAST)
-        ts = [datetime.fromisoformat(s).replace(tzinfo=SAST) for s in h["time"]]
-        k = next((i for i, x in enumerate(ts) if x > now), len(ts))
-        om = {"past24": sum(v or 0 for v in h["precipitation"][max(0, k - 24):k]),
-              "n1": h["precipitation"][k] if k < len(ts) else None,
-              "n6": sum(v or 0 for v in h["precipitation"][k:k + 6]),
-              "cape": max([v or 0 for v in h["cape"][k:k + 6]] or [0])}
-    except Exception as e:
-        print("Open-Meteo 失败：", e)
+    rad = radar_frames(C, targets[0] - timedelta(minutes=40))
+    om = open_meteo(C)
+    warn = saws(C)
 
-    wet = om.get("past24", 0) >= C["wet24"]
-    f = .85 if wet else 1
-    area = kmpp * kmpp
+    f = .85 if om.get("past24", 0) >= C["wet24"] else 1
+    mean = lambda r: float(r[catch].mean())
+    near = dH <= 30
+    zero = np.zeros((N, N), int)
     out = []
     for t in targets:
         if t not in rain:
             continue
-        fr = rain[t]
-        mean = lambda fr: sum(fr.get(p, 0) for p in catch) / max(1, len(catch))
-        mx = max([fr.get(p, 0) for p in catch] or [0])
+        r = rain[t]
         acc = lambda mins: sum(mean(rain[t - timedelta(minutes=10 * i)]) / 6 for i in range(mins // 10) if (t - timedelta(minutes=10 * i)) in rain)
         o30, o60 = acc(30), acc(60)
-        r30max, heavy = 0, 0
-        for x, y, dh, dc in pix:
-            if dh <= 30:
-                v = fr.get((x, y), 0)
-                r30max = max(r30max, v)
-                if v >= C["rateY"]:
-                    heavy += area
-        lf = {}
-        for tt in (t, t - timedelta(minutes=5)):
-            for p, v in light.get(tt, {}).items():
-                lf[p] = max(lf.get(p, 0), v)
-        ld, l15, l30 = None, 0, 0
-        for x, y, dh, dc in pix:
-            if (x, y) in lf:
-                if ld is None or dc < ld:
-                    ld = dc
-                if dh <= 15: l15 += area
-                if dh <= 30: l30 += area
+        lf = np.maximum(light.get(t, zero), light.get(t - timedelta(minutes=5), zero))
+        has = (lf > 0) & (dC <= 100)
+        ld, ldir = None, ""
+        if has.any():
+            ld = float(np.where(has, dC, 1e9).min())
+            kh = int(np.argmin(np.where(has, dH, 1e9))); ldir = bearing(C["lat"], C["lon"], float(LAT.flat[kh]), float(LON.flat[kh]))
         lvl = 0
         for i, t30, t60 in ((3, C["r30"], C["r"]), (2, C["o30"], C["o"]), (1, C["y30"], C["y"])):
             if o30 >= t30 * f or o60 >= t60 * f:
                 lvl = i; break
+        # 雷达：本时次前 10 分钟内的帧取平均；30 分钟雨量 = 30 分钟内各帧平均雨强 × 0.5 h
+        fr10 = [x for x in rad if t - timedelta(minutes=10) < x[0] <= t]
+        fr30 = [x for x in rad if t - timedelta(minutes=30) < x[0] <= t]
+        r_mean = float(np.mean([dbz_rate(x[1]).mean() for x in fr10])) if fr10 else None
+        mx = [float(np.nanmax(x[1])) for x in fr10 if not np.all(np.isnan(x[1]))]
+        r_max = max(mx) if mx else None
+        r30 = float(np.mean([dbz_rate(x[1]).mean() for x in fr30])) * 0.5 if len(fr30) >= 4 else None
+        strong = [x[2] for x in fr10 if x[2] is not None]
         is_last = t == targets[-1]
-        r1 = lambda v: "" if v is None else f"{v:.1f}"
-        out.append([t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"), r1(mean(fr)), r1(mx), r1(o30), r1(o60),
-                    r1(r30max), f"{heavy:.0f}", "" if ld is None or ld > 100 else f"{ld:.0f}", f"{l15:.0f}", f"{l30:.0f}",
-                    LEVEL_NAMES[lvl],
-                    r1(om.get("past24")) if is_last else "", r1(om.get("n1")) if is_last else "",
-                    r1(om.get("n6")) if is_last else "", f"{om['cape']:.0f}" if is_last and "cape" in om else ""])
+        L = lambda v, d=1: fnum(v, d) if is_last else ""
+        out.append([t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"), fnum(mean(r)), fnum(float(r[catch].max())),
+                    fnum(o30), fnum(o60), fnum(float(r[near].max())), f"{(r[near] >= C['rateY']).sum() * area:.0f}",
+                    fnum(ld, 0), f"{((lf > 0) & (dH <= 15)).sum() * area:.0f}", f"{((lf > 0) & (dH <= 30)).sum() * area:.0f}",
+                    LEVEL_NAMES[lvl], L(om.get("past24")), L(om.get("n1")), L(om.get("n6")), L(om.get("cape"), 0),
+                    fnum(r_mean), fnum(r_max, 0), fnum(r30), fnum(min(strong), 0) if strong else "",
+                    str(len(fr10)) if rad else "", ldir, L(om.get("soil"), 3), (warn or "无") if is_last and warn is not None else ""])
 
+    by_month = {}
     for row in out:
-        fn = os.path.join(log_dir, row[0][:7] + ".csv")
-        new = not os.path.exists(fn)
-        with open(fn, "a", newline="", encoding="utf-8-sig" if new else "utf-8") as fh:
-            w = csv.writer(fh)
-            if new:
-                w.writerow(FIELDS)
-            w.writerow(row)
-    print(f"写入 {len(out)} 行：{out[0][0] if out else ''} → {out[-1][0] if out else ''}")
+        by_month.setdefault(row[0][:7], []).append(row)
+    for m, rows in by_month.items():
+        write_rows(os.path.join(log_dir, m + ".csv"), FIELDS, rows)
+    print(f"实况 {len(out)} 行（{out[0][0] if out else ''} → {out[-1][0] if out else ''}），雷达帧 {len(rad)}，预报 {n_fc} 行")
 
 
 if __name__ == "__main__":
