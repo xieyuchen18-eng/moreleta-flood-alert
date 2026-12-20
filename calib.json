@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-20 22:20",
- "n_log_rows": 111,
- "n_obs": 0,
+ "updated": "2026-12-21 01:24",
+ "n_log_rows": 130,
+ "n_obs": 5,
  "log_from": "2026-12-19",
  "rain_factor": {
   "value": 1.0,
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 0
+  "n_radar_rows": 10
  },
  "models": {
   "enough": false,
@@ -22,8 +22,44 @@
  "threshold_evidence": {
   "n_rise": 0,
   "n_over": 0,
-  "n_quiet": 0,
+  "n_quiet": 5,
   "lag_min": null
  },
- "events": []
+ "events": [
+  {
+   "time": "2026-12-20 01:32",
+   "state": "没水 / 干沟",
+   "max30": 0.5,
+   "max60": 0.5,
+   "lag": null
+  },
+  {
+   "time": "2026-12-20 16:28",
+   "state": "有细流",
+   "max30": 17.5,
+   "max60": 34.6,
+   "lag": null
+  },
+  {
+   "time": "2026-12-20 19:46",
+   "state": "没水 / 干沟",
+   "max30": 6.4,
+   "max60": 8.3,
+   "lag": null
+  },
+  {
+   "time": "2026-12-20 21:51",
+   "state": "没水 / 干沟",
+   "max30": 2.8,
+   "max60": 5.5,
+   "lag": null
+  },
+  {
+   "time": "2026-12-20 22:48",
+   "state": "没水 / 干沟",
+   "max30": 2.8,
+   "max60": 5.5,
+   "lag": null
+  }
+ ]
 }
