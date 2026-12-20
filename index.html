@@ -241,9 +241,10 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <p class="note" id="syncInfo" style="margin-top:6px"></p>
       <details class="edu"><summary>怎么拿到令牌（每台设备设一次）</summary>
         <ol style="font-size:14px;line-height:1.7;padding-left:20px;margin:6px 0">
-          <li>电脑上登录 GitHub，打开 Settings → Developer settings → Personal access tokens → <b>Fine-grained tokens</b> → Generate new token。</li>
-          <li>Expiration 选 1 年；Repository access 选 <b>Only select repositories</b>，只勾 <b>moreleta-flood-alert</b>。</li>
-          <li>Permissions → Repository permissions → <b>Contents</b> 选 <b>Read and write</b>，其他都不用开。生成后复制，粘贴到上面，点「保存令牌」。</li>
+          <li>点 <a id="tokLink" target="_blank" rel="noopener"><b>打开预填好的 GitHub 令牌页 ↗</b></a>（需已登录 GitHub）。名称、有效期 1 年、Contents 读写权限都已填好。</li>
+          <li>在 Repository access 里选 <b>Only select repositories</b>，只勾 <b>moreleta-flood-alert</b>（这一项 GitHub 不允许预填）。</li>
+          <li>拉到底点 <b>Generate token</b>，复制那串 <code>github_pat_…</code>（只显示一次），回到这里粘贴，点「保存令牌」。</li>
+          <li>手机上同样粘贴一次（可以把令牌发给自己，粘贴后删掉那条消息）。</li>
         </ol>
         <p>令牌只存在这台设备的浏览器里，不会写进网页或仓库，权限只够改这一个仓库的文件。手机丢了或不放心时，到 GitHub 同一页面删掉这个令牌即可。没设令牌的设备也能读取在线记录，只是不能上传。注意：仓库是公开的，水情记录（时间、水位描述、备注）别人也能看到，请不要写个人信息。</p>
       </details>
@@ -1171,6 +1172,7 @@ function parseCsv(t) { const rows = []; let row = [], f = "", q = false;
   if (f || row.length) { row.push(f); rows.push(row); } return rows; }
 function initLog() {
   $("cloudLink").href = `https://github.com/${repo}/tree/logs`;
+  $("tokLink").href = `https://github.com/settings/personal-access-tokens/new?name=stream-flood-obs-sync&description=${encodeURIComponent("小河沟预警页面：同步水情记录（只需 " + repo + " 的 Contents 读写）")}&target_name=${repo.split("/")[0]}&expires_in=366&contents=write`;
   $("logDet").addEventListener("toggle", () => { if ($("logDet").open) { obsTable(); logInfo(); cloudCheck(); syncObs(); calPanel(); if (!$("obsTime").value) $("obsTime").value = sast(Date.now()).replace(" ", "T"); } });
   $("btnObsSave").onclick = () => {
     const o = {id: newId(), time: $("obsTime").value || sast(Date.now()).replace(" ", "T"), state: $("obsState").value, level: $("obsLevel").value.trim(),
