@@ -1,22 +1,97 @@
 {
- "updated": "2026-12-21 01:24",
- "n_log_rows": 130,
- "n_obs": 5,
+ "updated": "2026-12-21 04:35",
+ "n_log_rows": 149,
+ "n_obs": 6,
  "log_from": "2026-12-19",
  "rain_factor": {
-  "value": 1.0,
-  "source": "数据不足",
-  "n": 0,
-  "radar_vs_sat": null,
-  "n_radar_rows": 10
+  "value": 0.7,
+  "source": "雷达",
+  "n": 18,
+  "radar_vs_sat": 0.0,
+  "n_radar_rows": 18
  },
  "models": {
   "enough": false,
-  "n_blocks": 0,
-  "n_rain_blocks": 0,
+  "n_blocks": 1,
+  "n_rain_blocks": 1,
   "bias_factor": 1.0,
-  "per_model": {},
-  "ens_reliability": []
+  "per_model": {
+   "ECMWF": {
+    "n": 1,
+    "n_rain": 1,
+    "mae": 1.81,
+    "bias": -1.81,
+    "hit": 1,
+    "miss": 0,
+    "false": 0,
+    "csi": 1.0,
+    "w": 1.0
+   },
+   "GEM": {
+    "n": 1,
+    "n_rain": 1,
+    "mae": 3.89,
+    "bias": 3.89,
+    "hit": 1,
+    "miss": 0,
+    "false": 0,
+    "csi": 1.0,
+    "w": 1.0
+   },
+   "GFS": {
+    "n": 1,
+    "n_rain": 1,
+    "mae": 3.11,
+    "bias": -3.11,
+    "hit": 0,
+    "miss": 1,
+    "false": 0,
+    "csi": 0.0,
+    "w": 1.0
+   },
+   "ICON": {
+    "n": 1,
+    "n_rain": 1,
+    "mae": 1.31,
+    "bias": -1.31,
+    "hit": 1,
+    "miss": 0,
+    "false": 0,
+    "csi": 1.0,
+    "w": 1.0
+   },
+   "UKMO": {
+    "n": 1,
+    "n_rain": 1,
+    "mae": 3.01,
+    "bias": -3.01,
+    "hit": 0,
+    "miss": 1,
+    "false": 0,
+    "csi": 0.0,
+    "w": 1.0
+   },
+   "法国": {
+    "n": 1,
+    "n_rain": 1,
+    "mae": 2.91,
+    "bias": -2.91,
+    "hit": 0,
+    "miss": 1,
+    "false": 0,
+    "csi": 0.0,
+    "w": 1.0
+   }
+  },
+  "ens_reliability": [
+   {
+    "from": 20,
+    "to": 50,
+    "n": 1,
+    "forecast": 39,
+    "observed": 100
+   }
+  ]
  },
  "thresholds": null,
  "threshold_evidence": {
@@ -29,36 +104,43 @@
   {
    "time": "2026-12-20 01:32",
    "state": "没水 / 干沟",
-   "max30": 0.5,
-   "max60": 0.5,
+   "max30": 0.3,
+   "max60": 0.3,
    "lag": null
   },
   {
    "time": "2026-12-20 16:28",
    "state": "有细流",
-   "max30": 17.5,
-   "max60": 34.6,
+   "max30": 12.2,
+   "max60": 24.2,
    "lag": null
   },
   {
    "time": "2026-12-20 19:46",
    "state": "没水 / 干沟",
-   "max30": 6.4,
-   "max60": 8.3,
+   "max30": 4.5,
+   "max60": 5.8,
    "lag": null
   },
   {
    "time": "2026-12-20 21:51",
    "state": "没水 / 干沟",
-   "max30": 2.8,
-   "max60": 5.5,
+   "max30": 1.9,
+   "max60": 3.8,
    "lag": null
   },
   {
    "time": "2026-12-20 22:48",
    "state": "没水 / 干沟",
-   "max30": 2.8,
-   "max60": 5.5,
+   "max30": 1.9,
+   "max60": 3.8,
+   "lag": null
+  },
+  {
+   "time": "2026-12-21 01:27",
+   "state": "没水 / 干沟",
+   "max30": 0.8,
+   "max60": 1.2,
    "lag": null
   }
  ]
