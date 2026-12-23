@@ -1,14 +1,14 @@
 {
- "updated": "2026-12-23 21:11",
- "n_log_rows": 360,
- "n_obs": 10,
+ "updated": "2026-12-24 01:47",
+ "n_log_rows": 388,
+ "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
   "value": 1.0,
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 42
+  "n_radar_rows": 46
  },
  "models": {
   "enough": false,
@@ -118,7 +118,7 @@
  "threshold_evidence": {
   "n_rise": 0,
   "n_over": 0,
-  "n_quiet": 6,
+  "n_quiet": 7,
   "basis": [
    "2026-12-20 16:28 上游卫星估计 1 小时最多 34.6 mm、30 分钟 17.5 mm，你记录的是「有细流」"
   ],
@@ -179,6 +179,13 @@
    "state": "没水 / 干沟",
    "max30": 2.9,
    "max60": 4.7,
+   "lag": null
+  },
+  {
+   "time": "2026-12-23 21:50",
+   "state": "没水 / 干沟",
+   "max30": 2.9,
+   "max60": 4.8,
    "lag": null
   }
  ]
