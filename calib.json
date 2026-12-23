@@ -1,13 +1,13 @@
 {
- "updated": "2026-12-23 11:05",
+ "updated": "2026-12-23 14:04",
  "n_log_rows": 301,
  "n_obs": 8,
  "log_from": "2026-12-19",
  "rain_factor": {
-  "value": 0.7,
-  "source": "雷达",
-  "n": 18,
-  "radar_vs_sat": 0.0,
+  "value": 1.0,
+  "source": "数据不足",
+  "n": 0,
+  "radar_vs_sat": null,
   "n_radar_rows": 18
  },
  "models": {
@@ -19,8 +19,8 @@
    "ECMWF": {
     "n": 1,
     "n_rain": 1,
-    "mae": 1.81,
-    "bias": -1.81,
+    "mae": 3.15,
+    "bias": -3.15,
     "hit": 1,
     "miss": 0,
     "false": 0,
@@ -30,8 +30,8 @@
    "GEM": {
     "n": 1,
     "n_rain": 1,
-    "mae": 3.89,
-    "bias": 3.89,
+    "mae": 2.55,
+    "bias": 2.55,
     "hit": 1,
     "miss": 0,
     "false": 0,
@@ -41,8 +41,8 @@
    "GFS": {
     "n": 1,
     "n_rain": 1,
-    "mae": 3.11,
-    "bias": -3.11,
+    "mae": 4.45,
+    "bias": -4.45,
     "hit": 0,
     "miss": 1,
     "false": 0,
@@ -52,8 +52,8 @@
    "ICON": {
     "n": 1,
     "n_rain": 1,
-    "mae": 1.31,
-    "bias": -1.31,
+    "mae": 2.65,
+    "bias": -2.65,
     "hit": 1,
     "miss": 0,
     "false": 0,
@@ -63,8 +63,8 @@
    "UKMO": {
     "n": 1,
     "n_rain": 1,
-    "mae": 3.01,
-    "bias": -3.01,
+    "mae": 4.35,
+    "bias": -4.35,
     "hit": 0,
     "miss": 1,
     "false": 0,
@@ -74,8 +74,8 @@
    "法国": {
     "n": 1,
     "n_rain": 1,
-    "mae": 2.91,
-    "bias": -2.91,
+    "mae": 4.25,
+    "bias": -4.25,
     "hit": 0,
     "miss": 1,
     "false": 0,
@@ -93,54 +93,64 @@
    }
   ]
  },
- "thresholds": null,
+ "thresholds": {
+  "y30": 18.0,
+  "o30": 30.0,
+  "r30": 45.0,
+  "y": 30.0,
+  "o": 45.0,
+  "r": 67.5
+ },
  "threshold_evidence": {
   "n_rise": 0,
   "n_over": 0,
-  "n_quiet": 5,
+  "n_quiet": 4,
+  "basis": [
+   "2026-12-20 16:28 上游卫星估计 1 小时最多 34.6 mm、30 分钟 17.5 mm，你记录的是「有细流」"
+  ],
   "lag_min": null
  },
  "events": [
   {
    "time": "2026-12-20 01:32",
    "state": "没水 / 干沟",
-   "max30": 0.3,
-   "max60": 0.3,
+   "max30": 0.5,
+   "max60": 0.5,
    "lag": null
   },
   {
    "time": "2026-12-20 16:28",
    "state": "有细流",
-   "max30": 12.2,
-   "max60": 24.2,
+   "max30": 17.5,
+   "max60": 34.6,
    "lag": null
   },
   {
    "time": "2026-12-20 19:46",
    "state": "没水 / 干沟",
-   "max30": 4.5,
-   "max60": 5.8,
+   "max30": 6.4,
+   "max60": 8.3,
    "lag": null
   },
   {
    "time": "2026-12-20 21:51",
    "state": "没水 / 干沟",
-   "max30": 1.9,
-   "max60": 3.8,
+   "max30": 2.8,
+   "max60": 5.5,
    "lag": null
   },
   {
    "time": "2026-12-20 22:48",
    "state": "没水 / 干沟",
-   "max30": 1.9,
-   "max60": 3.8,
+   "max30": 2.8,
+   "max60": 5.5,
    "lag": null
   },
   {
    "time": "2026-12-21 01:27",
    "state": "没水 / 干沟",
-   "max30": 0.8,
-   "max60": 1.2,
+   "max30": 1.2,
+   "max60": 1.7,
    "lag": null
   }
  ]
