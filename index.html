@@ -27,6 +27,7 @@ main{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 40px;display:grid
 h2{font-size:16px;margin:0 0 10px}
 .note{font-size:13px;color:var(--mut);margin:0}
 /* status hero */
+#uaScore table.sc{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}#uaScore .sc td,#uaScore .sc th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top;line-height:1.5}#uaScore .sc td:last-child{white-space:nowrap}
 #uaTime:empty{display:none}#uaTime{position:absolute;top:10px;right:10px;z-index:500;background:rgba(15,30,45,.82);color:#fff;border-radius:10px;padding:6px 12px;font-size:15px;line-height:1.35;text-align:right;pointer-events:none}#uaTime b{font-size:20px}#uaTime small{opacity:.8;font-size:12px}
 #uaTicks{position:relative;height:30px;margin:-2px 0 4px;font-size:12px;color:var(--mut)}#uaTicks span{position:absolute;transform:translateX(-50%);text-align:center;line-height:1.2;white-space:nowrap}#uaTicks span.on{color:var(--ink);font-weight:700}
 #ask{border:2px solid var(--water);border-radius:14px;padding:12px 16px;background:var(--water2);display:grid;gap:8px}#ask p{margin:0;font-size:15px;line-height:1.5}#ask .tools{margin-top:0}
@@ -191,6 +192,20 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="tl"><span id="uaT0">现在</span><input type="range" id="uaSlider" min="0" max="8" step="1" value="0" autocomplete="off" aria-label="高空形势时次"><span id="uaT1">+24 小时</span></div>
     <div id="uaTicks"></div>
     <div class="leg" id="uaLeg"></div>
+    <details class="edu" id="uaScore"><summary>雷暴环境"很弱 / 偏弱 / 中等 / 较强"是怎么评的？</summary>
+      <p>页面在你家上空，取未来 24 小时（每 3 小时一个时次）的高空数据，按下面几项打分后相加：</p>
+      <table class="sc">
+        <tr><th>项目</th><th>怎么看</th><th>加减分</th></tr>
+        <tr><td>500 hPa 高空槽 / 脊</td><td>西边约 7 个经度处的 500 hPa 高度比你家低 25 m 以上 = 西边有槽正在靠近；你家比东西两侧都低 15 m 以上 = 槽在头顶<br>比两侧都高 20 m 以上 = 高压脊控制（下沉气流压制对流）<br>其他 = 气流平直</td><td>槽 <b>+1</b><br>脊 <b>−1</b><br>平直 0</td></tr>
+        <tr><td>500 hPa 温度（约 5.8 km 高）</td><td>24 小时内最低值 ≤ −12°C = 高空冷，上冷下暖不稳定<br>≥ −6°C = 高空暖，像盖子一样压住对流</td><td>冷 <b>+1</b><br>暖 <b>−1</b></td></tr>
+        <tr><td>CAPE 对流有效位能</td><td>24 小时内最大值 ≥ 1500 J/kg = 能量充足<br>600–1500 J/kg = 有一定能量</td><td><b>+2</b><br><b>+1</b></td></tr>
+        <tr><td>抬升指数 LI</td><td>24 小时内最低值 ≤ −3 = 明显不稳定</td><td><b>+1</b></td></tr>
+        <tr><td>700 hPa 相对湿度（中低层水汽）</td><td>未来 12 小时最大值 ≥ 70% = 水汽充足<br>&lt; 40% = 中层偏干，雷暴不容易长起来</td><td>湿 <b>+1</b><br>干 <b>−1</b></td></tr>
+        <tr><td>250 hPa 急流</td><td>≥ 70 节时会提示：有能量时雷暴更容易组织成线、移动更快</td><td>只提示，不计分</td></tr>
+      </table>
+      <p><b>总分</b>：≥ 4 = <b>较强</b>；2–3 = <b>中等</b>；1 = <b>偏弱</b>；≤ 0 = <b>很弱</b>。最高 6 分，最低 −3 分。</p>
+      <p>注意：这只说明"大气有没有利于雷暴发生的条件"，不说明雷暴一定会落在你家上游。条件"较强"的日子也可能一滴雨不下，"偏弱"的日子也可能有局地强雷暴。临近时请以卫星、闪电、雷达和页面顶部的预警为准。</p>
+    </details>
     <details class="edu" id="uaEdu"><summary>这些数值是什么意思？（科普）</summary>
       <div class="edu-grid">
         <div><h3>hPa（百帕）是什么高度</h3><p>高空天气用气压来代表高度：气压越低，位置越高。在比勒陀利亚（海拔约 1,350 m，地面气压约 870 hPa）上空，大致对应：</p>
@@ -1059,20 +1074,21 @@ function uaSummary() {   // 你家上空的高空形势自动解读
   const capeMax = Math.max(...hs.map(h => at("cape", h))), liMin = Math.min(...hs.map(h => at("lifted_index", h)));
   const rh = Math.max(...hs.slice(0, 5).map(h => at("relative_humidity_700hPa", h))), jet = Math.max(...hs.map(h => at("wind_speed_250hPa", h)));
   const capeH = hs.find(h => at("cape", h) === capeMax), pts = [], plus = []; let sc = 0;
-  if (zW < z - 25) { pts.push("西边有高空槽，正向东靠近"); sc++; }
-  else if (z < zW - 15 && z < zE - 15) { pts.push("高空槽就在上空"); sc++; }
-  else if (z > zW + 20 && z > zE + 20) { pts.push("高空脊控制，下沉气流抑制对流"); sc--; }
+  const sb = []; const add = (n, t) => { sc += n; sb.push(`${t} ${n > 0 ? "+" + n : n}`); };
+  if (zW < z - 25) { pts.push("西边有高空槽，正向东靠近"); add(1, "槽"); }
+  else if (z < zW - 15 && z < zE - 15) { pts.push("高空槽就在上空"); add(1, "槽"); }
+  else if (z > zW + 20 && z > zE + 20) { pts.push("高空脊控制，下沉气流抑制对流"); add(-1, "脊"); }
   else pts.push("高空气流比较平直，没有明显的槽或脊");
   if (z12W < z - 25) plus.push("未来 12 小时槽线继续东移");
-  if (t5 <= -12) { pts.push(`500 hPa 偏冷（最低约 ${t5.toFixed(0)}°C），上冷下暖，大气不稳定`); sc++; } else if (t5 >= -6) { pts.push(`500 hPa 偏暖（约 ${t5.toFixed(0)}°C），抑制对流`); sc--; }
-  if (capeMax >= 1500) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg（${uaFmt(uaData.t[capeH], {day: "numeric"})}日 ${tstr(uaData.t[capeH])} 前后），能量充足`); sc += 2; }
-  else if (capeMax >= 600) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg，有一定对流能量`); sc++; } else pts.push(`CAPE 较低（最高约 ${capeMax.toFixed(0)} J/kg）`);
-  if (liMin <= -3) { pts.push(`抬升指数最低 ${liMin.toFixed(0)}，明显不稳定`); sc++; }
-  if (rh >= 70) { pts.push(`700 hPa 湿度约 ${rh.toFixed(0)}%，中层水汽充足`); sc++; } else if (rh < 40) { pts.push(`中层偏干（${rh.toFixed(0)}%）`); sc--; }
+  if (t5 <= -12) { pts.push(`500 hPa 偏冷（最低约 ${t5.toFixed(0)}°C），上冷下暖，大气不稳定`); add(1, "高空冷"); } else if (t5 >= -6) { pts.push(`500 hPa 偏暖（约 ${t5.toFixed(0)}°C），抑制对流`); add(-1, "高空暖"); }
+  if (capeMax >= 1500) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg（${uaFmt(uaData.t[capeH], {day: "numeric"})}日 ${tstr(uaData.t[capeH])} 前后），能量充足`); add(2, "CAPE"); }
+  else if (capeMax >= 600) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg，有一定对流能量`); add(1, "CAPE"); } else pts.push(`CAPE 较低（最高约 ${capeMax.toFixed(0)} J/kg）`);
+  if (liMin <= -3) { pts.push(`抬升指数最低 ${liMin.toFixed(0)}，明显不稳定`); add(1, "LI"); }
+  if (rh >= 70) { pts.push(`700 hPa 湿度约 ${rh.toFixed(0)}%，中层水汽充足`); add(1, "水汽"); } else if (rh < 40) { pts.push(`中层偏干（${rh.toFixed(0)}%）`); add(-1, "偏干"); }
   if (jet >= 70) pts.push(`250 hPa 急流约 ${jet.toFixed(0)} 节，若配合能量，雷暴更容易组织化、移动更快`);
   const lv = sc >= 4 ? "较强" : sc >= 2 ? "中等" : sc >= 1 ? "偏弱" : "很弱";
   const span = `${uaFmt(uaData.t[0], {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false})} – ${uaFmt(uaData.t[24], {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false})}`;
-  $("uaSum").innerHTML = `<b>${span}</b>（南非时间）你家一带的雷暴环境：<b>${lv}</b>。` + [...pts, ...plus].join("；") + "。";
+  $("uaSum").innerHTML = `<b>${span}</b>（南非时间）你家一带的雷暴环境：<b>${lv}</b>（${sc} 分${sb.length ? "：" + sb.join("，") : ""}；<a href="#uaScore" onclick="document.getElementById('uaScore').open=true">怎么评的</a>）。` + [...pts, ...plus].join("；") + "。";
 }
 async function showUA(force) {
   if (!$("uaMap") || typeof L === "undefined") return;
