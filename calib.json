@@ -1,83 +1,83 @@
 {
- "updated": "2026-12-23 14:08",
- "n_log_rows": 319,
- "n_obs": 8,
+ "updated": "2026-12-23 21:11",
+ "n_log_rows": 360,
+ "n_obs": 10,
  "log_from": "2026-12-19",
  "rain_factor": {
   "value": 1.0,
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 18
+  "n_radar_rows": 42
  },
  "models": {
   "enough": false,
-  "n_blocks": 1,
-  "n_rain_blocks": 1,
+  "n_blocks": 3,
+  "n_rain_blocks": 3,
   "bias_factor": 1.0,
   "per_model": {
    "ECMWF": {
-    "n": 1,
-    "n_rain": 1,
-    "mae": 3.15,
-    "bias": -3.15,
-    "hit": 1,
-    "miss": 0,
+    "n": 3,
+    "n_rain": 3,
+    "mae": 3.76,
+    "bias": -3.76,
+    "hit": 2,
+    "miss": 1,
     "false": 0,
-    "csi": 1.0,
+    "csi": 0.67,
     "w": 1.0
    },
    "GEM": {
-    "n": 1,
-    "n_rain": 1,
-    "mae": 2.55,
-    "bias": 2.55,
-    "hit": 1,
-    "miss": 0,
+    "n": 3,
+    "n_rain": 3,
+    "mae": 4.33,
+    "bias": -2.63,
+    "hit": 2,
+    "miss": 1,
     "false": 0,
-    "csi": 1.0,
+    "csi": 0.67,
     "w": 1.0
    },
    "GFS": {
-    "n": 1,
-    "n_rain": 1,
-    "mae": 4.45,
-    "bias": -4.45,
+    "n": 3,
+    "n_rain": 3,
+    "mae": 6.36,
+    "bias": -6.36,
     "hit": 0,
-    "miss": 1,
+    "miss": 3,
     "false": 0,
     "csi": 0.0,
     "w": 1.0
    },
    "ICON": {
-    "n": 1,
-    "n_rain": 1,
-    "mae": 2.65,
-    "bias": -2.65,
-    "hit": 1,
+    "n": 3,
+    "n_rain": 3,
+    "mae": 4.76,
+    "bias": -4.76,
+    "hit": 3,
     "miss": 0,
     "false": 0,
     "csi": 1.0,
     "w": 1.0
    },
    "UKMO": {
-    "n": 1,
-    "n_rain": 1,
-    "mae": 4.35,
-    "bias": -4.35,
-    "hit": 0,
+    "n": 3,
+    "n_rain": 3,
+    "mae": 5.16,
+    "bias": -5.16,
+    "hit": 2,
     "miss": 1,
     "false": 0,
-    "csi": 0.0,
+    "csi": 0.67,
     "w": 1.0
    },
    "法国": {
-    "n": 1,
-    "n_rain": 1,
-    "mae": 4.25,
-    "bias": -4.25,
+    "n": 3,
+    "n_rain": 3,
+    "mae": 6.13,
+    "bias": -6.13,
     "hit": 0,
-    "miss": 1,
+    "miss": 3,
     "false": 0,
     "csi": 0.0,
     "w": 1.0
@@ -85,10 +85,24 @@
   },
   "ens_reliability": [
    {
+    "from": 0,
+    "to": 20,
+    "n": 1,
+    "forecast": 10,
+    "observed": 100
+   },
+   {
     "from": 20,
     "to": 50,
     "n": 1,
     "forecast": 39,
+    "observed": 100
+   },
+   {
+    "from": 50,
+    "to": 80,
+    "n": 1,
+    "forecast": 60,
     "observed": 100
    }
   ]
@@ -104,7 +118,7 @@
  "threshold_evidence": {
   "n_rise": 0,
   "n_over": 0,
-  "n_quiet": 4,
+  "n_quiet": 6,
   "basis": [
    "2026-12-20 16:28 上游卫星估计 1 小时最多 34.6 mm、30 分钟 17.5 mm，你记录的是「有细流」"
   ],
@@ -151,6 +165,20 @@
    "state": "没水 / 干沟",
    "max30": 1.2,
    "max60": 1.7,
+   "lag": null
+  },
+  {
+   "time": "2026-12-23 17:57",
+   "state": "没水 / 干沟",
+   "max30": 2.9,
+   "max60": 4.7,
+   "lag": null
+  },
+  {
+   "time": "2026-12-23 19:16",
+   "state": "没水 / 干沟",
+   "max30": 2.9,
+   "max60": 4.7,
    "lag": null
   }
  ]
