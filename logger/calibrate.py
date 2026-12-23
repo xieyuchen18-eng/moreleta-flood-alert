@@ -72,7 +72,8 @@ def main(index_html, root):
     # ---------------- 1. 雨量系数
     both = [x for x in logs if x["rad"] is not None and x["nrad"] > 0 and max(x["sat"], x["rad"]) >= 1]
     rad_f = None
-    if len(both) >= 12:
+    # 雷达离这里约 150 km，弱雨常看不到；只有雷达自己也测到足够的雨（≥1 mm/h 至少 6 个时次）才用来校正卫星
+    if len(both) >= 12 and sum(x["rad"] >= 1 for x in both) >= 6:
         rad_f = sum(x["rad"] for x in both) / max(0.1, sum(x["sat"] for x in both))
     g = []
     for o in obs:
@@ -188,24 +189,42 @@ def main(index_html, root):
                    "lag": round((o["_t"] - r["peak_t"]).total_seconds() / 60) if r["peak_t"] and st in RISE else None,
                    "_rise": st in RISE, "_over": st in OVER})
     rise, over = [e for e in ev if e["_rise"]], [e for e in ev if e["_over"]]
-    quiet = [e for e in ev if not e["_rise"] and e["max30"] >= 0.5]
-    th = None
-    if len(rise) >= 2:
-        def pick(key, lo_, hi_):
-            U = min(e[key] for e in rise)
-            L = max([e[key] for e in quiet] or [None]) if quiet else None
-            v = (L + U) / 2 if L is not None and L < U else U * 0.85
-            return round(min(hi_, max(lo_, v)), 1)
-        y30, y = pick("max30", 4, C["y30"] * 1.5), pick("max60", 6, C["y"] * 1.5)   # 学到的门槛最多比默认高 50%，宁可多报
-        if len(over) >= 1:
+    quiet = [e for e in ev if not e["_rise"] and e["max30"] >= 2]
+    # 门槛学习：
+    #   涨水记录 → 门槛上限 U（这么多雨就会涨），可以把门槛往下调；
+    #   "下了雨但没涨"记录 → 门槛下限 L（这么多雨也没涨），可以把门槛往上调（最多比默认高 50%，宁可多报）。
+    #   只有一次记录也会用上，但调整幅度受上面的限制；以后记录越多越准。
+    th, basis = None, []
+    def learn(key, dflt, lo_):
+        U = min([e[key] for e in rise] or [None]) if rise else None
+        L = max([e[key] for e in quiet] or [None]) if quiet else None
+        v = dflt
+        if L is not None and L * 1.1 > dflt:
+            v = min(L * 1.1, dflt * 1.5)
+        if U is not None:
+            if len(rise) >= 2 or U * 0.85 < v:
+                v = min(v, U * 0.85) if L is None or L >= U else min(v, (L + U) / 2)
+        return round(max(lo_, v), 1), L, U
+    if rise or quiet:
+        y30, L30, U30 = learn("max30", C["y30"], 4)
+        y, L60, U60 = learn("max60", C["y"], 6)
+        if over:
             o30 = max(y30 * 1.2, min(e["max30"] for e in over) * 0.85); o = max(y * 1.2, min(e["max60"] for e in over) * 0.85)
         else:
-            o30, o = y30 * C["o30"] / C["y30"], y * C["o"] / C["y"]
-        th = {"y30": y30, "o30": round(o30, 1), "r30": round(o30 * C["r30"] / C["o30"], 1),
-              "y": y, "o": round(o, 1), "r": round(o * C["r"] / C["o"], 1)}
+            o30, o = max(C["o30"] if y30 >= C["y30"] else 0, y30 * C["o30"] / C["y30"]), max(C["o"] if y >= C["y"] else 0, y * C["o"] / C["y"])
+        r30, r = max(o30 * C["r30"] / C["o30"], o30 + 5), max(o * C["r"] / C["o"], o + 8)
+        cand = {"y30": y30, "o30": round(o30, 1), "r30": round(r30, 1), "y": y, "o": round(o, 1), "r": round(r, 1)}
+        if any(abs(cand[k] - C[k]) >= 0.5 for k in cand):
+            th = cand
+        if L60 is not None:
+            q = max(quiet, key=lambda e: e["max60"])
+            basis.append(f"{q['time']} 上游卫星估计 1 小时最多 {q['max60']} mm、30 分钟 {q['max30']} mm，你记录的是「{q['state']}」")
+        if U60 is not None:
+            q = min(rise, key=lambda e: e["max60"])
+            basis.append(f"{q['time']} 上游 1 小时 {q['max60']} mm、30 分钟 {q['max30']} mm 时你记录了「{q['state']}」")
     lags = [e["lag"] for e in rise if e["lag"] is not None and 0 <= e["lag"] <= 240]
     out["thresholds"] = th
-    out["threshold_evidence"] = {"n_rise": len(rise), "n_over": len(over), "n_quiet": len(quiet),
+    out["threshold_evidence"] = {"n_rise": len(rise), "n_over": len(over), "n_quiet": len(quiet), "basis": basis,
                                  "lag_min": round(median(lags)) if lags else None}
     out["events"] = [{k: v for k, v in e.items() if not k.startswith("_")} for e in ev][-30:]
     json.dump(out, open(os.path.join(root, "calib.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

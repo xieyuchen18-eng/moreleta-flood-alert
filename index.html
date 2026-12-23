@@ -1182,8 +1182,10 @@ function calPanel() { const box = $("calBox"); if (!box) return;
   const mods = Object.entries(M.per_model || {}).sort((a, b) => (b[1].w ?? 1) - (a[1].w ?? 1));
   box.innerHTML = `<p class="note">${on ? "自我校正：<b>已开启</b>" : "自我校正：<b>已关闭</b>（设置里「自我校正」填 1 开启）"} · 依据 ${CAL.log_from || "—"} 以来 ${CAL.n_log_rows} 行日志、${CAL.n_obs} 条水情记录 · 更新于 ${CAL.updated}</p>
     <table id="calTbl"><tr><td>卫星雨量系数</td><td><b>×${rf.value ?? 1}</b>　${rf.source === "数据不足" ? "数据还不够，暂不修正（需要至少 2 次带雨量计读数的记录，或 2 小时以上的雷达降雨对比）" : `依据：${rf.source}（${rf.n} ${rf.source === "雷达" ? "个 10 分钟时次" : "次"}）`}${rf.radar_vs_sat ? `；雷达 / 卫星 = ${rf.radar_vs_sat}` : ""}</td></tr>
-    <tr><td>预警标准</td><td>${T ? `从 ${ev.n_rise} 次涨水、${ev.n_quiet} 次"下雨没涨"学到：30 分钟 黄 ${T.y30} / 橙 ${T.o30} / 红 ${T.r30} mm；1 小时 黄 ${T.y} / 橙 ${T.o} / 红 ${T.r} mm${custom ? "（你在设置里改过标准，按你的为准）" : on ? "（<b>正在使用</b>）" : ""}`
-      : `数据还不够：已有 ${ev.n_rise ?? 0} 次涨水记录，至少要 2 次。现在用默认标准。`}${ev.lag_min != null ? `<br>上游雨最大之后约 <b>${ev.lag_min} 分钟</b> 小河沟涨水。` : ""}</td></tr>
+    <tr><td>预警标准</td><td>${T ? `根据你的 ${ev.n_rise} 次涨水、${ev.n_quiet} 次"下了雨没涨"记录调整为：<br>30 分钟 黄 <b>${T.y30}</b> / 橙 ${T.o30} / 红 ${T.r30} mm（默认 ${DEF.y30} / ${DEF.o30} / ${DEF.r30}）<br>1 小时 黄 <b>${T.y}</b> / 橙 ${T.o} / 红 ${T.r} mm（默认 ${DEF.y} / ${DEF.o} / ${DEF.r}）${custom ? "<br>（你在设置里改过标准，按你的为准）" : on ? "　<b>正在使用</b>" : ""}`
+      : `还没有可用的水情记录（需要下过雨之后的记录）。现在用默认标准。`}
+      ${(ev.basis || []).length ? `<br><span class="note">依据：${ev.basis.join("；")}。"没涨"只能把标准往上调，最多比默认高 50%（宁可多报）；记到真正涨水后会再往回定准。</span>` : ""}
+      ${ev.lag_min != null ? `<br>上游雨最大之后约 <b>${ev.lag_min} 分钟</b> 小河沟涨水。` : ""}</td></tr>
     <tr><td>数值模式检验</td><td>${M.n_blocks ? `已检验 ${M.n_blocks} 个 6 小时时段（其中有雨 ${M.n_rain_blocks} 个）。` : "还没有可检验的时段（预报发出 6 小时后才能检验）。"}${M.enough ? `整体偏差 ×${M.bias_factor}。` : "有雨时段满 10 个后开始加权和修正。"}
       ${mods.length ? `<br>${mods.map(([n, v]) => `${n}：误差 ${v.mae ?? "—"} mm，命中 ${v.hit}/${v.hit + v.miss}，空报 ${v.false}，权重 ${v.w ?? 1}`).join("<br>")}` : ""}</td></tr>
     ${(M.ens_reliability || []).length ? `<tr><td>集合概率检验</td><td>${M.ens_reliability.map(b => `报 ${b.from}–${b.to}%：实际下雨 ${b.observed}%（${b.n} 次）`).join("<br>")}</td></tr>` : ""}</table>`; }

@@ -4,7 +4,7 @@
 写两种日志（南非时间，Excel 可直接打开）：
   logs/YYYY-MM.csv  每 10 分钟一行的实况：卫星降水、闪电、NWU Lekwena 雷达、SAWS 预警、土壤湿度、数值预报
   fc/YYYY-MM.csv    每小时一次，6 个全球模式 + 集合预报对未来 0–24 小时上游雨量的预报（用来事后检验、自我校正）
-上次以后漏掉的时次会自动补上（卫星最多补 3 小时；雷达只有最近约 1 小时的帧）。
+上次以后漏掉的时次会自动补上（卫星最多补 12 小时；雷达只有最近约 1 小时的帧）。
 
 用法：python log_weather.py <index.html 路径> <logs 分支目录>
 """
@@ -281,7 +281,8 @@ def main(index_html, root):
                 last = datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M").replace(tzinfo=SAST)
 
     tR, tL = latest("h40b"), latest("li_afa")
-    first = max(tR - timedelta(hours=3), last + timedelta(minutes=10)) if last else tR - timedelta(hours=3)
+    BACK = timedelta(hours=12)   # GitHub 的定时任务经常几个小时才跑一次，所以每次最多往回补 12 小时
+    first = max(tR - BACK, last + timedelta(minutes=10)) if last else tR - timedelta(hours=3)
     targets = []
     t = tR
     while t >= first:
