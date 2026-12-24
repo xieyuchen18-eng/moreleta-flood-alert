@@ -1,0 +1,41 @@
+{
+ "updated": "2026-12-24 15:49",
+ "metar": [
+  {
+   "id": "FAWK",
+   "name": "Waterkloof",
+   "dist": 14,
+   "time": "2026-12-24 15:00",
+   "wx": "自动站不报天气",
+   "precip": null,
+   "raw": "METAR FAWK 241300Z AUTO 14009KT //// // ////// 12/12 Q1028"
+  },
+  {
+   "id": "FAWB",
+   "name": "Wonderboom",
+   "dist": 15,
+   "time": "2026-12-24 15:00",
+   "wx": "自动站不报天气",
+   "precip": null,
+   "raw": "METAR FAWB 241300Z AUTO 14009KT //// // ////// 16/11 Q1023"
+  },
+  {
+   "id": "FAOR",
+   "name": "OR Tambo 机场",
+   "dist": 44,
+   "time": "2026-12-24 15:30",
+   "wx": "雨",
+   "precip": 1,
+   "raw": "METAR FAOR 241330Z 09012KT 8000 RA OVC018 12/11 Q1026 NOSIG"
+  },
+  {
+   "id": "FALA",
+   "name": "Lanseria 机场",
+   "dist": 46,
+   "time": "2026-12-24 15:00",
+   "wx": "小雨",
+   "precip": 1,
+   "raw": "METAR FALA 241300Z 10010KT 4500 -RA OVC020 14/12 Q1025 NOSIG"
+  }
+ ]
+}

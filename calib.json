@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-24 13:03",
- "n_log_rows": 453,
+ "updated": "2026-12-24 15:51",
+ "n_log_rows": 471,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -9,6 +9,24 @@
   "n": 0,
   "radar_vs_sat": null,
   "n_radar_rows": 48
+ },
+ "light_rain": {
+  "n": 19,
+  "cut": 0,
+  "c1": {
+   "n": 0,
+   "hit": null
+  },
+  "c3": {
+   "n": 0,
+   "hit": null
+  },
+  "c5": {
+   "n": 0,
+   "hit": null
+  },
+  "n_metar_rain": 8,
+  "sat_miss": 1.0
  },
  "models": {
   "enough": false,
