@@ -859,7 +859,14 @@ function miniLine(svg, pts, opt) {   // pts: [{x(label), y(null可)}]
     g += `<text x="${X(i)}" y="${H-4}" font-size="10" text-anchor="${i === n - 1 && X(i) > W - 18 ? "end" : "middle"}" fill="currentColor" opacity=".6">${pts[i].x}</text>`; }
   svg.innerHTML = g;
 }
-const nbTxt = nb => nb && nb.any != null ? `你家这里下雨概率约 <b>${nb.any}%</b>${nb.sig ? `（明显降雨 ${nb.sig}%）` : ""}；` : "";
+// 下雨概率 = 卫星邻域概率、机场实况、数值预报三者取大：卫星常漏掉低云下的小雨（机场检验过），所以不能只看卫星
+function nbMix(nb, mh) { if (!nb || nb.any == null) return null; const src = [];
+  let p = nb.any; if (p > 0) src.push("卫星");
+  const M = (METAR?.metar || []).filter(m => m.precip === 1 && Date.now() - new Date(m.time.replace(" ", "T") + ":00+02:00").getTime() < 5400000);
+  if (M.length) { const fl = Math.min(...M.map(m => m.dist)) <= 30 ? 60 : 40; if (fl > p) { p = fl; } src.push("机场"); }
+  if (mh && mh.p01 != null) { const mp = Math.round(mh.p01*.7); if (mp > p) p = mp; if (mh.p01 >= 30) src.push("数值预报"); }
+  return {any: Math.min(95, p), sig: nb.sig, src}; }
+const nbTxt = nb => nb && nb.any != null ? `你家这里下雨概率约 <b>${nb.any}%</b>${nb.sig ? `（明显降雨 ${nb.sig}%）` : ""}${nb.src?.length ? `〔${nb.src.join("＋")}〕` : ""}；` : "";
 function renderNow(om) {
   const a = A, lt = a.ltr || [];
   const near = lt.at(-1)?.dh, active = (near != null && near <= 30) || (a.rtr.at(-1)?.heavy > 0);
@@ -879,11 +886,11 @@ function renderNow(om) {
   const tag = v => { const [t, c] = cls(v); return `<span class="rk" style="display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;background:${c};color:${c === "var(--l1)" ? "#1d1600" : "#fff"}">${t}</span>`; };
   const ago = Math.round((Date.now() - a.tl)/60000), r1 = a.fc30, r2 = Math.max(0, a.fc1h - a.fc30), m2 = m.slice(1, 2).reduce((s, x) => s + x.p, 0), th2 = m.slice(0, 2).some(x => x.code >= 95);
   const rows = [
-    ["0–30 分钟", r1, nbTxt(a.nb30) + `卫星外推：上游约 ${fmt(r1)} mm` + (a.liEta != null && a.liEta <= 30 ? `；闪电约 ${a.liEta} 分钟到` : "") + (a.eta != null && a.eta <= 30 ? `；成片强降水${a.eta ? `约 ${a.eta} 分钟后` : "正在"}到上游` : "")],
-    ["30–60 分钟", r2, nbTxt(a.nb60) + `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟到` : "")],
+    ["0–30 分钟", r1, nbTxt(nbMix(a.nb30, m[0])) + `卫星外推：上游约 ${fmt(r1)} mm` + (a.liEta != null && a.liEta <= 30 ? `；闪电约 ${a.liEta} 分钟到` : "") + (a.eta != null && a.eta <= 30 ? `；成片强降水${a.eta ? `约 ${a.eta} 分钟后` : "正在"}到上游` : "")],
+    ["30–60 分钟", r2, nbTxt(nbMix(a.nb60, m[0])) + `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟到` : "")],
     ["1–2 小时", m2, (m[1] ? `数值预报：滴几滴 ${m[1].p01 ?? m[1].prob ?? "—"}%，下透（≥1 mm）${m[1].p1 ?? "—"}%；` : "数值预报：") + `上游约 ${fmt(m2)} mm` + (th2 ? "，可能有雷暴" : "")]];
   $("nowTbl").innerHTML = rows.map(([t, v, d]) => `<tr><td>${t}</td><td>${tag(v)} ${d}</td></tr>`).join("");
-  $("nowNote").innerHTML = metarTxt() + `"下雨概率"= 你家周围约 ${a.nb30?.r ?? 10}–${a.nb60?.r ?? 20} km（偏上风方向）范围里正在下雨的面积比例，按雨区增减修正——零星阵雨落在哪条街没法预报，看概率更实在。` + (lightCut() ? `卫星低于 ${lightCut()} mm/h 的"小雨"经机场观测检验多为假雨，已过滤。` : "") + `卫星降水是 ${ago} 分钟前的，"0–30 分钟"其实包含了补算的空档。外推假设雨区保持现在的移动方向和强度，雷暴生消很快，30 分钟以后误差明显变大。最准的是「实时雷达」（约 3 分钟一帧）。`;
+  $("nowNote").innerHTML = metarTxt() + `"下雨概率"= 你家周围约 ${a.nb30?.r ?? 10}–${a.nb60?.r ?? 20} km（偏上风方向）范围里卫星看到在下雨的面积比例（按雨区增减修正）；卫星常漏掉低云下的小雨，所以再和附近机场实况、数值预报比较，取较大的那个。零星阵雨落在哪条街没法预报，看概率更实在。` + (lightCut() ? `卫星低于 ${lightCut()} mm/h 的"小雨"经机场观测检验多为假雨，已过滤。` : "") + `卫星降水是 ${ago} 分钟前的，"0–30 分钟"其实包含了补算的空档。外推假设雨区保持现在的移动方向和强度，雷暴生消很快，30 分钟以后误差明显变大。最准的是「实时雷达」（约 3 分钟一帧）。`;
   // 雷暴模式：缩短刷新间隔
   const want = active ? 5 : Math.max(5, +cfg.interval || 5); if (want !== curInterval) { curInterval = want; clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, want*60000); }
 }
