@@ -98,6 +98,30 @@ def main(index_html, root):
     out["rain_factor"] = rf
     F = rf["value"]
 
+    # ---------------- 1b. 卫星"小雨"可信度：用附近机场观测（METAR）检验
+    #   卫星在机场位置显示 1 或 3 mm/h 的小雨时，机场实际有没有下雨？命中率太低就把这一档当成假雨过滤掉。
+    met = []
+    for r in load_csv(os.path.join(root, "metar", "*.csv")):
+        pr, sc, s5 = r.get("降水"), fl(r.get("卫星站点雨强mm/h")), fl(r.get("卫星5km内最大雨强mm/h"))
+        try:
+            t = datetime.strptime(r["时间(南非)"], "%Y-%m-%d %H:%M").replace(tzinfo=SAST)
+        except Exception:
+            continue
+        if pr in ("0", "1") and sc is not None and t >= now - timedelta(days=60):
+            met.append((int(pr), sc, s5 if s5 is not None else sc))
+    lr = {"n": len(met), "cut": 0}
+    for v, key in ((1, "c1"), (3, "c3"), (5.5, "c5")):
+        sel = [p for p, sc, _ in met if (sc == v if v < 5 else sc >= v)]
+        lr[key] = {"n": len(sel), "hit": round(sum(sel) / len(sel), 2) if sel else None}
+    rain_obs = [s5 for p, _, s5 in met if p == 1]
+    lr["n_metar_rain"] = len(rain_obs)
+    lr["sat_miss"] = round(sum(s5 == 0 for s5 in rain_obs) / len(rain_obs), 2) if rain_obs else None
+    if lr["c1"]["n"] >= 20 and lr["c1"]["hit"] < 0.25:
+        lr["cut"] = 2
+        if lr["c3"]["n"] >= 20 and lr["c3"]["hit"] < 0.25:
+            lr["cut"] = 4
+    out["light_rain"] = lr
+
     # ---------------- 2. 模式检验与权重（最近 45 天）
     fc = load_csv(os.path.join(root, "fc", "*.csv"))
     last_t = logs[-1]["t"] if logs else now
@@ -228,7 +252,7 @@ def main(index_html, root):
                                  "lag_min": round(median(lags)) if lags else None}
     out["events"] = [{k: v for k, v in e.items() if not k.startswith("_")} for e in ev][-30:]
     json.dump(out, open(os.path.join(root, "calib.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-    print(f"校正：雨量系数 {F}（{rf['source']}），检验块 {len(B)}（有雨 {len(rain_blocks)}），水情事件 {len(ev)}，门槛 {'有' if th else '无'}")
+    print(f"校正：雨量系数 {F}（{rf['source']}），小雨过滤 <{lr['cut']} mm/h（机场样本 {lr['n']}），检验块 {len(B)}（有雨 {len(rain_blocks)}），水情事件 {len(ev)}，门槛 {'有' if th else '无'}")
 
 
 if __name__ == "__main__":

@@ -31,6 +31,8 @@ FIELDS = ["时间(南非)", "上游平均雨强mm/h", "上游最大雨强mm/h", 
           # 第二版新增
           "雷达上游平均雨强mm/h", "雷达上游最大dBZ", "雷达上游30分钟雨量mm", "雷达最近强回波(≥40dBZ)距上游km", "雷达帧数",
           "最近闪电方位", "土壤湿度0-9cm", "SAWS预警"]
+METAR_IDS = {"FAIR": "比勒陀利亚 Irene", "FAWK": "Waterkloof", "FAWB": "Wonderboom", "FAOR": "OR Tambo 机场", "FALA": "Lanseria 机场", "FAGM": "Rand 机场"}
+METAR_FIELDS = ["时间(南非)", "站", "站名", "距你家km", "天气", "降水", "强度", "卫星站点雨强mm/h", "卫星5km内最大雨强mm/h", "原文"]
 FC_FIELDS = ["发布时间(南非)", "模式", "0-6h mm", "6-12h mm", "12-24h mm", "0-6h最大CAPE", "0-6h报雷暴", "P≥1mm 0-6h %", "P≥10mm 0-6h %"]
 LEVEL_NAMES = ["绿", "黄", "橙", "红"]
 DIRS = "北 东北 东 东南 南 西南 西 西北".split()
@@ -256,6 +258,92 @@ def forecast_log(C, root):
     return len(rows)
 
 
+# ---------------------------------------------------------------- 机场地面观测（METAR）：附近有没有在下雨的"真值"
+WX_NAMES = {"RA": "雨", "DZ": "毛毛雨", "SHRA": "阵雨", "TSRA": "雷雨", "TS": "雷暴", "GR": "冰雹", "GS": "小冰雹", "UP": "不明降水", "SN": "雪"}
+
+
+def parse_wx(raw):
+    """返回 (中文天气, 降水 1/0/None, 强度)。AUTO 站天气组是 // 时返回 None（不知道）。"""
+    toks = raw.split()
+    body = toks[:toks.index("RMK")] if "RMK" in toks else toks
+    body = [t for t in body if t not in ("NOSIG", "BECMG", "TEMPO")]
+    if "TEMPO" in raw or "BECMG" in raw:   # 趋势预报部分不算实况
+        cut = min(i for i, t in enumerate(raw.split()) if t in ("TEMPO", "BECMG"))
+        body = raw.split()[:cut]
+    wx, precip, inten = [], 0, ""
+    for t in body[2:]:
+        if t in ("VCSH", "VCTS"):
+            wx.append("附近有阵雨" if t == "VCSH" else "附近有雷暴"); continue
+        m = re.fullmatch(r"(\+|-|VC)?((?:TS|SH)?(?:RA|DZ|GR|GS|UP|SN)*|TS)", t)
+        if not m or not m.group(2) or not re.search(r"RA|DZ|GR|GS|UP|SN|TS", m.group(2)):
+            r = re.fullmatch(r"RE(TS|SH)?(RA|DZ|GR|GS|UP)", t)
+            if r:
+                wx.append("刚下过" + WX_NAMES.get((r.group(1) or "") + r.group(2), WX_NAMES.get(r.group(2), "雨")))
+            continue
+        code, pre = m.group(2), m.group(1) or ""
+        name = WX_NAMES.get(code) or WX_NAMES.get(code.replace("SH", "").replace("TS", ""), code)
+        if code.startswith("TS") and code != "TS":
+            name = "雷雨"
+        elif code.startswith("SH"):
+            name = "阵雨" if "RA" in code else name
+        if pre == "VC":
+            wx.append("附近有" + name); continue
+        if code == "TS":
+            wx.append("雷暴（站上无雨）"); continue
+        precip = 1
+        inten = "小" if pre == "-" else "大" if pre == "+" else "中"
+        wx.append(("小" if pre == "-" else "大" if pre == "+" else "") + name)
+    if not wx and re.search(r"\s//\s|\s//////\s|AUTO", raw) and not re.search(r"\b(NSW|CAVOK)\b", raw):
+        if "AUTO" in raw and " // " in f" {raw} ":
+            return "自动站不报天气", None, ""
+    return ("、".join(wx) or "无降水"), precip, inten
+
+
+def metar_log(C, root, G, rain, frame_at):
+    try:
+        data = json.loads(get("https://aviationweather.gov/api/data/metar?ids=" + ",".join(METAR_IDS) + "&format=json&hours=6", timeout=40)[0])
+    except Exception as ex:
+        print("METAR 失败：", ex); return [], 0
+    rows, latest_ = [], {}
+    for d in data:
+        try:
+            sid, raw = d["icaoId"], d["rawOb"]
+            t = datetime.fromtimestamp(int(d["obsTime"]), UTC)
+        except Exception:
+            continue
+        wx, precip, inten = parse_wx(raw)
+        lat, lon = float(d.get("lat")), float(d.get("lon"))
+        dist = float(km(C["lat"], C["lon"], np.array(lat), np.array(lon)))
+        # 卫星：取观测时刻所在的 10 分钟帧，站点像元和 5 km 内最大值（卫星有视差，云顶越高位置偏得越多）
+        ft = t.replace(minute=t.minute // 10 * 10, second=0, microsecond=0)
+        r = frame_at(ft)
+        sc = s5 = None
+        if r is not None:
+            x = int((lon - G["w"]) / (G["e"] - G["w"]) * N); y = int((G["n"] - lat) / (G["n"] - G["s"]) * N)
+            if 0 <= x < N and 0 <= y < N:
+                k = max(1, int(round(5 / (2 * LA * 111.0 / N))))
+                sc = float(r[y, x]); s5 = float(r[max(0, y - k):y + k + 1, max(0, x - k):x + k + 1].max())
+        row = [t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"), sid, METAR_IDS.get(sid, sid), f"{dist:.0f}", wx,
+               "" if precip is None else str(precip), inten, fnum(sc), fnum(s5), raw]
+        rows.append(row)
+        if sid not in latest_ or t > latest_[sid][0]:
+            latest_[sid] = (t, {"id": sid, "name": METAR_IDS.get(sid, sid), "dist": round(dist), "time": row[0], "wx": wx, "precip": precip, "raw": raw})
+    # 去重写入
+    n = 0
+    by_month = {}
+    for r_ in rows:
+        by_month.setdefault(r_[0][:7], []).append(r_)
+    for m, rr in by_month.items():
+        fn = os.path.join(root, "metar", m + ".csv")
+        have = set()
+        if os.path.exists(fn):
+            have = {(x[0], x[1]) for x in csv.reader(open(fn, encoding="utf-8-sig")) if len(x) > 1}
+        new = sorted([x for x in rr if (x[0], x[1]) not in have], key=lambda x: (x[0], x[1]))
+        if new:
+            write_rows(fn, METAR_FIELDS, new); n += len(new)
+    return [v[1] for v in sorted(latest_.values(), key=lambda v: v[1]["dist"])], n
+
+
 # ---------------------------------------------------------------- 主流程
 def main(index_html, root):
     C = read_config(index_html)
@@ -281,6 +369,21 @@ def main(index_html, root):
                 last = datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M").replace(tzinfo=SAST)
 
     tR, tL = latest("h40b"), latest("li_afa")
+    rain = {}
+
+    def frame_at(t):
+        if t > tR:
+            return None
+        if t not in rain:
+            im = wms("h40b", t, G)
+            rain[t] = rain_rate(im) if im is not None else None
+        return rain[t]
+    mlatest, n_metar = metar_log(C, root, G, rain, frame_at)
+    try:
+        json.dump({"updated": datetime.now(SAST).strftime("%Y-%m-%d %H:%M"), "metar": mlatest},
+                  open(os.path.join(root, "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    except Exception as ex:
+        print("latest.json 失败：", ex)
     BACK = timedelta(hours=12)   # GitHub 的定时任务经常几个小时才跑一次，所以每次最多往回补 12 小时
     first = max(tR - BACK, last + timedelta(minutes=10)) if last else tR - timedelta(hours=3)
     targets = []
@@ -289,15 +392,13 @@ def main(index_html, root):
         targets.append(t); t -= timedelta(minutes=10)
     targets.reverse()
     if not targets:
-        print(f"没有新的卫星时次；预报 {n_fc} 行"); return
+        print(f"没有新的卫星时次；预报 {n_fc} 行，机场观测 {n_metar} 行"); return
 
-    rain = {}
     t = targets[0] - timedelta(minutes=50)
     while t <= tR:
-        im = wms("h40b", t, G)
-        if im is not None:
-            rain[t] = rain_rate(im)
+        frame_at(t)
         t += timedelta(minutes=10)
+    rain = {k: v for k, v in rain.items() if v is not None}
     light = {}
     t = targets[0] - timedelta(minutes=5)
     while t <= min(tL, targets[-1]):
@@ -353,7 +454,7 @@ def main(index_html, root):
         by_month.setdefault(row[0][:7], []).append(row)
     for m, rows in by_month.items():
         write_rows(os.path.join(log_dir, m + ".csv"), FIELDS, rows)
-    print(f"实况 {len(out)} 行（{out[0][0] if out else ''} → {out[-1][0] if out else ''}），雷达帧 {len(rad)}，预报 {n_fc} 行")
+    print(f"实况 {len(out)} 行（{out[0][0] if out else ''} → {out[-1][0] if out else ''}），雷达帧 {len(rad)}，预报 {n_fc} 行，机场观测 {n_metar} 行")
 
 
 if __name__ == "__main__":

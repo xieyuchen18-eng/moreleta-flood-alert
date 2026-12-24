@@ -176,7 +176,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <h2>未来 24 小时天气预报 · 上游汇水区</h2>
     <p class="note" id="fcsum" style="margin:-4px 0 6px"></p>
     <svg id="fcchart" role="img" aria-label="未来 24 小时上游逐小时降水预报"></svg>
-    <div class="leg"><span><i style="background:#3f86b8"></i>预计雨量（左轴 mm/h，6 个模式平均）</span><span>│ 各模式范围</span><span><i style="background:#d0761b"></i>下雨概率（右轴 %，集合预报）</span><span>⚡ = 至少 2 个模式报雷暴</span><span>数据：Open-Meteo 6 个全球模式 + ECMWF/GFS 集合，每小时更新</span></div>
+    <div class="leg"><span><i style="background:#3f86b8"></i>预计雨量（左轴 mm/h，6 个模式平均）</span><span>│ 各模式范围</span><span><i style="background:#d0761b"></i>滴几滴概率（右轴 %）</span><span><i style="background:#b8341b"></i>下 ≥1 mm 概率</span><span>⚡ = 至少 2 个模式报雷暴</span><span>数据：Open-Meteo 6 个全球模式 + ECMWF/GFS 集合，每小时更新</span></div>
   </section>
 
   <section class="card" id="uaCard">
@@ -387,7 +387,7 @@ async function fetchSat() {
   const times = Array.from({length: 13}, (_, i) => tR - (12 - i)*600000);
   const frames = await Promise.all(times.map(async t => {
     try { const d = await wmsGrid("h40b", new Date(t).toISOString()), rr = new Float32Array(N*N);
-      for (let i = 0; i < N*N; i++) rr[i] = d[i*4+3] > 0 ? rgb2rate(d[i*4], d[i*4+1], d[i*4+2]) : 0;
+      const cut = lightCut(); for (let i = 0; i < N*N; i++) { const v = d[i*4+3] > 0 ? rgb2rate(d[i*4], d[i*4+1], d[i*4+2]) : 0; rr[i] = v < cut ? 0 : v; }
       return {t, rate: rr}; } catch(e) { return null; }
   }));
   const ok = frames.filter(Boolean); if (ok.length < 3) throw new Error("卫星降水数据不足");
@@ -542,9 +542,19 @@ function analyse(S) {
     for (let i = 0; i < N*N; i++) if (dHome[i] <= 30) { const v = f.rate[i]; if (v >= cfg.rateY) heavy += k*k; if (v > mx) mx = v; sum += v*k*k; }
     return {t: f.t, heavy: Math.round(heavy), mx, vol: sum}; });
   const vtr = rtr.length >= 3 ? (rtr.at(-1).vol - rtr[0].vol)/Math.max(50, rtr[0].vol) : 0;
+  // 邻域概率：零星阵雨落点无法精确预报，改问"你家周围一圈（偏上风方向）有多大比例的地方在下雨"
+  const nbh = h => { const dk = mv.conf > .2 && speed > 3 ? speed*h : 0, hb = rad(heading + 180);
+    const cy = cfg.lat + dk*Math.cos(hb)/111, cx = cfg.lon + dk*Math.sin(hb)/(111.32*Math.cos(rad(cfg.lat)));
+    const r = 8 + .5*dk + 6*h, [px0, py0] = ll2px(G, cy, cx), rp = r/k; let n = 0, a1 = 0, a5 = 0;
+    for (let y = Math.max(0, Math.floor(py0 - rp)); y <= Math.min(N - 1, Math.ceil(py0 + rp)); y++)
+      for (let x = Math.max(0, Math.floor(px0 - rp)); x <= Math.min(N - 1, Math.ceil(px0 + rp)); x++) {
+        if (Math.hypot(x + .5 - px0, y + .5 - py0) > rp) continue; const v = now[y*N + x]; n++; if (v > 0) a1++; if (v >= 5) a5++; }
+    const tf = 1 + .5*Math.max(-.6, Math.min(.6, vtr)), P = v => n ? Math.round(Math.min(95, v/n*100*tf)) : null;
+    return {any: P(a1), sig: P(a5), r: Math.round(r)}; };
+  const nb30 = nbh(.25), nb60 = nbh(.75);
   const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无雨" : Math.max(...rtr.map(x => x.mx)) < 5 ? "只有零星小雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "大致稳定";
   return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F, ltr, liRate, liEta, rtr, rainTrend,
-          maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length};
+          maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length, nb30, nb60};
 }
 function decide(a, om) { return decide0(a, om); }
 function decide0(a, om) {
@@ -795,9 +805,10 @@ function hourlyFromOut() {
     const v = mods.map(([n, m]) => [m.p[i] || 0, M ? (M.per_model[n]?.w ?? 1) : 1]), ws = v.reduce((s, x) => s + x[1], 0);
     const p = v.reduce((s, x) => s + x[0]*x[1], 0)/ws*(M ? M.bias_factor : 1), vals = v.map(x => x[0]);
     const ei = eIdx.get(t), mem = ei == null ? [] : O.mem.map(m => m[ei] || 0);
-    const prob = mem.length ? Math.round(mem.filter(x => x >= .2).length/mem.length*100) : Math.round(vals.filter(x => x >= .2).length/vals.length*100);
+    const pr = thr => mem.length ? Math.round(mem.filter(x => x >= thr).length/mem.length*100) : Math.round(vals.filter(x => x >= thr).length/vals.length*100);
+    const prob = pr(.2), p01 = pr(.1), p1 = pr(1);
     const thN = mods.filter(([, m]) => (m.c[i] || 0) >= 95).length;
-    out.push({t, p, lo: Math.min(...vals), hi: Math.max(...vals), prob, thN, code: thN >= 2 ? 95 : 0, mem}); }
+    out.push({t, p, lo: Math.min(...vals), hi: Math.max(...vals), prob, p01, p1, thN, code: thN >= 2 ? 95 : 0, mem}); }
   return out.length ? out : null;
 }
 function drawFc(om) {
@@ -810,25 +821,28 @@ function drawFc(om) {
   let g = "";
   for (const v of [0, mx/2, mx]) g += `<line x1="${pad}" x2="${W - padR}" y1="${yv(v)}" y2="${yv(v)}" stroke="currentColor" opacity=".12"/><text x="${pad-4}" y="${yv(v)+4}" font-size="11" text-anchor="end" fill="currentColor" opacity=".7">${v < 10 && v % 1 ? v.toFixed(1) : Math.round(v)}</text>`;
   for (const q of [0, 50, 100]) g += `<text x="${W - padR + 4}" y="${yp(q)+4}" font-size="11" fill="${PC}">${q}%</text>`;
-  const ptsP = [];
+  const ptsP = [], ptsS = [], PS = "#b8341b";
   f.forEach((x, i) => { const X = pad + i*bw + 1, cx = X + (bw-2)/2, y = yv(x.p);
     if (x.hi != null && x.hi > 0.05) g += `<line x1="${cx}" x2="${cx}" y1="${yv(x.lo)}" y2="${yv(x.hi)}" stroke="currentColor" opacity=".35" stroke-width="1.5"/><line x1="${cx-3}" x2="${cx+3}" y1="${yv(x.hi)}" y2="${yv(x.hi)}" stroke="currentColor" opacity=".35"/>`;
-    if (x.p > 0.02) g += `<rect x="${X}" y="${y}" width="${Math.max(1, bw-2)}" height="${bot-y}" rx="2" fill="${col(x.p)}" opacity=".9"><title>${tstr(x.t - 3600000)}–${tstr(x.t)}：预计 ${fmt(x.p)} mm（各模式 ${fmt(x.lo ?? x.p)}–${fmt(x.hi ?? x.p)}），下雨概率 ${x.prob ?? "—"}%${x.thN ? `，${x.thN} 个模式报雷暴` : ""}</title></rect>`;
-    if (x.prob != null) ptsP.push(`${cx},${yp(x.prob)}`);
-    if (x.prob != null && x.prob >= 20 && (bw >= 22 || i % 2 === 0)) g += `<text x="${cx}" y="${yp(x.prob) - 6}" font-size="10" text-anchor="middle" fill="${PC}" font-weight="600">${x.prob}</text>`;
+    if (x.p > 0.02) g += `<rect x="${X}" y="${y}" width="${Math.max(1, bw-2)}" height="${bot-y}" rx="2" fill="${col(x.p)}" opacity=".9"><title>${tstr(x.t - 3600000)}–${tstr(x.t)}：预计 ${fmt(x.p)} mm（各模式 ${fmt(x.lo ?? x.p)}–${fmt(x.hi ?? x.p)}），滴几滴 ${x.p01 ?? x.prob ?? "—"}%，下透（≥1 mm）${x.p1 ?? "—"}%${x.thN ? `，${x.thN} 个模式报雷暴` : ""}</title></rect>`;
+    const pl = x.p01 ?? x.prob; if (pl != null) ptsP.push(`${cx},${yp(pl)}`); if (x.p1 != null) ptsS.push(`${cx},${yp(x.p1)}`);
+    if (pl != null && pl >= 20 && (bw >= 22 || i % 2 === 0)) g += `<text x="${cx}" y="${yp(pl) - 6}" font-size="10" text-anchor="middle" fill="${PC}" font-weight="600">${pl}</text>`;
+    if (x.p1 != null && x.p1 >= 15 && (pl == null || pl - x.p1 >= 10) && (bw >= 22 || i % 2 === 0)) g += `<text x="${cx}" y="${yp(x.p1) + 13}" font-size="10" text-anchor="middle" fill="${PS}" font-weight="700">${x.p1}</text>`;
     if (x.code >= 95) g += `<text x="${cx}" y="${top - 10}" font-size="${bw >= 16 ? 13 : 9}" text-anchor="middle">⚡</text>`;
     if (i % (W < 520 ? 4 : 2) === 0) g += `<text x="${cx}" y="${H-6}" font-size="11" text-anchor="middle" fill="currentColor" opacity=".7">${tstr(x.t - 3600000).slice(0, 2)}时</text>`; });
-  if (ptsP.length > 1) g += `<polyline points="${ptsP.join(" ")}" fill="none" stroke="${PC}" stroke-width="2" stroke-dasharray="5 3"/>` + ptsP.map(p => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="2.5" fill="${PC}"/>`).join("");
+  if (ptsP.length > 1) g += `<polyline points="${ptsP.join(" ")}" fill="none" stroke="${PC}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".85"/>`;
+  if (ptsS.length > 1) g += `<polyline points="${ptsS.join(" ")}" fill="none" stroke="${PS}" stroke-width="2.4"/>` + ptsS.map(p => `<circle cx="${p.split(",")[0]}" cy="${p.split(",")[1]}" r="2.5" fill="${PS}"/>`).join("");
   s.innerHTML = g;
   const tot = (a, b) => f.slice(a, b).reduce((s, x) => s + x.p, 0), pk = f.reduce((a, b) => b.prob > a.prob || (b.prob === a.prob && b.p > a.p) ? b : a), th = f.filter(x => x.code >= 95);
   const pAny = (a, b, thr) => { const m = f.slice(a, b).filter(x => x.mem && x.mem.length); if (!m.length) return null; const n = m[0].mem.length;
     let c = 0; for (let j = 0; j < n; j++) if (m.reduce((s, x) => s + (x.mem[j] || 0), 0) >= thr) c++; return Math.round(c/n*100); };
-  const p6 = pAny(0, 6, 1), p24 = pAny(0, 24, 1), p24h = pAny(0, 24, 10);
+  const p6 = pAny(0, 6, 1), p24 = pAny(0, 24, 1), p24h = pAny(0, 24, 10), p6l = pAny(0, 6, .1), p24l = pAny(0, 24, .1);
   $("fcsum").innerHTML = (pk.prob < 15 && tot(0, 24) < 1 ? "未来 24 小时上游预计基本无雨。" :
-    `下雨可能性最大在 <b>${tstr(pk.t - 3600000)}–${tstr(pk.t)}</b>（概率 ${pk.prob}%）。` +
-    `未来 6 小时上游下雨（≥1 mm）概率 ${p6 ?? "—"}%，24 小时 ${p24 ?? "—"}%，下大雨（≥10 mm）${p24h ?? "—"}%；预计雨量 6 小时约 ${fmt(tot(0, 6))} mm、24 小时约 ${fmt(tot(0, 24))} mm。` +
+    `下雨可能性最大在 <b>${tstr(pk.t - 3600000)}–${tstr(pk.t)}</b>。` +
+    `未来 6 小时：滴几滴 ${p6l ?? "—"}%，<b>下透（≥1 mm）${p6 ?? "—"}%</b>；24 小时：滴几滴 ${p24l ?? "—"}%，<b>下透 ${p24 ?? "—"}%</b>，下大雨（≥10 mm）${p24h ?? "—"}%。预计雨量 6 小时约 ${fmt(tot(0, 6))} mm、24 小时约 ${fmt(tot(0, 24))} mm。` +
+    (p24l != null && p24 != null && p24l - p24 >= 25 ? "多半是零星小雨，对小河沟没有影响。" : "") +
     (th.length ? `${tstr(th[0].t - 3600000)} 起可能有雷暴。` : "")) +
-    ` <span class="note">雷暴雨落在哪一片很随机：看概率比看雨量更可靠。${hf ? `柱 = ${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} 6 个模式平均，细线 = 各模式范围，虚线 = ${f[0].mem?.length || 0} 个集合成员的下雨概率。` : ""}</span>`;
+    ` <span class="note">雷暴雨落在哪一片很随机：看概率比看雨量更可靠。${hf ? `柱 = ${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} 6 个模式平均，细线 = 各模式范围，橙色虚线 = 这一小时滴几滴（≥0.1 mm）的概率，红色实线 = 这一小时下 ≥1 mm 的概率（${f[0].mem?.length || 0} 个集合成员）。` : ""}</span>`;
 }
 function miniLine(svg, pts, opt) {   // pts: [{x(label), y(null可)}]
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
@@ -845,6 +859,7 @@ function miniLine(svg, pts, opt) {   // pts: [{x(label), y(null可)}]
     g += `<text x="${X(i)}" y="${H-4}" font-size="10" text-anchor="${i === n - 1 && X(i) > W - 18 ? "end" : "middle"}" fill="currentColor" opacity=".6">${pts[i].x}</text>`; }
   svg.innerHTML = g;
 }
+const nbTxt = nb => nb && nb.any != null ? `你家这里下雨概率约 <b>${nb.any}%</b>${nb.sig ? `（明显降雨 ${nb.sig}%）` : ""}；` : "";
 function renderNow(om) {
   const a = A, lt = a.ltr || [];
   const near = lt.at(-1)?.dh, active = (near != null && near <= 30) || (a.rtr.at(-1)?.heavy > 0);
@@ -864,11 +879,11 @@ function renderNow(om) {
   const tag = v => { const [t, c] = cls(v); return `<span class="rk" style="display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;background:${c};color:${c === "var(--l1)" ? "#1d1600" : "#fff"}">${t}</span>`; };
   const ago = Math.round((Date.now() - a.tl)/60000), r1 = a.fc30, r2 = Math.max(0, a.fc1h - a.fc30), m2 = m.slice(1, 2).reduce((s, x) => s + x.p, 0), th2 = m.slice(0, 2).some(x => x.code >= 95);
   const rows = [
-    ["0–30 分钟", r1, `卫星外推：上游约 ${fmt(r1)} mm` + (a.liEta != null && a.liEta <= 30 ? `；闪电约 ${a.liEta} 分钟到` : "") + (a.eta != null && a.eta <= 30 ? `；成片强降水${a.eta ? `约 ${a.eta} 分钟后` : "正在"}到上游` : "")],
-    ["30–60 分钟", r2, `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟到` : "")],
-    ["1–2 小时", m2, `数值预报：上游约 ${fmt(m2)} mm` + (m[1] ? `，概率 ${m[1].prob ?? "—"}%` : "") + (th2 ? "，可能有雷暴" : "")]];
+    ["0–30 分钟", r1, nbTxt(a.nb30) + `卫星外推：上游约 ${fmt(r1)} mm` + (a.liEta != null && a.liEta <= 30 ? `；闪电约 ${a.liEta} 分钟到` : "") + (a.eta != null && a.eta <= 30 ? `；成片强降水${a.eta ? `约 ${a.eta} 分钟后` : "正在"}到上游` : "")],
+    ["30–60 分钟", r2, nbTxt(a.nb60) + `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟到` : "")],
+    ["1–2 小时", m2, (m[1] ? `数值预报：滴几滴 ${m[1].p01 ?? m[1].prob ?? "—"}%，下透（≥1 mm）${m[1].p1 ?? "—"}%；` : "数值预报：") + `上游约 ${fmt(m2)} mm` + (th2 ? "，可能有雷暴" : "")]];
   $("nowTbl").innerHTML = rows.map(([t, v, d]) => `<tr><td>${t}</td><td>${tag(v)} ${d}</td></tr>`).join("");
-  $("nowNote").textContent = `卫星降水是 ${ago} 分钟前的，"0–30 分钟"其实包含了补算的空档。外推假设雨区保持现在的移动方向和强度，雷暴生消很快，30 分钟以后误差明显变大。最准的是「实时雷达」（约 3 分钟一帧）。`;
+  $("nowNote").innerHTML = metarTxt() + `"下雨概率"= 你家周围约 ${a.nb30?.r ?? 10}–${a.nb60?.r ?? 20} km（偏上风方向）范围里正在下雨的面积比例，按雨区增减修正——零星阵雨落在哪条街没法预报，看概率更实在。` + (lightCut() ? `卫星低于 ${lightCut()} mm/h 的"小雨"经机场观测检验多为假雨，已过滤。` : "") + `卫星降水是 ${ago} 分钟前的，"0–30 分钟"其实包含了补算的空档。外推假设雨区保持现在的移动方向和强度，雷暴生消很快，30 分钟以后误差明显变大。最准的是「实时雷达」（约 3 分钟一帧）。`;
   // 雷暴模式：缩短刷新间隔
   const want = active ? 5 : Math.max(5, +cfg.interval || 5); if (want !== curInterval) { curInterval = want; clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, want*60000); }
 }
@@ -1198,6 +1213,12 @@ async function syncObs(quiet) {
 let CAL = loadJ(CAL_KEY, null);
 async function loadCal() { if (demo) return; try { const r = await fetch(`${RAW}calib.json?_=${Math.floor(Date.now()/600000)}`);
   if (r.ok) { CAL = await r.json(); saveJ(CAL_KEY, CAL); } } catch(e) {} calPanel(); }
+const lightCut = () => calOn() && CAL.light_rain ? (CAL.light_rain.cut || 0) : 0;
+let METAR = null;
+async function loadMetar() { if (demo) return; try { const r = await fetch(`${RAW}latest.json?_=${Math.floor(Date.now()/300000)}`); if (r.ok) METAR = await r.json(); } catch(e) {} }
+function metarTxt() { const M = METAR?.metar?.filter(m => m.precip != null); if (!M?.length) return "";
+  const t = new Date(M[0].time.replace(" ", "T") + ":00+02:00").getTime(), age = Math.round((Date.now() - t)/60000); if (age > 180) return "";
+  return `<b>附近机场实况</b>（${M[0].time.slice(11)}，${age} 分钟前）：${M.map(m => `${m.name}（${m.dist} km）${m.precip ? "<b>" + m.wx + "</b>" : m.wx}`).join("，")}。`; }
 const calOn = () => +cfg.autoCal !== 0 && CAL && !demo;
 function TH() { const base = {y30: cfg.y30, o30: cfg.o30, r30: cfg.r30, y: cfg.y, o: cfg.o, r: cfg.r};
   const custom = ["y30","o30","r30","y","o","r"].some(k => +cfg[k] !== DEF[k]);   // 自己改过标准就以你的为准
@@ -1226,6 +1247,7 @@ function calPanel() { const box = $("calBox"); if (!box) return;
       ${ev.lag_min != null ? `<br>上游雨最大之后约 <b>${ev.lag_min} 分钟</b> 小河沟涨水。` : ""}</td></tr>
     <tr><td>数值模式检验</td><td>${M.n_blocks ? `已检验 ${M.n_blocks} 个 6 小时时段（其中有雨 ${M.n_rain_blocks} 个）。` : "还没有可检验的时段（预报发出 6 小时后才能检验）。"}${M.enough ? `整体偏差 ×${M.bias_factor}。` : "有雨时段满 10 个后开始加权和修正。"}
       ${mods.length ? `<br>${mods.map(([n, v]) => `${n}：误差 ${v.mae ?? "—"} mm，命中 ${v.hit}/${v.hit + v.miss}，空报 ${v.false}，权重 ${v.w ?? 1}`).join("<br>")}` : ""}</td></tr>
+    ${CAL.light_rain ? `<tr><td>卫星小雨检验</td><td>${CAL.light_rain.n ? `用附近机场 ${CAL.light_rain.n} 次观测检验：卫星显示 1 mm/h 时机场真下雨 ${CAL.light_rain.c1.hit != null ? Math.round(CAL.light_rain.c1.hit*100) + "%" : "—"}（${CAL.light_rain.c1.n} 次），3 mm/h 时 ${CAL.light_rain.c3.hit != null ? Math.round(CAL.light_rain.c3.hit*100) + "%" : "—"}（${CAL.light_rain.c3.n} 次）。${CAL.light_rain.cut ? `<b>已过滤卫星低于 ${CAL.light_rain.cut} mm/h 的假小雨。</b>` : "样本满 20 次且命中率低于 25% 时，会自动过滤这一档。"}${CAL.light_rain.sat_miss != null ? ` 机场下雨时卫星漏报 ${Math.round(CAL.light_rain.sat_miss*100)}%。` : ""}` : "刚开始收集机场观测，样本还不够。"}</td></tr>` : ""}
     ${(M.ens_reliability || []).length ? `<tr><td>集合概率检验</td><td>${M.ens_reliability.map(b => `报 ${b.from}–${b.to}%：实际下雨 ${b.observed}%（${b.n} 次）`).join("<br>")}</td></tr>` : ""}</table>`; }
 
 const OBS_COLS = [["time","时间"],["state","水情"],["level","水位描述"],["rain","家里雨量计mm"],["note","备注"],["lvl","当时页面等级"],["sat","卫星时次"],
@@ -1290,7 +1312,7 @@ function initLog() {
   $("btnTokSave").onclick = () => { const v = $("ghTok").value.trim(); if (!v) return; localStorage.setItem(TOK_KEY, v); $("ghTok").value = ""; syncTxt = "令牌已保存，正在同步…"; logInfo(); syncObs(); };
   $("btnTokClr").onclick = () => { localStorage.removeItem(TOK_KEY); syncTxt = "令牌已从本设备清除。"; logInfo(); };
   $("btnSync").onclick = () => syncObs();
-  loadCal(); setInterval(loadCal, 1800000);
+  loadCal(); setInterval(loadCal, 1800000); loadMetar(); setInterval(loadMetar, 600000);
   setTimeout(askCheck, 5000); setInterval(askCheck, 1800000);
   if (!demo) setTimeout(() => syncObs(true), 4000);
 }
