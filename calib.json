@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-24 05:46",
- "n_log_rows": 412,
+ "updated": "2026-12-24 13:03",
+ "n_log_rows": 453,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -12,15 +12,15 @@
  },
  "models": {
   "enough": false,
-  "n_blocks": 4,
-  "n_rain_blocks": 4,
+  "n_blocks": 6,
+  "n_rain_blocks": 5,
   "bias_factor": 1.0,
   "per_model": {
    "ECMWF": {
-    "n": 4,
-    "n_rain": 4,
-    "mae": 3.06,
-    "bias": -3.06,
+    "n": 6,
+    "n_rain": 5,
+    "mae": 2.44,
+    "bias": -2.44,
     "hit": 2,
     "miss": 2,
     "false": 0,
@@ -28,10 +28,10 @@
     "w": 1.0
    },
    "GEM": {
-    "n": 4,
-    "n_rain": 4,
-    "mae": 3.31,
-    "bias": -2.03,
+    "n": 6,
+    "n_rain": 5,
+    "mae": 2.68,
+    "bias": -1.58,
     "hit": 3,
     "miss": 1,
     "false": 0,
@@ -39,10 +39,10 @@
     "w": 1.0
    },
    "GFS": {
-    "n": 4,
-    "n_rain": 4,
-    "mae": 4.91,
-    "bias": -4.91,
+    "n": 6,
+    "n_rain": 5,
+    "mae": 4.0,
+    "bias": -3.84,
     "hit": 0,
     "miss": 4,
     "false": 0,
@@ -50,10 +50,10 @@
     "w": 1.0
    },
    "ICON": {
-    "n": 4,
-    "n_rain": 4,
-    "mae": 3.86,
-    "bias": -3.86,
+    "n": 6,
+    "n_rain": 5,
+    "mae": 3.08,
+    "bias": -3.08,
     "hit": 3,
     "miss": 1,
     "false": 0,
@@ -61,10 +61,10 @@
     "w": 1.0
    },
    "UKMO": {
-    "n": 4,
-    "n_rain": 4,
-    "mae": 4.03,
-    "bias": -4.03,
+    "n": 6,
+    "n_rain": 5,
+    "mae": 3.22,
+    "bias": -3.22,
     "hit": 2,
     "miss": 2,
     "false": 0,
@@ -72,13 +72,13 @@
     "w": 1.0
    },
    "法国": {
-    "n": 4,
-    "n_rain": 4,
-    "mae": 4.78,
-    "bias": -4.78,
+    "n": 6,
+    "n_rain": 5,
+    "mae": 4.06,
+    "bias": -3.58,
     "hit": 0,
     "miss": 4,
-    "false": 0,
+    "false": 1,
     "csi": 0.0,
     "w": 1.0
    }
@@ -87,9 +87,9 @@
    {
     "from": 0,
     "to": 20,
-    "n": 1,
+    "n": 3,
     "forecast": 10,
-    "observed": 100
+    "observed": 33
    },
    {
     "from": 20,
