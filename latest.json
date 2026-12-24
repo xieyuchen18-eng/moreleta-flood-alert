@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-24 15:49",
+ "updated": "2026-12-24 19:39",
  "metar": [
   {
    "id": "FAWK",
@@ -32,10 +32,10 @@
    "id": "FALA",
    "name": "Lanseria 机场",
    "dist": 46,
-   "time": "2026-12-24 15:00",
-   "wx": "小雨",
+   "time": "2026-12-24 19:00",
+   "wx": "小毛毛雨",
    "precip": 1,
-   "raw": "METAR FALA 241300Z 10010KT 4500 -RA OVC020 14/12 Q1025 NOSIG"
+   "raw": "METAR FALA 241700Z 09007KT 6000 -DZ OVC015 13/11 Q1025 NOSIG"
   }
  ]
 }
