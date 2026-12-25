@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-25 04:40",
- "n_log_rows": 548,
+ "updated": "2026-12-25 11:38",
+ "n_log_rows": 590,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -11,7 +11,7 @@
   "n_radar_rows": 70
  },
  "light_rain": {
-  "n": 36,
+  "n": 53,
   "cut": 0,
   "c1": {
    "n": 3,
@@ -30,12 +30,12 @@
  },
  "models": {
   "enough": false,
-  "n_blocks": 9,
+  "n_blocks": 11,
   "n_rain_blocks": 8,
   "bias_factor": 1.0,
   "per_model": {
    "ECMWF": {
-    "n": 9,
+    "n": 11,
     "n_rain": 8,
     "mae": 3.61,
     "bias": -3.61,
@@ -46,7 +46,7 @@
     "w": 1.0
    },
    "GEM": {
-    "n": 9,
+    "n": 11,
     "n_rain": 8,
     "mae": 3.85,
     "bias": -3.16,
@@ -57,7 +57,7 @@
     "w": 1.0
    },
    "GFS": {
-    "n": 9,
+    "n": 11,
     "n_rain": 8,
     "mae": 4.66,
     "bias": -4.56,
@@ -68,7 +68,7 @@
     "w": 1.0
    },
    "ICON": {
-    "n": 9,
+    "n": 11,
     "n_rain": 8,
     "mae": 4.06,
     "bias": -4.04,
@@ -79,7 +79,7 @@
     "w": 1.0
    },
    "UKMO": {
-    "n": 9,
+    "n": 11,
     "n_rain": 8,
     "mae": 3.92,
     "bias": -3.92,
@@ -90,7 +90,7 @@
     "w": 1.0
    },
    "法国": {
-    "n": 9,
+    "n": 11,
     "n_rain": 8,
     "mae": 4.57,
     "bias": -4.27,
@@ -105,9 +105,9 @@
    {
     "from": 0,
     "to": 20,
-    "n": 4,
-    "forecast": 12,
-    "observed": 50
+    "n": 6,
+    "forecast": 8,
+    "observed": 33
    },
    {
     "from": 20,
