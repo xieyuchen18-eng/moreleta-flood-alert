@@ -1,41 +1,41 @@
 {
- "updated": "2026-12-26 17:22",
+ "updated": "2026-12-26 21:39",
  "metar": [
   {
    "id": "FAWK",
    "name": "Waterkloof",
    "dist": 14,
-   "time": "2026-12-26 17:00",
+   "time": "2026-12-26 21:00",
    "wx": "自动站不报天气",
    "precip": null,
-   "raw": "METAR FAWK 261500Z AUTO 32006KT //// // ////// 27/13 Q1019"
+   "raw": "METAR FAWK 261900Z AUTO 32003KT //// // ////// 23/13 Q1023"
   },
   {
    "id": "FAWB",
    "name": "Wonderboom",
    "dist": 15,
-   "time": "2026-12-26 17:00",
+   "time": "2026-12-26 21:00",
    "wx": "自动站不报天气",
    "precip": null,
-   "raw": "METAR FAWB 261500Z AUTO 36007KT //// // ////// 30/12 Q1018"
+   "raw": "METAR FAWB 261900Z AUTO 00000KT //// // ////// 22/16 Q1019"
   },
   {
    "id": "FAOR",
    "name": "OR Tambo 机场",
    "dist": 44,
-   "time": "2026-12-26 17:00",
+   "time": "2026-12-26 21:30",
    "wx": "无降水",
    "precip": 0,
-   "raw": "METAR FAOR 261500Z 29009KT CAVOK 26/13 Q1022 NOSIG"
+   "raw": "METAR FAOR 261930Z 27006KT 210V300 CAVOK 23/12 Q1024 NOSIG"
   },
   {
    "id": "FALA",
    "name": "Lanseria 机场",
    "dist": 46,
-   "time": "2026-12-26 17:00",
+   "time": "2026-12-26 21:00",
    "wx": "无降水",
    "precip": 0,
-   "raw": "METAR FALA 261500Z 34008KT 290V010 CAVOK 29/14 Q1019 NOSIG RMK DIST CB TO SW"
+   "raw": "METAR FALA 261900Z 00000KT CAVOK 23/13 Q1022 NOSIG"
   }
  ]
 }
