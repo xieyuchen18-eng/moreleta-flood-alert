@@ -17,6 +17,7 @@ SAST = timezone(timedelta(hours=2))
 RISE = {"明显涨水", "水到最高", "漫过岸边或路面"}
 OVER = {"漫过岸边或路面"}
 QUIET = {"没水 / 干沟", "有细流"}
+LBL = {"没水 / 干沟": "无水（干涸）", "有细流": "细流", "明显涨水": "明显上涨", "水到最高": "达到峰值", "漫过岸边或路面": "漫过岸边或路面", "开始退水": "开始回落"}
 sys.path.insert(0, os.path.dirname(__file__))
 from log_weather import read_config
 
@@ -242,10 +243,10 @@ def main(index_html, root):
             th = cand
         if L60 is not None:
             q = max(quiet, key=lambda e: e["max60"])
-            basis.append(f"{q['time']} 上游卫星估计 1 小时最多 {q['max60']} mm、30 分钟 {q['max30']} mm，你记录的是「{q['state']}」")
+            basis.append(f"{q['time']} 上游卫星估计 1 小时最大 {q['max60']} mm、30 分钟 {q['max30']} mm，水情记录为「{LBL.get(q['state'], q['state'])}」")
         if U60 is not None:
             q = min(rise, key=lambda e: e["max60"])
-            basis.append(f"{q['time']} 上游 1 小时 {q['max60']} mm、30 分钟 {q['max30']} mm 时你记录了「{q['state']}」")
+            basis.append(f"{q['time']} 上游 1 小时 {q['max60']} mm、30 分钟 {q['max30']} mm，水情记录为「{LBL.get(q['state'], q['state'])}」")
     lags = [e["lag"] for e in rise if e["lag"] is not None and 0 <= e["lag"] <= 240]
     out["thresholds"] = th
     out["threshold_evidence"] = {"n_rise": len(rise), "n_over": len(over), "n_quiet": len(quiet), "basis": basis,

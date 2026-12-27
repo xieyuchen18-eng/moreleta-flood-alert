@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>小河沟洪水预警 · Willow Park Manor</title>
+<title>溪流洪水预警 · Willow Park Manor</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -36,7 +36,10 @@ h2{font-size:16px;margin:0 0 10px}
 @media(max-width:760px){#hero{grid-template-columns:minmax(0,1fr)}}
 #hero .lv{font-size:clamp(30px,6vw,46px);font-weight:700;line-height:1.05}
 #hero .ds{font-size:17px;margin-top:4px}
-#hero ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}#hero .nt{font-size:14px;opacity:.92;margin-top:6px}
+#hero ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}#hero .nt{font-size:14px;opacity:.92;margin-top:8px}#hero .nt ul{margin:2px 0 0;font-size:13.5px;line-height:1.55}#hero .nt b{font-size:13px;letter-spacing:.05em}
+#ask[hidden]{display:none!important}
+.mini{margin-top:6px}.mini summary{cursor:pointer;font-size:13px;color:var(--mut)}.mini p{margin:6px 0 0}
+#metarLine:empty{display:none}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fact{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}
 .fact span{display:block;font-size:12.5px;opacity:.9}.fact b{font-size:22px;white-space:nowrap}.fact i{font-style:normal;font-size:13px;opacity:.9}
@@ -109,7 +112,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 </head>
 <body>
 <header><div class="hd">
-  <div><h1>小河沟洪水预警</h1><small>Willow Park Manor · Ouklipmuur Ave 旁的季节性小溪</small></div>
+  <div><h1>溪流洪水预警</h1><small>Willow Park Manor · Ouklipmuur Ave 季节性溪流</small></div>
   <div class="chips" id="chips"><span class="chip">加载中…</span></div>
 </div></header>
 <main>
@@ -124,7 +127,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="nowgrid">
       <div><h3>闪电距离趋势（近 2 小时）</h3><svg id="liChart" role="img" aria-label="最近闪电与上游距离的变化"></svg><p id="liTxt"></p></div>
       <div><h3>周边 30 km 降水强度（近 40 分钟）</h3><svg id="rnChart" role="img" aria-label="周边 30 公里强降水面积的变化"></svg><p id="rnTxt"></p></div>
-      <div><h3>接下来会怎样</h3><table id="nowTbl"></table><p class="note" id="nowNote"></p></div>
+      <div><h3>短时预报</h3><table id="nowTbl"></table><p class="note" id="metarLine"></p><details class="mini"><summary>计算方法与数据时效</summary><p class="note" id="nowNote"></p></details></div>
     </div>
   </section>
 
@@ -141,14 +144,14 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         <div class="tl"><span>2 小时前</span><input type="range" id="slider" min="0" max="0" value="0" autocomplete="off" aria-label="卫星实况时次，最右为最新"><span>最新</span></div>
         <div class="tl fc"><span>预测</span><input type="range" id="fslider" min="0" max="0" value="0" autocomplete="off" aria-label="预测：现在到未来 6 小时"><span id="fend">+6 小时</span></div>
         <div class="tools">
-          <button id="btnNear">我家附近</button>
+          <button id="btnNear">住所附近</button>
           <button id="btnView">警戒范围全景</button>
           <button id="btnHome">调整住所位置</button>
-          <button id="btnDraw">重画我的河沟</button>
+          <button id="btnDraw">重绘溪流走向</button>
         </div>
-        <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>我的小河沟</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
-          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,236,130)"></i><i style="background:rgb(255,212,0)"></i><i style="background:rgb(214,160,0)"></i>黄色 = 闪电范围（浅→深 = 零星→密集，越淡越早；最新一帧显示近 30 分钟，往前拖显示该时刻前 10 分钟）</span><span>⚡ 黑底 = 雷暴活跃，红底 = 闪电密集的强雷暴（最近 10 分钟）</span>
-          <span>上条 = 卫星实况（约晚 30 分钟）；下条 = 预测：先用卫星外推补到现在和未来约半小时，再接数值预报到 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
+        <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>溪流</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
+          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,236,130)"></i><i style="background:rgb(255,212,0)"></i><i style="background:rgb(214,160,0)"></i>黄色 = 闪电范围（浅→深表示零星→密集，颜色越淡时间越早；最新时次显示近 30 分钟，历史时次显示前 10 分钟）</span><span>⚡ 黑底 = 活跃雷暴，红底 = 闪电密集的强雷暴（近 10 分钟）</span>
+          <span>上方滑块 = 卫星实况（滞后约 30 分钟）；下方滑块 = 预测：先以卫星外推补至当前及未来约 30 分钟，其后衔接数值预报至 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="outPane" style="display:none">
         <div id="outBody"><p class="note">正在整理数值预报…</p></div>
@@ -156,12 +159,12 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <div id="radarPane">
         <div class="tools" style="margin:0 0 8px"><button id="btnRadar" class="pri">刷新雷达</button><span class="note" id="radarAt"></span></div>
         <iframe id="lekwena" title="NWU Lekwena 实时雷达"></iframe>
-        <p class="note" style="margin-top:6px">NWU Lekwena 雷达（Potchefstroom），你家在雷达东北约 150 km。勾选 Storm tracks 可看风暴未来 30 分钟路径；距离较远，弱降水可能显示不全。© North-West University，仅供参考。</p>
+        <p class="note" style="margin-top:6px">NWU Lekwena 雷达（Potchefstroom），位于住所西南约 150 km。勾选 Storm tracks 可查看风暴未来 30 分钟路径；因距离较远，弱降水可能显示不全。© North-West University，仅供参考。</p>
       </div>
     </section>
 
     <section class="card">
-      <h2>我的小河沟 · 上游汇水区</h2>
+      <h2>溪流 · 上游汇水区</h2>
       <p class="note" id="wsinfo" style="margin:-4px 0 10px"></p>
       <div class="stats" id="stats"></div>
       <table class="fan"><thead><tr><th>警戒范围</th><th>最大雨强</th><th>强降水</th><th>闪电</th></tr></thead><tbody id="fanrows"></tbody></table>
@@ -176,7 +179,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <h2>未来 24 小时天气预报 · 上游汇水区</h2>
     <p class="note" id="fcsum" style="margin:-4px 0 6px"></p>
     <svg id="fcchart" role="img" aria-label="未来 24 小时上游逐小时降水预报"></svg>
-    <div class="leg"><span><i style="background:#3f86b8"></i>预计雨量（左轴 mm/h，6 个模式平均）</span><span>│ 各模式范围</span><span><i style="background:#d0761b"></i>滴几滴概率（右轴 %）</span><span><i style="background:#b8341b"></i>下 ≥1 mm 概率</span><span>⚡ = 至少 2 个模式报雷暴</span><span>数据：Open-Meteo 6 个全球模式 + ECMWF/GFS 集合，每小时更新</span></div>
+    <div class="leg"><span><i style="background:#3f86b8"></i>预计雨量（左轴 mm/h，6 个模式平均）</span><span>│ 各模式范围</span><span><i style="background:#d0761b"></i>降水概率（≥0.1 mm，右轴 %）</span><span><i style="background:#b8341b"></i>有效降水概率（≥1 mm）</span><span>⚡ = 至少 2 个模式报雷暴</span><span>数据：Open-Meteo 6 个全球模式 + ECMWF/GFS 集合，每小时更新</span></div>
   </section>
 
   <section class="card" id="uaCard">
@@ -193,88 +196,88 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="tl"><span id="uaT0">现在</span><input type="range" id="uaSlider" min="0" max="8" step="1" value="0" autocomplete="off" aria-label="高空形势时次"><span id="uaT1">+24 小时</span></div>
     <div id="uaTicks"></div>
     <div class="leg" id="uaLeg"></div>
-    <details class="edu" id="uaScore"><summary>雷暴环境"很弱 / 偏弱 / 中等 / 较强"是怎么评的？</summary>
-      <p>页面在你家上空，取未来 24 小时（每 3 小时一个时次）的高空数据，按下面几项打分后相加：</p>
+    <details class="edu" id="uaScore"><summary>雷暴环境评分标准（很弱 / 偏弱 / 中等 / 较强）</summary>
+      <p>取住所上空未来 24 小时（每 3 小时一个时次）的高空数据，按以下各项评分后累加：</p>
       <div class="sc">
-        <div class="sci"><h4>500 hPa 高空槽 / 脊（约 5.8 km 高）</h4><div class="scr"><b class="pt">槽 +1</b><span>西边约 7 个经度处的高度比你家低 25 m 以上（西边有槽正在靠近），或你家比东西两侧都低 15 m 以上（槽在头顶）</span></div><div class="scr"><b class="pt">脊 −1</b><span>你家比东西两侧都高 20 m 以上：高压脊控制，下沉气流压制对流</span></div><div class="scr"><b class="pt">0</b><span>其他情况：气流平直</span></div></div>
-        <div class="sci"><h4>500 hPa 温度</h4><div class="scr"><b class="pt">+1</b><span>24 小时内最低 ≤ −12°C：高空冷，上冷下暖，大气不稳定</span></div><div class="scr"><b class="pt">−1</b><span>≥ −6°C：高空暖，像盖子一样压住对流</span></div></div>
-        <div class="sci"><h4>CAPE 对流有效位能</h4><div class="scr"><b class="pt">+2</b><span>24 小时内最大 ≥ 1500 J/kg：能量充足</span></div><div class="scr"><b class="pt">+1</b><span>600–1500 J/kg：有一定能量</span></div></div>
+        <div class="sci"><h4>500 hPa 高空槽 / 脊（约 5.8 km 高）</h4><div class="scr"><b class="pt">槽 +1</b><span>西侧约 7 个经度处高度较住所低 25 m 以上（西侧有槽东移），或住所较东西两侧均低 15 m 以上（槽位于上空）</span></div><div class="scr"><b class="pt">脊 −1</b><span>住所较东西两侧均高 20 m 以上：受高压脊控制，下沉气流抑制对流</span></div><div class="scr"><b class="pt">0</b><span>其他情况：气流平直</span></div></div>
+        <div class="sci"><h4>500 hPa 温度</h4><div class="scr"><b class="pt">+1</b><span>24 小时内最低 ≤ −12°C：高空偏冷，上冷下暖，大气不稳定</span></div><div class="scr"><b class="pt">−1</b><span>≥ −6°C：高空偏暖，对流受抑制</span></div></div>
+        <div class="sci"><h4>CAPE 对流有效位能</h4><div class="scr"><b class="pt">+2</b><span>24 小时内最大 ≥ 1500 J/kg：能量充足</span></div><div class="scr"><b class="pt">+1</b><span>600–1500 J/kg：具备一定对流能量</span></div></div>
         <div class="sci"><h4>抬升指数 LI</h4><div class="scr"><b class="pt">+1</b><span>24 小时内最低 ≤ −3：明显不稳定</span></div></div>
-        <div class="sci"><h4>700 hPa 相对湿度（中低层水汽）</h4><div class="scr"><b class="pt">+1</b><span>未来 12 小时最大 ≥ 70%：水汽充足</span></div><div class="scr"><b class="pt">−1</b><span>低于 40%：中层偏干，雷暴不容易长起来</span></div></div>
-        <div class="sci"><h4>250 hPa 急流</h4><div class="scr"><b class="pt">不计分</b><span>≥ 70 节时会提示：有能量时雷暴更容易连成线、移动更快</span></div></div>
+        <div class="sci"><h4>700 hPa 相对湿度（中低层水汽）</h4><div class="scr"><b class="pt">+1</b><span>未来 12 小时最大 ≥ 70%：水汽充足</span></div><div class="scr"><b class="pt">−1</b><span>低于 40%：中层偏干，雷暴不易发展</span></div></div>
+        <div class="sci"><h4>250 hPa 急流</h4><div class="scr"><b class="pt">不计分</b><span>≥ 70 节时提示：在有对流能量的条件下，雷暴更易组织成线、移动更快</span></div></div>
       </div>
       <p><b>总分</b>：≥ 4 = <b>较强</b>；2–3 = <b>中等</b>；1 = <b>偏弱</b>；≤ 0 = <b>很弱</b>。最高 6 分，最低 −3 分。</p>
-      <p>注意：这只说明"大气有没有利于雷暴发生的条件"，不说明雷暴一定会落在你家上游。条件"较强"的日子也可能一滴雨不下，"偏弱"的日子也可能有局地强雷暴。临近时请以卫星、闪电、雷达和页面顶部的预警为准。</p>
+      <p>注：评分仅反映"大气是否具备有利于雷暴发生的条件"，并不表示雷暴必然出现在上游汇水区。条件"较强"时也可能无降水，"偏弱"时也可能出现局地强雷暴。临近时请以卫星、闪电、雷达及页面顶部预警为准。</p>
     </details>
-    <details class="edu" id="uaEdu"><summary>这些数值是什么意思？（科普）</summary>
+    <details class="edu" id="uaEdu"><summary>高空要素说明</summary>
       <div class="edu-grid">
         <div><h3>hPa（百帕）是什么高度</h3><p>高空天气用气压来代表高度：气压越低，位置越高。在比勒陀利亚（海拔约 1,350 m，地面气压约 870 hPa）上空，大致对应：</p>
-          <table><tr><td>700 hPa</td><td>离地约 1.7 km（海拔约 3 km）</td><td>中低层，雷暴的"水汽仓库"</td></tr>
-          <tr><td>500 hPa</td><td>海拔约 5.8 km</td><td>中层，决定天气系统怎么走</td></tr>
-          <tr><td>250 hPa</td><td>海拔约 10.5 km</td><td>高层，急流所在，接近飞机巡航高度</td></tr></table></div>
-        <div><h3>位势高度（黑线上的 576、582、588）</h3><p>单位 dagpm（10 米）。588 表示 500 hPa 这个气压出现在约 5,880 m 高。线越低（数字越小）代表那里空气越冷、越"凹"。</p>
-          <ul><li><b>高空槽</b>：等高线向北弯出的"U 形"低值区。槽前（槽的东边）空气被抬升，<b>最容易起雷暴</b>。比勒陀利亚夏季很多强雷暴都发生在西边有槽靠近时。</li>
-          <li><b>高空脊</b>：等高线向南鼓起的高值区，空气下沉，天气晴好、雷暴少。</li>
-          <li><b>切断低压</b>：一圈闭合的低值等高线，常带来持续数天的大雨。</li></ul></div>
-        <div><h3>500 hPa 温度</h3><p>高空越冷，地面暖空气越容易像热气球一样往上冲，形成雷暴。</p>
-          <table><tr><td>高于 −6°C</td><td>高空偏暖，像盖了盖子，抑制雷暴</td></tr><tr><td>−6 ~ −12°C</td><td>夏季常见</td></tr><tr><td>低于 −12°C</td><td>上冷下暖，<b>不稳定</b>，容易出现强雷暴和冰雹</td></tr></table></div>
-        <div><h3>风箭头和急流（节，kn）</h3><p>箭头指向风吹去的方向，长度表示风速。1 节 ≈ 1.85 km/h。500 hPa 风大致就是雷暴移动的方向和速度。</p>
-          <p>250 hPa 风速超过 <b>70 节</b>算急流。急流本身不下雨，但能把雷暴顶部的空气"抽走"，让雷暴更强、更有组织、移动更快。</p></div>
-        <div><h3>700 hPa 相对湿度（%）</h3><p>中低层的水汽多少。</p>
-          <table><tr><td>低于 40%</td><td>偏干，雷暴难形成，形成了也多是干雷、大风</td></tr><tr><td>50 ~ 70%</td><td>一般</td></tr><tr><td>70% 以上</td><td>水汽充足，雷暴雨量大，<b>短时强降雨风险高</b></td></tr></table></div>
-        <div><h3>CAPE（对流有效位能，J/kg）</h3><p>空气上升时能获得多少"燃料"。数值越大，上升气流越猛，雷暴越高、越强。</p>
-          <table><tr><td>&lt; 300</td><td>很弱</td></tr><tr><td>300 ~ 1,000</td><td>弱到中等，可能有零星雷阵雨</td></tr><tr><td>1,000 ~ 2,500</td><td>较强，可能有强雷暴、冰雹</td></tr><tr><td>&gt; 2,500</td><td>很强</td></tr></table>
-          <p>CAPE 只是"有燃料"，还需要"点火"（高空槽、锋面、午后地面加热）才会真正起雷暴。</p></div>
-        <div><h3>抬升指数 LI</h3><p>把地面空气抬到 500 hPa 后，比周围冷还是热。<b>数值越负越不稳定</b>。</p>
+          <table><tr><td>700 hPa</td><td>离地约 1.7 km（海拔约 3 km）</td><td>中低层，雷暴的"主要水汽来源"</td></tr>
+          <tr><td>500 hPa</td><td>海拔约 5.8 km</td><td>中层，引导天气系统移动</td></tr>
+          <tr><td>250 hPa</td><td>海拔约 10.5 km</td><td>高层，急流所在层，接近民航巡航高度</td></tr></table></div>
+        <div><h3>位势高度（黑线上的 576、582、588）</h3><p>单位 dagpm（10 米）。588 表示 500 hPa 等压面位于约 5,880 m 高度。数值越小，表示该处气柱越冷、越"凹"。</p>
+          <ul><li><b>高空槽</b>：等高线向北凸出的"U 形"低值区。槽前（槽的东侧）空气受抬升，<b>最易触发雷暴</b>。比勒陀利亚夏季的强雷暴多发生于西侧高空槽东移时。</li>
+          <li><b>高空脊</b>：等高线向南凸出的高值区，空气下沉，天气晴好，雷暴较少。</li>
+          <li><b>切断低压</b>：闭合的低值等高线，常带来持续数日的强降水。</li></ul></div>
+        <div><h3>500 hPa 温度</h3><p>高空温度越低，近地面暖空气越易上升，形成雷暴。</p>
+          <table><tr><td>高于 −6°C</td><td>高空偏暖，抑制雷暴发展</td></tr><tr><td>−6 ~ −12°C</td><td>夏季常见</td></tr><tr><td>低于 −12°C</td><td>上冷下暖，<b>不稳定</b>，易出现强雷暴和冰雹</td></tr></table></div>
+        <div><h3>风箭头和急流（节，kn）</h3><p>箭头指向风的去向，长度表示风速。1 节 ≈ 1.85 km/h。500 hPa 风向风速大致代表雷暴的移动方向和速度。</p>
+          <p>250 hPa 风速超过 <b>70 节</b>即为急流。急流本身不产生降水，但可将雷暴顶部空气"向外输送"，使雷暴更强、组织性更好、移动更快。</p></div>
+        <div><h3>700 hPa 相对湿度（%）</h3><p>表示中低层水汽含量。</p>
+          <table><tr><td>低于 40%</td><td>偏干，雷暴不易形成，即使形成也多为干雷暴并伴有大风</td></tr><tr><td>50 ~ 70%</td><td>一般</td></tr><tr><td>70% 以上</td><td>水汽充足，雷暴降水量大，<b>短时强降雨风险高</b></td></tr></table></div>
+        <div><h3>CAPE（对流有效位能，J/kg）</h3><p>表示气块上升过程中可获得的"能量"。数值越大，上升气流越强，雷暴越高、越强。</p>
+          <table><tr><td>&lt; 300</td><td>很弱</td></tr><tr><td>300 ~ 1,000</td><td>弱至中等，可能有零星雷阵雨</td></tr><tr><td>1,000 ~ 2,500</td><td>较强，可能有强雷暴、冰雹</td></tr><tr><td>&gt; 2,500</td><td>很强</td></tr></table>
+          <p>CAPE 仅代表"具备能量"，还需"触发条件"（高空槽、锋面、午后地面加热）方能形成雷暴。</p></div>
+        <div><h3>抬升指数 LI</h3><p>将地面气块抬升至 500 hPa 后与环境的温差。<b>数值越低越不稳定</b>。</p>
           <table><tr><td>&gt; 0</td><td>稳定</td></tr><tr><td>0 ~ −3</td><td>轻度不稳定</td></tr><tr><td>−3 ~ −6</td><td>明显不稳定，雷暴可能较强</td></tr><tr><td>&lt; −6</td><td>极不稳定</td></tr></table></div>
-        <div><h3>和小河沟的关系</h3><p>高空图回答的是"今天容不容易起雷暴、雷暴会不会强"，适合提前几小时到一天做准备。真正决定小河沟会不会涨水的，是上游汇水区<b>实际下了多少雨</b>，要看页面上方的卫星降水、闪电和雷达。</p>
-          <p>对短时洪水最危险的组合：<b>西边有槽 + CAPE &gt; 1,000 + 700 hPa 湿度 &gt; 70% + 500 hPa 风弱</b>（风弱时雷暴移动慢，雨集中下在同一片）。</p></div>
+        <div><h3>与溪流的关系</h3><p>高空图反映的是"当日是否易发雷暴及雷暴强度"，适用于提前数小时至一天的准备。溪流是否上涨，取决于上游汇水区<b>的实际降雨量</b>，应参考页面上方的卫星降水、闪电和雷达。</p>
+          <p>最易引发短时洪水的组合：<b>西边有槽 + CAPE &gt; 1,000 + 700 hPa 湿度 &gt; 70% + 500 hPa 风弱</b>（风弱时雷暴移动缓慢，降雨集中于同一区域）。</p></div>
       </div>
     </details>
-    <details class="edu"><summary>页面上其他数值怎么看（雨强、雨量、dBZ）</summary>
+    <details class="edu"><summary>雨强、雨量与 dBZ 说明</summary>
       <div class="edu-grid">
-        <div><h3>雨强 mm/h 与雨量 mm</h3><p>雨强是"下得多猛"，雨量是"一共下了多少"。1 mm 雨量 = 每平方米落下 1 升水。</p>
-          <table><tr><td>&lt; 2.5 mm/h</td><td>小雨</td></tr><tr><td>2.5 ~ 10</td><td>中雨</td></tr><tr><td>10 ~ 50</td><td>大雨，路面开始积水</td></tr><tr><td>&gt; 50</td><td>暴雨，城市排水跟不上</td></tr></table></div>
-        <div><h3>为什么看"上游 30 分钟雨量"</h3><p>你的小河沟上游约 12 km²，大部分是屋顶和道路，雨水几乎不下渗，20–60 分钟就会汇到你家这一段。半小时 12 mm 落在 12 km² 上，大约是 14 万立方米水，足以让小河沟明显上涨。</p>
-          <p>本页标准：30 分钟 12 / 20 / 30 mm（或 1 小时 20 / 30 / 45 mm）分别对应黄 / 橙 / 红。前一天下过较多雨时，地面已湿，标准自动下调 15%。</p></div>
-        <div><h3>dBZ（雷达回波强度）</h3><p>雷达用来表示雨滴多少和大小的单位。</p>
+        <div><h3>雨强 mm/h 与雨量 mm</h3><p>雨强表示"降水的强弱"，雨量表示"累计降水总量"。1 mm 雨量相当于每平方米 1 升水。</p>
+          <table><tr><td>&lt; 2.5 mm/h</td><td>小雨</td></tr><tr><td>2.5 ~ 10</td><td>中雨</td></tr><tr><td>10 ~ 50</td><td>大雨，路面开始积水</td></tr><tr><td>&gt; 50</td><td>暴雨，城市排水能力不足</td></tr></table></div>
+        <div><h3>为何关注"上游 30 分钟雨量"</h3><p>溪流上游汇水面积约 12 km²，以屋顶和道路为主，雨水下渗少，约 20–60 分钟即汇流至住所附近河段。30 分钟 12 mm 降雨落在 12 km² 上约合 14 万立方米水量，足以使溪流明显上涨。</p>
+          <p>默认标准：30 分钟 12 / 20 / 30 mm（或 1 小时 20 / 30 / 45 mm）分别对应黄 / 橙 / 红；前 24 小时降雨较多、土壤偏湿时自动下调 15%。启用自我校正后，按水情记录调整（见「记录与日志」）。</p></div>
+        <div><h3>dBZ（雷达回波强度）</h3><p>雷达反射率单位，反映雨滴的数量和大小。</p>
           <table><tr><td>15 ~ 30</td><td>小雨</td></tr><tr><td>30 ~ 40</td><td>中到大雨</td></tr><tr><td>40 ~ 50</td><td>雷暴，大雨</td></tr><tr><td>&gt; 50</td><td>强雷暴，可能有冰雹</td></tr></table></div>
-        <div><h3>数据为什么有延迟</h3><p>卫星降水约晚 20–30 分钟，闪电约晚 15 分钟，雷达约晚 2 分钟，数值预报每小时更新。所以页面会用"外推"补上卫星到现在的空档。顶部小标签写着每种数据是几分钟前的。</p></div>
+        <div><h3>数据延迟说明</h3><p>卫星降水滞后约 20–30 分钟，闪电约 15 分钟，雷达约 2 分钟，数值预报每小时更新。因此页面以"外推"补足卫星至当前的时段。各数据的时效见顶部标签。</p></div>
       </div>
     </details>
-    <p class="note" style="margin-top:6px">数据：Open-Meteo 数值模式（ECMWF/ICON/GFS 等融合），2° 网格，每小时最多取一次。等值线和判断是程序自动生成的参考，不是气象部门的分析图。</p>
+    <p class="note" style="margin-top:6px">数据：Open-Meteo 数值模式（ECMWF/ICON/GFS 等融合），2° 网格，每小时更新。等值线及判读由程序自动生成，仅供参考，非气象部门分析产品。</p>
   </section>
 
   <section class="card" id="logCard">
-    <details id="logDet"><summary>记录与日志（记下实际水情，用来校准预警标准）</summary>
-      <p class="note" style="margin-top:6px">看到小河沟涨水、到顶或退水时记一笔；<b>下过大雨但没涨</b>也请记一笔（选「没水」或「有细流」），同样有用。页面会把当时的上游雨量、闪电距离一起存进去。设了令牌后记录会自动同步到在线存储；云端每 30 分钟用这些记录和自动日志重新校正：卫星雨量偏差、预警门槛、各数值模式的权重。</p>
+    <details id="logDet"><summary>记录与日志（水情记录用于校准预警标准）</summary>
+      <p class="note" style="margin-top:6px">溪流上涨、达到峰值或回落时请记录；<b>降雨后未上涨</b>的情况同样需要记录（选择「无水」或「细流」）。保存时将同时记录当时的上游雨量与闪电距离。设置令牌后，记录自动同步至在线存储；云端每 30 分钟依据水情记录和自动日志重新校正卫星雨量偏差、预警标准及各数值模式权重。</p>
       <div class="form">
         <label>时间<input type="datetime-local" id="obsTime"></label>
-        <label>水情<select id="obsState"><option>没水 / 干沟</option><option>有细流</option><option>明显涨水</option><option>水到最高</option><option>漫过岸边或路面</option><option>开始退水</option></select></label>
-        <label>水位描述（例：离桥面 50 cm）<input id="obsLevel"></label>
-        <label>家里雨量计（mm，可空）<input id="obsRain" inputmode="decimal"></label>
-        <label>备注（可空）<input id="obsNote"></label>
+        <label>水情<select id="obsState"><option value="没水 / 干沟">无水（干涸）</option><option value="有细流">细流</option><option value="明显涨水">明显上涨</option><option value="水到最高">达到峰值</option><option value="漫过岸边或路面">漫过岸边或路面</option><option value="开始退水">开始回落</option></select></label>
+        <label>水位描述（例：距桥面 50 cm）<input id="obsLevel"></label>
+        <label>住所雨量计读数（mm，选填）<input id="obsRain" inputmode="decimal"></label>
+        <label>备注（选填）<input id="obsNote"></label>
       </div>
-      <div class="tools"><button class="pri" id="btnObsSave">保存这条记录</button><span class="note" id="obsMsg"></span></div>
+      <div class="tools"><button class="pri" id="btnObsSave">保存记录</button><span class="note" id="obsMsg"></span></div>
       <table id="obsTbl"></table>
-      <h3 style="font-size:15px;margin:16px 0 4px">在线同步（手机、电脑共用同一份水情记录）</h3>
+      <h3 style="font-size:15px;margin:16px 0 4px">在线同步（多设备共享水情记录）</h3>
       <div class="tools"><input type="password" id="ghTok" placeholder="粘贴 GitHub 令牌" autocomplete="off" style="flex:1;min-width:200px;font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"><button id="btnTokSave">保存令牌</button><button id="btnSync">立即同步</button><button id="btnTokClr">清除令牌</button></div>
       <p class="note" id="syncInfo" style="margin-top:6px"></p>
-      <details class="edu"><summary>怎么拿到令牌（每台设备设一次）</summary>
+      <details class="edu"><summary>令牌获取方法（每台设备设置一次）</summary>
         <ol style="font-size:14px;line-height:1.7;padding-left:20px;margin:6px 0">
-          <li>点 <a id="tokLink" target="_blank" rel="noopener"><b>打开预填好的 GitHub 令牌页 ↗</b></a>（需已登录 GitHub）。名称、有效期 1 年、Contents 读写权限都已填好。</li>
-          <li>在 Repository access 里选 <b>Only select repositories</b>，只勾 <b>moreleta-flood-alert</b>（这一项 GitHub 不允许预填）。</li>
-          <li>拉到底点 <b>Generate token</b>，复制那串 <code>github_pat_…</code>（只显示一次），回到这里粘贴，点「保存令牌」。</li>
-          <li>手机上同样粘贴一次（可以把令牌发给自己，粘贴后删掉那条消息）。</li>
+          <li>点 <a id="tokLink" target="_blank" rel="noopener"><b>打开已预填的 GitHub 令牌页面 ↗</b></a>（需登录 GitHub）。名称、1 年有效期及 Contents 读写权限均已预填。</li>
+          <li>在 Repository access 中选择 <b>Only select repositories</b>，仅勾选 <b>moreleta-flood-alert</b>（该项无法预填）。</li>
+          <li>滚动至页面底部，点击 <b>Generate token</b>，复制以 <code>github_pat_…</code>开头的令牌（仅显示一次），粘贴至此处后点击「保存令牌」。</li>
+          <li>在其他设备上重复粘贴保存（如通过消息传递，粘贴后请删除该消息）。</li>
         </ol>
-        <p>令牌只存在这台设备的浏览器里，不会写进网页或仓库，权限只够改这一个仓库的文件。手机丢了或不放心时，到 GitHub 同一页面删掉这个令牌即可。没设令牌的设备也能读取在线记录，只是不能上传。注意：仓库是公开的，水情记录（时间、水位描述、备注）别人也能看到，请不要写个人信息。</p>
+        <p>令牌仅保存在本设备浏览器中，不写入网页或仓库，权限仅限修改本仓库文件。设备遗失或存在风险时，可在 GitHub 同一页面撤销该令牌。未设置令牌的设备可读取在线记录，但无法上传。注意：仓库为公开仓库，水情记录（时间、水位描述、备注）对外可见，请勿填写个人信息。</p>
       </details>
       <h3 style="font-size:15px;margin:16px 0 4px">自我校正</h3>
       <div id="calBox"></div>
       <h3 style="font-size:15px;margin:16px 0 4px">导出与自动日志</h3>
-      <div class="tools"><button id="btnObsCsv">导出我的水情记录</button><button id="btnAutoCsv">导出页面自动记录</button><button id="btnObsImp">导入水情记录</button><input type="file" id="obsFile" accept=".csv" hidden><a id="cloudLink" target="_blank" rel="noopener">查看云端日志和记录 ↗</a></div>
+      <div class="tools"><button id="btnObsCsv">导出水情记录</button><button id="btnAutoCsv">导出页面自动记录</button><button id="btnObsImp">导入水情记录</button><input type="file" id="obsFile" accept=".csv" hidden><a id="cloudLink" target="_blank" rel="noopener">查看云端日志和记录 ↗</a></div>
       <p class="note" id="logInfo" style="margin-top:8px"></p>
-      <p class="note">水情记录和页面自动记录都存在这台设备的浏览器里，清浏览器数据会丢，请隔一段时间导出一次。换设备时用「导入」恢复。云端日志由 GitHub 每 30 分钟自动记录，不用开电脑：每 10 分钟一行实况（卫星和雷达的上游雨量、雨强、强降水面积、闪电距离和方位、强回波距离、土壤湿度、SAWS 预警），每小时一次 6 个模式和集合预报（用来检验预报准不准）。导出的 CSV 可以直接用 Excel 打开。</p>
+      <p class="note">水情记录与页面自动记录保存在本设备浏览器中，清除浏览器数据将导致丢失，请定期导出；更换设备时可通过「导入」恢复。云端日志由 GitHub 自动运行，无需开启电脑：每 10 分钟一行实况（卫星与雷达上游雨量、雨强、强降水面积、闪电距离与方位、强回波距离、土壤湿度、SAWS 预警、附近机场观测），每小时记录一次 6 个模式及集合预报（用于预报检验）。导出的 CSV 可直接用 Excel 打开。</p>
     </details>
   </section>
 
@@ -282,16 +285,16 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <details><summary>设置（位置、汇水区、警戒范围、预警标准、手机推送）</summary>
       <div class="form" id="form"></div>
       <div class="tools"><button class="pri" id="btnSave">保存并刷新</button><button id="btnReset">恢复默认</button><button id="btnDemo">演示模式</button></div>
-      <p class="note" style="margin-top:8px">警戒范围默认以住所为中心全方位 100 km，分 15 km / 30 km / 约堡距离 / 100 km 四圈。汇水区默认按地形自动推算；改选或自画河沟后改用自定义的圆形汇水区。小河沟涨水快：30 分钟雨量往往比 1 小时更关键。如果把张角改小，变成扇区：朝向为方位角（0 北、90 东、180 南、270 西），留空则对准约翰内斯堡。手机推送：安装 ntfy App 并订阅同一个主题名（请取复杂一些）。</p>
+      <p class="note" style="margin-top:8px">警戒范围默认以住所为中心、半径 100 km 全方位覆盖，分为 15 km / 30 km / 约堡距离 / 100 km 四圈。汇水区默认按地形推算；改选或自绘溪流后，改用自定义圆形汇水区。溪流汇流快，30 分钟雨量通常比 1 小时雨量更关键。张角小于 360° 时为扇区：朝向为方位角（0 北、90 东、180 南、270 西），留空则指向约翰内斯堡。手机推送：安装 ntfy App 并订阅相同主题名（建议使用较复杂的名称）。</p>
     </details>
   </section>
-  <p class="note">数据：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，约 20–30 分钟延迟）、LI 闪电（每 5 分钟，约 15 分钟延迟）；Open-Meteo；实时雷达 NWU Lekwena；水系 © OpenStreetMap。网页能自动读取的只有卫星数据；雷达画面只能看、不参与计算。卫星降水是估算值，局地暴雨可能低估。阈值为经验值，不能替代 SAWS 及市政官方预警。河水上涨时请远离河岸和低洼过水路面，切勿涉水或驾车通过积水。</p>
+  <p class="note">数据来源：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，延迟约 20–30 分钟）及 LI 闪电（每 5 分钟，延迟约 15 分钟）；Open-Meteo 数值预报；附近机场 METAR 观测（经 aviationweather.gov）；NWU Lekwena 实时雷达（页面内仅供查看，云端日志另行记录）；水系 © OpenStreetMap。卫星降水为估算值，局地强降水可能被低估或漏测。本页预警为程序自动判断，不能替代 SAWS 及市政官方预警。溪流上涨时请远离岸边及低洼过水路面，切勿涉水或驾车通过积水。</p>
 </main>
 
 <script>
 {
 // ---------------- 水系（OpenStreetMap，方向 = 水流方向）
-// 我的小河沟：Willow Park Manor 内无名季节性小溪。上游与汇水区由地形（AWS Terrain Tiles / SRTM，约 17 m 网格）
+// 我的溪流：Willow Park Manor 内无名季节性小溪。上游与汇水区由地形（AWS Terrain Tiles / SRTM，约 17 m 网格）
 // D8 流向分析得出，并把 Esri 底图上的溪流刻入地形校正；出口 = 住所旁 Ouklipmuur Ave 处。下游段来自 OpenStreetMap。
 const WS_RING = [[-25.74409,28.32808],[-25.74424,28.32996],[-25.74455,28.32996],[-25.7447,28.33065],[-25.74532,28.33117],[-25.74532,28.33168],[-25.74563,28.33168],[-25.74563,28.33288],[-25.74656,28.33305],[-25.74702,28.33271],[-25.74795,28.33391],[-25.74841,28.33408],[-25.74811,28.33511],[-25.74749,28.3358],[-25.7478,28.3358],[-25.74826,28.33649],[-25.74903,28.33649],[-25.74903,28.337],[-25.74981,28.33735],[-25.74965,28.33803],[-25.74996,28.33889],[-25.75274,28.33941],[-25.75414,28.33872],[-25.75444,28.33941],[-25.75522,28.33958],[-25.75553,28.34095],[-25.75645,28.34129],[-25.75707,28.34215],[-25.75707,28.34301],[-25.75738,28.34301],[-25.75723,28.34387],[-25.75584,28.34387],[-25.75553,28.34473],[-25.75522,28.34473],[-25.75522,28.34524],[-25.75475,28.34558],[-25.75506,28.34644],[-25.75584,28.34644],[-25.75615,28.34696],[-25.75707,28.34713],[-25.75723,28.34782],[-25.75831,28.34764],[-25.75877,28.34799],[-25.75939,28.34696],[-25.76063,28.34696],[-25.76109,28.34593],[-25.76156,28.3461],[-25.76171,28.34576],[-25.76264,28.34576],[-25.76264,28.3461],[-25.7631,28.34627],[-25.7631,28.34593],[-25.76388,28.34593],[-25.76465,28.3449],[-25.76511,28.3449],[-25.76558,28.34541],[-25.76573,28.34679],[-25.76619,28.3473],[-25.76619,28.34833],[-25.76666,28.34867],[-25.76728,28.35056],[-25.76774,28.35056],[-25.76836,28.35159],[-25.76913,28.35125],[-25.77037,28.35125],[-25.77068,28.35108],[-25.77052,28.35056],[-25.77099,28.35039],[-25.77176,28.35176],[-25.77269,28.35194],[-25.773,28.35176],[-25.773,28.35056],[-25.77331,28.35056],[-25.77315,28.34988],[-25.77377,28.34885],[-25.77485,28.34885],[-25.77501,28.3485],[-25.77593,28.34867],[-25.77655,28.34782],[-25.77841,28.34782],[-25.77856,28.3473],[-25.7798,28.3473],[-25.78073,28.3461],[-25.78134,28.34593],[-25.7815,28.34558],[-25.78212,28.34558],[-25.78227,28.34507],[-25.7832,28.34524],[-25.78366,28.34455],[-25.78444,28.34455],[-25.7849,28.3449],[-25.78552,28.34473],[-25.78552,28.34438],[-25.7866,28.34318],[-25.7866,28.34215],[-25.78706,28.34181],[-25.78675,28.34009],[-25.78737,28.33838],[-25.78876,28.337],[-25.78954,28.33683],[-25.78984,28.33597],[-25.79031,28.33597],[-25.79,28.33546],[-25.78907,28.33546],[-25.78892,28.33494],[-25.78768,28.3346],[-25.78768,28.33357],[-25.78737,28.3334],[-25.78737,28.33254],[-25.78691,28.33134],[-25.7866,28.33099],[-25.78598,28.33117],[-25.78536,28.33082],[-25.78536,28.32859],[-25.78382,28.32842],[-25.78304,28.32876],[-25.78289,28.32842],[-25.78227,28.32825],[-25.78026,28.32842],[-25.7798,28.3279],[-25.77995,28.32653],[-25.77918,28.32636],[-25.77856,28.32533],[-25.77856,28.32481],[-25.7781,28.32447],[-25.7781,28.32224],[-25.77763,28.3219],[-25.7781,28.32035],[-25.77779,28.31949],[-25.77794,28.31915],[-25.77748,28.31863],[-25.7764,28.31966],[-25.77284,28.31949],[-25.77222,28.31915],[-25.77238,28.31846],[-25.77222,28.31726],[-25.77191,28.31692],[-25.77191,28.31469],[-25.77068,28.31348],[-25.77006,28.31348],[-25.76836,28.3152],[-25.76697,28.31486],[-25.76635,28.31572],[-25.76604,28.31572],[-25.76527,28.31554],[-25.7648,28.31503],[-25.76465,28.31554],[-25.76372,28.31554],[-25.76326,28.31623],[-25.76233,28.31537],[-25.76171,28.31589],[-25.76032,28.31537],[-25.76032,28.31589],[-25.7597,28.3164],[-25.75785,28.31486],[-25.75723,28.31537],[-25.75661,28.31503],[-25.75537,28.31537],[-25.75553,28.31434],[-25.75506,28.31383],[-25.75414,28.31366],[-25.75398,28.31314],[-25.75305,28.31331],[-25.7529,28.31297],[-25.75228,28.3128],[-25.75213,28.31211],[-25.75151,28.31211],[-25.75089,28.3116],[-25.75027,28.3128],[-25.74811,28.31331],[-25.74795,28.31469],[-25.74826,28.31589],[-25.74795,28.31606],[-25.74795,28.31709],[-25.74826,28.31829],[-25.74795,28.31863],[-25.74795,28.3219],[-25.74718,28.32602],[-25.74625,28.32739],[-25.74424,28.32808]];
 const WS_LINES = [[[-25.77771,28.34619],[-25.77709,28.34687],[-25.77663,28.34722],[-25.77632,28.34722],[-25.77586,28.34773],[-25.77508,28.34773],[-25.77416,28.34859],[-25.77369,28.34859],[-25.77369,28.3491],[-25.77323,28.34962],[-25.77261,28.34962],[-25.77184,28.34876],[-25.77184,28.34825],[-25.77137,28.34773],[-25.77137,28.34687],[-25.77091,28.34636],[-25.7706,28.34653],[-25.76921,28.34636],[-25.76782,28.3455],[-25.7672,28.34533],[-25.76689,28.34498],[-25.76658,28.34498],[-25.76565,28.34447],[-25.76534,28.34413],[-25.76504,28.34413],[-25.76426,28.34327],[-25.76333,28.3431],[-25.76287,28.34207],[-25.76117,28.34018],[-25.76071,28.33932],[-25.76055,28.33846],[-25.7604,28.33829],[-25.76009,28.33846],[-25.75931,28.3376],[-25.7587,28.3376],[-25.75854,28.33777],[-25.75808,28.3376],[-25.75761,28.33709],[-25.7573,28.33623],[-25.75684,28.33571],[-25.75638,28.33554],[-25.75638,28.33486],[-25.75591,28.33434],[-25.7556,28.33417],[-25.75421,28.33417],[-25.7539,28.33451],[-25.75344,28.33451],[-25.75329,28.33434],[-25.7522,28.33434],[-25.75174,28.33383],[-25.75158,28.334],[-25.75112,28.334],[-25.75081,28.33434],[-25.7505,28.33434],[-25.75019,28.33468],[-25.74988,28.33468],[-25.74942,28.33503],[-25.74896,28.33503],[-25.74834,28.33554],[-25.74756,28.33571]],[[-25.76303,28.32164],[-25.76287,28.32181],[-25.76225,28.32181],[-25.76179,28.3225],[-25.76163,28.32353],[-25.76086,28.32438],[-25.7604,28.32438],[-25.75993,28.32507],[-25.76009,28.32576],[-25.75978,28.32627],[-25.76071,28.32696],[-25.76102,28.3273],[-25.76102,28.32765],[-25.7587,28.32988],[-25.75823,28.32988],[-25.75777,28.33039],[-25.75669,28.33262],[-25.75576,28.33365],[-25.75514,28.33365],[-25.75421,28.33417]],[[-25.76395,28.32318],[-25.76395,28.32335],[-25.76333,28.32387],[-25.76148,28.3237]],[[-25.76256,28.32627],[-25.76194,28.32644],[-25.76102,28.32765]],[[-25.77307,28.32713],[-25.77184,28.32902],[-25.77199,28.33005],[-25.77184,28.33022],[-25.77122,28.33022],[-25.77106,28.33074],[-25.77029,28.33159],[-25.76998,28.33159],[-25.76844,28.33022],[-25.76704,28.33022],[-25.76627,28.32953],[-25.76581,28.32988],[-25.76504,28.32971],[-25.76473,28.32902],[-25.76426,28.32902],[-25.76395,28.32868],[-25.76333,28.3285],[-25.76333,28.32816],[-25.76303,28.32782],[-25.76241,28.32782],[-25.76102,28.3285],[-25.76024,28.32833]],[[-25.75298,28.32164],[-25.75298,28.3225],[-25.75375,28.32318],[-25.7539,28.32507],[-25.75344,28.32559],[-25.75313,28.32559],[-25.75313,28.32593],[-25.75251,28.32662],[-25.7522,28.32662],[-25.75189,28.32696],[-25.7522,28.32747],[-25.75267,28.32747],[-25.75313,28.32799],[-25.75313,28.32868],[-25.75282,28.32902],[-25.75282,28.33056],[-25.75251,28.33108],[-25.75251,28.33177],[-25.7522,28.33228],[-25.75066,28.33383],[-25.75066,28.33434]],[[-25.75901,28.33932],[-25.75823,28.33812],[-25.75839,28.33777]],[[-25.757,28.33383],[-25.75591,28.33434]],[[-25.78173,28.33383],[-25.78142,28.33434],[-25.78142,28.33537],[-25.78111,28.33589],[-25.78065,28.33606],[-25.78049,28.33674],[-25.77941,28.33795],[-25.7791,28.33795],[-25.77864,28.33846],[-25.77817,28.33863],[-25.77647,28.34001],[-25.77632,28.34052],[-25.77601,28.34035],[-25.77477,28.34104],[-25.77416,28.34172],[-25.77246,28.34138],[-25.77215,28.34172],[-25.77122,28.34207],[-25.77075,28.34258],[-25.77029,28.34258],[-25.77014,28.34275],[-25.77014,28.34327],[-25.76983,28.34327],[-25.76905,28.3443],[-25.76844,28.3443],[-25.76828,28.34395],[-25.76782,28.34447],[-25.76735,28.34447],[-25.76674,28.34378],[-25.76581,28.34378],[-25.7655,28.3443]],[[-25.76967,28.33777],[-25.7689,28.33829],[-25.76828,28.33846],[-25.76751,28.33932],[-25.76735,28.34052],[-25.76689,28.34121],[-25.76689,28.34241],[-25.76643,28.34241],[-25.76581,28.3431],[-25.7655,28.3431],[-25.76519,28.34258],[-25.76442,28.34258],[-25.76426,28.34241],[-25.76349,28.3431]],[[-25.75066,28.33228],[-25.75112,28.3328],[-25.75112,28.33331]]];   // 第 1 条为主干（沿 Stellenberg Rd，Furrow Rd 以南起）
@@ -323,8 +326,8 @@ try { const v4 = localStorage.getItem("wpmCfg4");
 } catch(e) {}
 
 const N = 320, LA = 1.05;                      // 分析网格：住所为中心 ±1.05° 纬度（约 ±117 km）
-const LEVELS = [["绿色","无明显风险","var(--l0)"],["黄色预警","注意：小河沟可能涨水","var(--l1)"],
-  ["橙色预警","可能短时涨水漫溢，远离沟边和低洼路面","var(--l2)"],["红色预警","很可能漫溢，立即远离河沟！","var(--l3)"]];
+const LEVELS = [["绿色","无明显风险","var(--l0)"],["黄色预警","溪流可能上涨，请注意","var(--l1)"],
+  ["橙色预警","溪流可能短时漫溢，请远离岸边及低洼路段","var(--l2)"],["红色预警","溪流极可能漫溢，请立即远离岸边及低洼处","var(--l3)"]];
 const PAL = [["ccffcc",1],["99e699",3],["66cc66",5.5],["33b333",8.5],["3399cc",12.5],["3366ff",17.5],["0000ff",22.5],["6600cc",27.5],["9933cc",35],["cc0099",45],["800080",60]]
   .map(([h,v]) => [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16), v]);
 const WMS = "https://view.eumetsat.int/geoserver/mtg_fd";
@@ -552,7 +555,7 @@ function analyse(S) {
     const tf = 1 + .5*Math.max(-.6, Math.min(.6, vtr)), P = v => n ? Math.round(Math.min(95, v/n*100*tf)) : null;
     return {any: P(a1), sig: P(a5), r: Math.round(r)}; };
   const nb30 = nbh(.25), nb60 = nbh(.75);
-  const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无雨" : Math.max(...rtr.map(x => x.mx)) < 5 ? "只有零星小雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "大致稳定";
+  const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无降水" : Math.max(...rtr.map(x => x.mx)) < 5 ? "仅有零星小雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "基本稳定";
   return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F, ltr, liRate, liEta, rtr, rainTrend,
           maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length, nb30, nb60};
 }
@@ -569,12 +572,12 @@ function decide0(a, om) {
   }
   const Y = T.y30*f;
   if (a.eta != null && a.eta <= 30) {
-    if (r30 >= Y*.6) { lvl = Math.max(lvl, r30 >= T.o30*f*.8 ? 2 : 1); why.push(a.eta === 0 ? "成片强降水正在上游" : `成片强降水约 ${a.eta} 分钟后到达上游`); }
-    else note.push(a.eta === 0 ? "上游有局部强降水，雨量尚不大" : `强降水约 ${a.eta} 分钟后可能到达上游`);
-  } else if (a.eta != null) note.push(`强降水约 ${a.eta} 分钟后可能到达上游`);
+    if (r30 >= Y*.6) { lvl = Math.max(lvl, r30 >= T.o30*f*.8 ? 2 : 1); why.push(a.eta === 0 ? "成片强降水已位于上游" : `成片强降水约 ${a.eta} 分钟后抵达上游`); }
+    else note.push(a.eta === 0 ? "上游有局部强降水，雨量尚不大" : `强降水约 ${a.eta} 分钟后可能抵达上游`);
+  } else if (a.eta != null) note.push(`强降水约 ${a.eta} 分钟后可能抵达上游`);
   if (a.liCatch > 0) { if (r30 >= Y*.5) { lvl = Math.max(lvl, 1); why.push("上游有雷暴（闪电）并伴随明显降雨"); } else note.push("上游附近有闪电"); }
-  if (a.liEta != null && a.liEta > 0 && a.liEta <= 45) note.push(`闪电区正以约 ${(-a.liRate).toFixed(0)} km/h 靠近，约 ${a.liEta} 分钟后到上游`);
-  if (a.nearRain && a.nearRain.eta != null && a.nearRain.eta <= 60 && a.nearRain.d > 3) note.push(`${a.nearRain.d.toFixed(0)} km 外（${dirName(a.nearRain.b)}方）的强降水正朝这边移动，约 ${a.nearRain.eta} 分钟后到`);
+  if (a.liEta != null && a.liEta > 0 && a.liEta <= 45) note.push(`闪电区正以约 ${(-a.liRate).toFixed(0)} km/h 靠近，约 ${a.liEta} 分钟后抵达上游`);
+  if (a.nearRain && a.nearRain.eta != null && a.nearRain.eta <= 60 && a.nearRain.d > 3) note.push(`${a.nearRain.d.toFixed(0)} km 外（${dirName(a.nearRain.b)}方）的强降水正向本区移动，约 ${a.nearRain.eta} 分钟后抵达`);
   const [n, m, fr, ot] = a.fan, act = b => b.heavy >= 10 || b.li > 3;
   const what = b => b.li > 3 ? "雷暴" : "强降水", where = b => { const d = b.li > 3 && b.lb != null ? b.lb : b.b; return d == null ? "" : `（${dirName(d)}方）`; };
   const jk = a.F.jhbKm.toFixed(0), R = a.F.R.toFixed(0);
@@ -583,12 +586,12 @@ function decide0(a, om) {
   else if (act(fr)) note.push(`30–${jk} km${where(fr)}有${what(fr)}`);
   else if (act(ot)) note.push(`${jk}–${R} km${where(ot)}有${what(ot)}`);
   if (a.cf && a.cf !== 1 && lvl > 0) why.push(`卫星雨量已按自我校正 ×${a.cf} 修正`);
-  if (TH().learned && lvl > 0) why.push("预警标准来自你记录的水情（自我校正）");
-  if (wet && lvl > 0) why.push(`前 24 小时已降雨 ${om.past24.toFixed(0)} mm，地面偏湿，标准已下调 15%`);
+  if (TH().learned && lvl > 0) why.push("预警标准已依据水情记录校正");
+  if (wet && lvl > 0) why.push(`前 24 小时已降雨 ${om.past24.toFixed(0)} mm，土壤偏湿，标准已下调 15%`);
   if (om && om.fc && om.fc.length) {
     const f3 = om.fc.slice(0, 3), sum3 = f3.reduce((s, x) => s + x.p, 0), pr3 = Math.max(...f3.map(x => x.prob ?? 0));
     const th = om.fc.slice(0, 6).find(x => x.code >= 95);
-    if (sum3 >= Y && pr3 >= 40) note.push(`数值预报：未来 3 小时上游可能下 ${fmt(sum3)} mm（概率约 ${pr3}%）`);
+    if (sum3 >= Y && pr3 >= 40) note.push(`数值预报：未来 3 小时上游可能降水 ${fmt(sum3)} mm（概率约 ${pr3}%）`);
     if (th) note.push(`数值预报：${tstr(th.t - 3600000)}–${tstr(th.t)} 前后可能有雷暴`);
   }
   return {lvl, why, note};
@@ -637,18 +640,18 @@ function initMap() {
   deco = L.layerGroup().addTo(map); water = L.layerGroup().addTo(map);
   map.on("zoomend", () => { if (S && A) drawFrame(curFrame); });
   map.on("click", e => { if (!drawing) return; drawing.pts.push([+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]); drawing.line.setLatLngs(drawing.pts);
-    say(`已点 ${drawing.pts.length} 个点。继续沿河沟往下游点，完成后再按「完成」。`); });
+    say(`已点 ${drawing.pts.length} 个点。请沿溪流继续向下游点选，完成后按「完成」。`); });
 }
 function drawWater() {
   if (!map) return; water.clearLayers();
   for (const w of OTHER_WATER) {
-    const pl = L.polyline(w.line, {pane: "water", color: "#8fb3c9", weight: 4, opacity: .9}).bindTooltip(`${w.name} · 点击设为我的河沟`, {sticky: true}).addTo(water);
-    pl.on("click", () => { if (drawing) return; setStream(w.line); say(`已改为：${w.name}。汇水区已按它的上游重新设置。`); });
+    const pl = L.polyline(w.line, {pane: "water", color: "#8fb3c9", weight: 4, opacity: .9}).bindTooltip(`${w.name} · 点击设为监测溪流`, {sticky: true}).addTo(water);
+    pl.on("click", () => { if (drawing) return; setStream(w.line); say(`已改为：${w.name}。已按其上游重新设定汇水区。`); });
   }
   if (!custom) for (const l of WS_LINES.slice(1)) L.polyline(l, {pane: "water", color: "#3f86b8", weight: 3, opacity: .95}).bindTooltip("上游支流（地形推算）", {sticky: true}).addTo(water);
   const line = streamLine();
   L.polyline(line, {pane: "water", color: "#ffffff", weight: 9, opacity: .9}).addTo(water);
-  L.polyline(line, {pane: "water", color: "#0a5b88", weight: 5}).bindTooltip(custom ? "我的河沟（水流方向 →）" : `小溪主干（上游沿 Stellenberg Rd，水流方向 →）`, {sticky: true}).addTo(water);
+  L.polyline(line, {pane: "water", color: "#0a5b88", weight: 5}).bindTooltip(custom ? "监测溪流（水流方向 →）" : `小溪主干（上游沿 Stellenberg Rd，水流方向 →）`, {sticky: true}).addTo(water);
   const end = line.at(-1), pre = line.at(-2), [, b] = distBear(pre, end);
   L.polyline([dest(end, .12, (b + 150) % 360), end, dest(end, .12, (b + 210) % 360)], {pane: "water", color: "#0a5b88", weight: 4}).addTo(water);
 }
@@ -772,7 +775,7 @@ function renderOutlook() {
     else if (thN >= 2 && (p10 >= 20 || capeMed >= 1500)) { wx = "强雷暴可能"; lv = 3; }
     else if (thN >= 2 || (capeMed >= 800 && p1 >= 40)) { wx = "雷阵雨"; lv = 2; }
     else { wx = p1 >= 50 ? "阵雨" : "可能有零星阵雨"; lv = 1; }
-    const rk = p10 >= 30 ? ["有涨水风险", "var(--l2)"] : (p5 ?? 0) >= 30 || p10 >= 10 ? ["留意", "var(--l1)"] : ["低", "var(--l0)"];
+    const rk = p10 >= 30 ? ["有上涨风险", "var(--l2)"] : (p5 ?? 0) >= 30 || p10 >= 10 ? ["留意", "var(--l1)"] : ["低", "var(--l0)"];
     const agree = Math.max(wet, mods.length - wet)/mods.length, conf = agree >= .83 ? "高" : agree >= .67 ? "中" : "低";
     worst = Math.max(worst, lv); if (lv >= 2 && !firstTh) firstTh = b; if (rk[0] !== "低" && !firstRisk) firstRisk = {b, rk: rk[0]};
     const hh = `${String(b.h0).padStart(2, "0")}–${String(b.h0 + 6).padStart(2, "0")} 时`;
@@ -780,20 +783,20 @@ function renderOutlook() {
       <td class="n">${fmt(cm ?? med(sums))} mm<br><span class="note">${fmt(Math.min(...sums))}–${fmt(Math.max(...sums))}</span></td>
       <td class="n" title="集合预报原始概率 ${p1}%">${p1c}%<br><span class="note">≥10mm ${p10}%</span></td><td class="n hide-s">${wet}/${mods.length} 有雨<br><span class="note">可信度${conf}</span></td>
       <td><span class="rk" style="background:${rk[1]};color:${rk[1] === "var(--l1)" ? "#1d1600" : "#fff"}">${rk[0]}</span></td></tr>`); }
-  const head = [["未来 48 小时对流不活跃", "各模式和集合预报都显示基本无雨，小河沟涨水风险低。", "var(--l0)"],
-    ["以零星阵雨为主", "可能有局地阵雨，对流较弱，一般不会让小河沟明显上涨。", "#3f86b8"],
-    ["有雷阵雨", "多个模式报有雷阵雨，局地雨量可能较大，届时请留意页面预警和雷达。", "var(--l1)"],
-    ["可能有强雷暴", "多个模式报雷暴且大雨概率较高，短时强降雨可能让小河沟快速上涨。", "var(--l2)"]][worst];
+  const head = [["未来 48 小时对流不活跃", "各模式及集合预报均显示基本无降水，溪流上涨风险低。", "var(--l0)"],
+    ["以零星阵雨为主", "可能出现局地阵雨，对流较弱，通常不致溪流明显上涨。", "#3f86b8"],
+    ["有雷阵雨", "多个模式预报有雷阵雨，局地雨量可能较大，届时请关注页面预警及雷达。", "var(--l1)"],
+    ["可能有强雷暴", "多个模式预报雷暴且强降水概率较高，短时强降雨可能导致溪流迅速上涨。", "var(--l2)"]][worst];
   const tot = (a, b) => mods.map(([n, m]) => [n, idx.slice(a, b).reduce((s, [, i]) => s + (m.p[i] || 0), 0)]);
   const key = [];
   if (firstTh) key.push(`最早的雷暴时段：<b>${firstTh.day}${names[firstTh.h0]}</b>。`);
-  if (firstRisk) key.push(`小河沟最需要留意：<b>${firstRisk.b.day}${names[firstRisk.b.h0]}</b>（${firstRisk.rk}）。`);
+  if (firstRisk) key.push(`溪流重点关注时段：<b>${firstRisk.b.day}${names[firstRisk.b.h0]}</b>（${firstRisk.rk}）。`);
   box.innerHTML = `<div class="ohead" style="background:${head[2]};color:${worst === 2 ? "#1d1600" : "#fff"}"><b>${head[0]}</b>${head[1]}</div>
     <p>${key.join("")}</p>
-    <table><thead><tr><th>时段</th><th>天气</th><th style="text-align:right">上游雨量<br>中位（范围）</th><th style="text-align:right">下雨概率</th><th class="hide-s" style="text-align:right">模式一致性</th><th>小河沟</th></tr></thead><tbody>${rows.join("")}</tbody></table>
+    <table><thead><tr><th>时段</th><th>天气</th><th style="text-align:right">上游雨量<br>中位（范围）</th><th style="text-align:right">降水概率</th><th class="hide-s" style="text-align:right">模式一致性</th><th>溪流</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <h3>各模式未来 48 小时上游雨量</h3><p>${tot(0, 48).map(([n, v]) => `${n} ${fmt(v)} mm`).join(" · ")}</p>
     <h3>高空形势</h3><p>${/获取|加载|滚动/.test($("uaSum")?.textContent || "") || !$("uaSum")?.textContent ? "正在加载高空数据…" : $("uaSum").textContent}</p>
-    <p class="note">怎么读：雷暴雨下在哪一片很随机，单一模式经常报错。这里同时看 ${mods.length} 个全球模式（ECMWF、GFS、ICON、英国 UKMO、法国、加拿大 GEM）和 ${O.mem.length || 0} 个集合预报成员。「下雨概率」= 集合成员中该时段上游雨量 ≥1 mm（及 ≥10 mm）的比例；「模式一致性」= 几个模式报有雨，越一致越可信；${calOutNote()}⚡ 后的数字 = 几个模式报雷暴。雨量"范围"差得越大，不确定性越大。数据每小时更新；临近时以卫星、闪电、雷达和 SAWS 预警为准。</p>`;
+    <p class="note">说明：雷暴降水落区随机性强，单一模式误差较大。此处综合 ${mods.length} 个全球模式（ECMWF、GFS、ICON、英国 UKMO、法国、加拿大 GEM）和 ${O.mem.length || 0} 个集合预报成员。「降水概率」为集合成员中该时段上游雨量 ≥1 mm（及 ≥10 mm）的比例；「模式一致性」为预报有雨的模式数量，越一致可信度越高；${calOutNote()}⚡ 后数字为预报雷暴的模式数量。雨量"范围"差异越大，不确定性越高。数据每小时更新；临近时请以卫星、闪电、雷达及 SAWS 预警为准。</p>`;
 }
 // 逐小时预报：用 6 个模式（按自我校正的权重和偏差）+ 集合预报，代替单一模式
 function hourlyFromOut() {
@@ -814,7 +817,7 @@ function hourlyFromOut() {
 function drawFc(om) {
   const s = $("fcchart"), W = s.clientWidth, H = s.clientHeight; if (!W) return;
   const hf = hourlyFromOut(), f = (hf || om?.fc || []).slice(0, 24);
-  if (!f.length) { s.innerHTML = ""; $("fcsum").textContent = "暂时取不到预报数据，下次刷新会重试。"; return; }
+  if (!f.length) { s.innerHTML = ""; $("fcsum").textContent = "暂未获取到预报数据，将于下次刷新时重试。"; return; }
   const mx = Math.max(3, ...f.map(x => Math.min(x.hi ?? x.p, Math.max(x.p*3, 3))))*1.15, pad = 28, padR = 34, top = 30, bot = H - 22, bw = (W - pad - padR)/f.length;
   const yv = v => bot - Math.min(v, mx)/mx*(bot - top), yp = q => bot - q/100*(bot - top);
   const col = p => p >= 10 ? "#0a3d66" : p >= 5 ? "#0a5b88" : p >= 1 ? "#3f86b8" : "#9cc3dd", PC = "#d0761b";
@@ -824,7 +827,7 @@ function drawFc(om) {
   const ptsP = [], ptsS = [], PS = "#b8341b";
   f.forEach((x, i) => { const X = pad + i*bw + 1, cx = X + (bw-2)/2, y = yv(x.p);
     if (x.hi != null && x.hi > 0.05) g += `<line x1="${cx}" x2="${cx}" y1="${yv(x.lo)}" y2="${yv(x.hi)}" stroke="currentColor" opacity=".35" stroke-width="1.5"/><line x1="${cx-3}" x2="${cx+3}" y1="${yv(x.hi)}" y2="${yv(x.hi)}" stroke="currentColor" opacity=".35"/>`;
-    if (x.p > 0.02) g += `<rect x="${X}" y="${y}" width="${Math.max(1, bw-2)}" height="${bot-y}" rx="2" fill="${col(x.p)}" opacity=".9"><title>${tstr(x.t - 3600000)}–${tstr(x.t)}：预计 ${fmt(x.p)} mm（各模式 ${fmt(x.lo ?? x.p)}–${fmt(x.hi ?? x.p)}），滴几滴 ${x.p01 ?? x.prob ?? "—"}%，下透（≥1 mm）${x.p1 ?? "—"}%${x.thN ? `，${x.thN} 个模式报雷暴` : ""}</title></rect>`;
+    if (x.p > 0.02) g += `<rect x="${X}" y="${y}" width="${Math.max(1, bw-2)}" height="${bot-y}" rx="2" fill="${col(x.p)}" opacity=".9"><title>${tstr(x.t - 3600000)}–${tstr(x.t)}：预计 ${fmt(x.p)} mm（各模式 ${fmt(x.lo ?? x.p)}–${fmt(x.hi ?? x.p)}），降水概率 ${x.p01 ?? x.prob ?? "—"}%，有效降水（≥1 mm）${x.p1 ?? "—"}%${x.thN ? `，${x.thN} 个模式报雷暴` : ""}</title></rect>`;
     const pl = x.p01 ?? x.prob; if (pl != null) ptsP.push(`${cx},${yp(pl)}`); if (x.p1 != null) ptsS.push(`${cx},${yp(x.p1)}`);
     if (pl != null && pl >= 20 && (bw >= 22 || i % 2 === 0)) g += `<text x="${cx}" y="${yp(pl) - 6}" font-size="10" text-anchor="middle" fill="${PC}" font-weight="600">${pl}</text>`;
     if (x.p1 != null && x.p1 >= 15 && (pl == null || pl - x.p1 >= 10) && (bw >= 22 || i % 2 === 0)) g += `<text x="${cx}" y="${yp(x.p1) + 13}" font-size="10" text-anchor="middle" fill="${PS}" font-weight="700">${x.p1}</text>`;
@@ -837,12 +840,12 @@ function drawFc(om) {
   const pAny = (a, b, thr) => { const m = f.slice(a, b).filter(x => x.mem && x.mem.length); if (!m.length) return null; const n = m[0].mem.length;
     let c = 0; for (let j = 0; j < n; j++) if (m.reduce((s, x) => s + (x.mem[j] || 0), 0) >= thr) c++; return Math.round(c/n*100); };
   const p6 = pAny(0, 6, 1), p24 = pAny(0, 24, 1), p24h = pAny(0, 24, 10), p6l = pAny(0, 6, .1), p24l = pAny(0, 24, .1);
-  $("fcsum").innerHTML = (pk.prob < 15 && tot(0, 24) < 1 ? "未来 24 小时上游预计基本无雨。" :
-    `下雨可能性最大在 <b>${tstr(pk.t - 3600000)}–${tstr(pk.t)}</b>。` +
-    `未来 6 小时：滴几滴 ${p6l ?? "—"}%，<b>下透（≥1 mm）${p6 ?? "—"}%</b>；24 小时：滴几滴 ${p24l ?? "—"}%，<b>下透 ${p24 ?? "—"}%</b>，下大雨（≥10 mm）${p24h ?? "—"}%。预计雨量 6 小时约 ${fmt(tot(0, 6))} mm、24 小时约 ${fmt(tot(0, 24))} mm。` +
-    (p24l != null && p24 != null && p24l - p24 >= 25 ? "多半是零星小雨，对小河沟没有影响。" : "") +
-    (th.length ? `${tstr(th[0].t - 3600000)} 起可能有雷暴。` : "")) +
-    ` <span class="note">雷暴雨落在哪一片很随机：看概率比看雨量更可靠。${hf ? `柱 = ${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} 6 个模式平均，细线 = 各模式范围，橙色虚线 = 这一小时滴几滴（≥0.1 mm）的概率，红色实线 = 这一小时下 ≥1 mm 的概率（${f[0].mem?.length || 0} 个集合成员）。` : ""}</span>`;
+  $("fcsum").innerHTML = (pk.prob < 15 && tot(0, 24) < 1 ? "未来 24 小时上游预计基本无降水。" :
+    `降水可能性最大时段：<b>${tstr(pk.t - 3600000)}–${tstr(pk.t)}</b>。` +
+    `未来 6 小时：降水概率 ${p6l ?? "—"}%，<b>有效降水（≥1 mm）${p6 ?? "—"}%</b>；未来 24 小时：降水概率 ${p24l ?? "—"}%，<b>有效降水 ${p24 ?? "—"}%</b>，强降水（≥10 mm）${p24h ?? "—"}%。预计雨量 6 小时约 ${fmt(tot(0, 6))} mm、24 小时约 ${fmt(tot(0, 24))} mm。` +
+    (p24l != null && p24 != null && p24l - p24 >= 25 ? "以零星小雨为主，对溪流水位基本无影响。" : "") +
+    (th.length ? `${tstr(th[0].t - 3600000)} 起可能出现雷暴。` : "")) +
+    ` <span class="note">雷暴降水落区随机性强，概率较雨量更具参考价值。${hf ? `柱 = ${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} 6 个模式平均，细线 = 模式间范围，橙色虚线 = 该小时降水概率（≥0.1 mm），红色实线 = 该小时有效降水概率（≥1 mm）（${f[0].mem?.length || 0} 个集合成员）。` : ""}</span>`;
 }
 function miniLine(svg, pts, opt) {   // pts: [{x(label), y(null可)}]
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
@@ -866,31 +869,31 @@ function nbMix(nb, mh) { if (!nb || nb.any == null) return null; const src = [];
   if (M.length) { const fl = Math.min(...M.map(m => m.dist)) <= 30 ? 60 : 40; if (fl > p) { p = fl; } src.push("机场"); }
   if (mh && mh.p01 != null) { const mp = Math.round(mh.p01*.7); if (mp > p) p = mp; if (mh.p01 >= 30) src.push("数值预报"); }
   return {any: Math.min(95, p), sig: nb.sig, src}; }
-const nbTxt = nb => nb && nb.any != null ? `你家这里下雨概率约 <b>${nb.any}%</b>${nb.sig ? `（明显降雨 ${nb.sig}%）` : ""}${nb.src?.length ? `〔${nb.src.join("＋")}〕` : ""}；` : "";
+const nbTxt = nb => nb && nb.any != null ? `住所附近降水概率约 <b>${nb.any}%</b>${nb.sig ? `（明显降水 ${nb.sig}%）` : ""}${nb.src?.length ? `〔${nb.src.join("＋")}〕` : ""}；` : "";
 function renderNow(om) {
   const a = A, lt = a.ltr || [];
   const near = lt.at(-1)?.dh, active = (near != null && near <= 30) || (a.rtr.at(-1)?.heavy > 0);
-  $("nowMode").textContent = active ? " · 雷暴模式：附近有对流，每 5 分钟自动刷新" : "";
+  $("nowMode").textContent = active ? " · 雷暴模式：周边有对流活动，每 5 分钟自动刷新" : "";
   miniLine($("liChart"), lt.map(x => ({x: tstr(x.t), y: x.dc != null && x.dc <= 80 ? x.dc : null})), {col: "#c99400", unit: " km", min: 20, ref: 3, refLab: "上游"});
   const lastL = lt.filter(x => x.dc != null).at(-1);
-  $("liTxt").textContent = !lastL || lastL.dc > 80 ? "80 km 内没有闪电。"
-    : `${tstr(lastL.t)} 那一帧最近的闪电距上游约 ${lastL.dc.toFixed(0)} km（在你家${dirName(lastL.bh)}方 ${lastL.dh.toFixed(0)} km；顶部"最近闪电"取的是 30 分钟内最近的一次）。` +
-      (a.liEta === 0 ? "闪电已在上游上空。" : a.liRate == null ? "数据点太少，看不出趋势。" : a.liRate < -5 ? `正以约 ${(-a.liRate).toFixed(0)} km/h 靠近${a.liEta != null ? `，按这个速度约 ${a.liEta} 分钟后到上游` : ""}。` : a.liRate > 5 ? `正以约 ${a.liRate.toFixed(0)} km/h 远离。` : "距离大致不变。") +
+  $("liTxt").textContent = !lastL || lastL.dc > 80 ? "80 km 范围内无闪电。"
+    : `${tstr(lastL.t)} 最近闪电距上游汇水区约 ${lastL.dc.toFixed(0)} km（位于住所${dirName(lastL.bh)}方 ${lastL.dh.toFixed(0)} km；顶部"最近闪电"为 30 分钟内的最近值）。` +
+      (a.liEta === 0 ? "闪电已位于上游汇水区上空。" : a.liRate == null ? "数据不足，暂无法判断趋势。" : a.liRate < -5 ? `正以约 ${(-a.liRate).toFixed(0)} km/h 靠近${a.liEta != null ? `，按当前速度约 ${a.liEta} 分钟后抵达上游` : ""}。` : a.liRate > 5 ? `正以约 ${a.liRate.toFixed(0)} km/h 远离。` : "距离基本稳定。") +
       ` 15 km 内闪电面积约 ${lt.at(-1)?.n15 ?? 0} km²。`;
   miniLine($("rnChart"), a.rtr.map(x => ({x: tstr(x.t), y: x.heavy})), {col: "#0a5b88", unit: " km²", min: 10, bars: true});
   const rl = a.rtr.at(-1) || {};
   $("rnTxt").textContent = `30 km 内 ≥${cfg.rateY} mm/h 的强降水面积约 ${rl.heavy ?? 0} km²，最大雨强约 ${fmt(rl.mx ?? 0, 0)} mm/h，趋势：${a.rainTrend}。` +
     (a.conf > .2 && a.speed > 3 ? ` 降水系统向${dirName(a.heading)}移动，约 ${a.speed.toFixed(0)} km/h。` : "");
   // 时间线
-  const m = om && om.fc ? om.fc : [], cls = v => v >= TH().o30 ? ["可能涨水", "var(--l2)"] : v >= TH().y30*.6 ? ["留意", "var(--l1)"] : ["低", "var(--l0)"];
+  const m = om && om.fc ? om.fc : [], cls = v => v >= TH().o30 ? ["可能上涨", "var(--l2)"] : v >= TH().y30*.6 ? ["留意", "var(--l1)"] : ["低", "var(--l0)"];
   const tag = v => { const [t, c] = cls(v); return `<span class="rk" style="display:inline-block;padding:0 8px;border-radius:99px;font-size:12px;background:${c};color:${c === "var(--l1)" ? "#1d1600" : "#fff"}">${t}</span>`; };
   const ago = Math.round((Date.now() - a.tl)/60000), r1 = a.fc30, r2 = Math.max(0, a.fc1h - a.fc30), m2 = m.slice(1, 2).reduce((s, x) => s + x.p, 0), th2 = m.slice(0, 2).some(x => x.code >= 95);
   const rows = [
-    ["0–30 分钟", r1, nbTxt(nbMix(a.nb30, m[0])) + `卫星外推：上游约 ${fmt(r1)} mm` + (a.liEta != null && a.liEta <= 30 ? `；闪电约 ${a.liEta} 分钟到` : "") + (a.eta != null && a.eta <= 30 ? `；成片强降水${a.eta ? `约 ${a.eta} 分钟后` : "正在"}到上游` : "")],
-    ["30–60 分钟", r2, nbTxt(nbMix(a.nb60, m[0])) + `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟到` : "")],
-    ["1–2 小时", m2, (m[1] ? `数值预报：滴几滴 ${m[1].p01 ?? m[1].prob ?? "—"}%，下透（≥1 mm）${m[1].p1 ?? "—"}%；` : "数值预报：") + `上游约 ${fmt(m2)} mm` + (th2 ? "，可能有雷暴" : "")]];
+    ["0–30 分钟", r1, nbTxt(nbMix(a.nb30, m[0])) + `卫星外推：上游约 ${fmt(r1)} mm` + (a.liEta != null && a.liEta <= 30 ? `；闪电约 ${a.liEta} 分钟后抵达` : "") + (a.eta != null && a.eta <= 30 ? `；成片强降水${a.eta ? `约 ${a.eta} 分钟后抵达` : "已位于"}上游` : "")],
+    ["30–60 分钟", r2, nbTxt(nbMix(a.nb60, m[0])) + `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟后抵达` : "")],
+    ["1–2 小时", m2, (m[1] ? `数值预报：降水概率 ${m[1].p01 ?? m[1].prob ?? "—"}%，有效降水（≥1 mm）${m[1].p1 ?? "—"}%；` : "数值预报：") + `上游约 ${fmt(m2)} mm` + (th2 ? "，可能伴有雷暴" : "")]];
   $("nowTbl").innerHTML = rows.map(([t, v, d]) => `<tr><td>${t}</td><td>${tag(v)} ${d}</td></tr>`).join("");
-  $("nowNote").innerHTML = metarTxt() + `"下雨概率"= 你家周围约 ${a.nb30?.r ?? 10}–${a.nb60?.r ?? 20} km（偏上风方向）范围里卫星看到在下雨的面积比例（按雨区增减修正）；卫星常漏掉低云下的小雨，所以再和附近机场实况、数值预报比较，取较大的那个。零星阵雨落在哪条街没法预报，看概率更实在。` + (lightCut() ? `卫星低于 ${lightCut()} mm/h 的"小雨"经机场观测检验多为假雨，已过滤。` : "") + `卫星降水是 ${ago} 分钟前的，"0–30 分钟"其实包含了补算的空档。外推假设雨区保持现在的移动方向和强度，雷暴生消很快，30 分钟以后误差明显变大。最准的是「实时雷达」（约 3 分钟一帧）。`;
+  $("metarLine").innerHTML = metarTxt(); $("nowNote").innerHTML = `降水概率：取住所周边约 ${a.nb30?.r ?? 10}–${a.nb60?.r ?? 20} km（偏上风方向）范围内卫星降水面积占比，并按雨区增减趋势修正；由于卫星对低云小雨存在漏测，最终取卫星、附近机场实况与数值预报三者中的较大值。零星阵雨的具体落点无法精确预报，宜参考概率。` + (lightCut() ? `经机场观测检验，卫星低于 ${lightCut()} mm/h 的小雨多为误报，已予过滤。` : "") + `卫星降水数据为 ${ago} 分钟前，"0–30 分钟"含补算时段。外推假定雨区维持当前移动方向与强度；雷暴生消迅速，30 分钟后误差明显增大。时效最高的是「实时雷达」（约 3 分钟一帧）。`;
   // 雷暴模式：缩短刷新间隔
   const want = active ? 5 : Math.max(5, +cfg.interval || 5); if (want !== curInterval) { curInterval = want; clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, want*60000); }
 }
@@ -901,19 +904,19 @@ function render(om, D) {
   const fact = (a, b, c) => `<div class="fact"><span>${a}</span><b>${b}</b> <i>${c}</i></div>`;
   hero.innerHTML = `<div><div class="lv">${name}</div><div class="ds">${desc}</div>
       ${D.why.length ? "<ul>" + D.why.map(w => `<li>${w}</li>`).join("") + "</ul>" : ""}
-      ${D.note.length ? `<div class="nt">关注：${D.note.join("；")}</div>` : (D.why.length ? "" : `<div class="nt">上游没有足以让小河沟涨水的降雨。</div>`)}
-      <div class="herobtn"><button id="btnRefresh" ${busy ? "disabled" : ""}>${busy ? "刷新中…" : "立即刷新"}</button><button id="btnRadar2">刷新雷达</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与警报声"}</button><button id="btnObs2">记录水情</button></div></div>
+      ${D.note.length ? `<div class="nt"><b>关注</b><ul>${D.note.map(n => `<li>${n}</li>`).join("")}</ul></div>` : (D.why.length ? "" : `<div class="nt">上游汇水区暂无可致溪流上涨的降雨。</div>`)}
+      <div class="herobtn"><button id="btnRefresh" ${busy ? "disabled" : ""}>${busy ? "刷新中…" : "立即刷新"}</button><button id="btnRadar2">刷新雷达</button><button id="btnNotify">${notifyOn ? "通知已开启" : "开启通知与提示音"}</button><button id="btnObs2">记录水情</button></div></div>
     <div class="facts">
       ${fact("上游 30 分钟雨量", fmt(A.obs30), "mm")}
-      ${fact("最近强降水", nr ? (nr.d < 1 ? "头顶" : nr.d.toFixed(0)) : "无", nr && nr.d >= 1 ? `km ${dirName(nr.b)}${nr.eta != null && nr.eta <= 120 ? ` · 约 ${nr.eta} 分钟到` : ""}` : "")}
+      ${fact("最近强降水", nr ? (nr.d < 1 ? "头顶" : nr.d.toFixed(0)) : "无", nr && nr.d >= 1 ? `km ${dirName(nr.b)}${nr.eta != null && nr.eta <= 120 ? ` · 约 ${nr.eta} 分钟后抵达` : ""}` : "")}
       ${fact("最近闪电", nl ? (nl.d < 1 ? "头顶" : nl.d.toFixed(0)) : "无", nl && nl.d >= 1 ? `km ${dirName(nl.b)}` : "")}
     </div>`;
   $("btnRefresh").onclick = () => { demo = false; $("btnDemo").textContent = "演示模式"; run(true); };
   $("btnNotify").onclick = enableNotify;
   $("btnObs2").onclick = openObs;
   $("btnRadar2").onclick = () => { showTab(true); reloadRadar(); $("radarPane").scrollIntoView({behavior: "smooth", block: "start"}); };
-  $("wsinfo").textContent = custom ? `自定义河沟：汇水区按半径 ${cfg.radius} km 的圆估算（设置里「恢复默认」可回到地形推算的汇水区）。`
-    : `按地形推算：汇水面积约 ${WS_AREA} km²，主干约 ${WS_MAIN_KM} km（沿 Stellenberg Rd，起于 Furrow Rd 以南），覆盖 Equestria、Die Wilgers、Wapadrand 一带。上游下雨后，水大约 20–60 分钟流到你家这一段。`;
+  $("wsinfo").textContent = custom ? `自定义溪流：汇水区按半径 ${cfg.radius} km 的圆估算（设置里「恢复默认」可回到地形推算的汇水区）。`
+    : `按地形推算：汇水面积约 ${WS_AREA} km²，主干约 ${WS_MAIN_KM} km（沿 Stellenberg Rd，起于 Furrow Rd 以南），覆盖 Equestria、Die Wilgers、Wapadrand 一带。上游降雨后约 20–60 分钟汇流至住所附近河段。`;
   const mv = A.conf > .2 && A.speed > 3;
   const st = [["上游过去 30 分钟", fmt(A.obs30), "mm"], ["上游过去 1 小时", fmt(A.obs1h), "mm"],
     ["上游未来 30 分钟（外推）", fmt(A.fc30), "mm"], ["上游未来 1 小时（外推）", fmt(A.fc1h), "mm"],
@@ -950,7 +953,7 @@ async function enableNotify() {
   try { actx = actx || new AudioContext(); await actx.resume(); } catch(e) {}
   try { if ("Notification" in window) await Notification.requestPermission(); } catch(e) {}
   notifyOn = true; beep(1);
-  const b = $("btnNotify"); if (b) b.textContent = (window.Notification && Notification.permission === "granted") ? "通知已开启" : "警报声已开启（通知未授权）";
+  const b = $("btnNotify"); if (b) b.textContent = (window.Notification && Notification.permission === "granted") ? "通知已开启" : "提示音已开启（系统通知未获授权）";
 }
 async function alertUser(D) {
   // 防误报：升级需连续两次刷新都达到该等级（红色立即）；回到绿色才发解除
@@ -975,11 +978,11 @@ $("btnDraw").onclick = () => {
   if (!drawing) {
     drawing = {pts: [], line: L.polyline([], {pane: "water", color: "#ef7d00", weight: 5, dashArray: "6 6"}).addTo(map)};
     $("btnDraw").textContent = "完成"; $("btnDraw").classList.add("on"); fitNear();
-    say("从河沟的上游开始，沿着它往下游在地图上依次点击（至少 2 个点），点完按「完成」。再按一次不点任何点即取消。");
+    say("请从溪流上游开始，沿水流方向在地图上依次点选（至少 2 个点），完成后按「完成」。未点选时再按一次即取消。");
   } else {
     const pts = drawing.pts; map.removeLayer(drawing.line); drawing = null;
-    $("btnDraw").textContent = "重画我的河沟"; $("btnDraw").classList.remove("on");
-    if (pts.length >= 2) { setStream(pts); say(`已保存你画的河沟（${lineKm(pts).toFixed(1)} km），汇水区已按它的上游重新设置。`); }
+    $("btnDraw").textContent = "重绘溪流走向"; $("btnDraw").classList.remove("on");
+    if (pts.length >= 2) { setStream(pts); say(`已保存绘制的溪流（${lineKm(pts).toFixed(1)} km），已按其上游重新设定汇水区。`); }
     else say("已取消。");
   }
 };
@@ -1086,8 +1089,8 @@ function drawUA() {
     const p = [UA.la0 - j*UA.d, UA.lo0 + i*UA.d], to = (dir + 180) % 360, len = Math.min(1.4, .35 + sp/60), q = [p[0] + len*Math.cos(to*Math.PI/180), p[1] + len*Math.sin(to*Math.PI/180)/Math.cos(p[0]*Math.PI/180)];
     const hd = b => [q[0] + .3*Math.cos(b*Math.PI/180), q[1] + .3*Math.sin(b*Math.PI/180)/Math.cos(p[0]*Math.PI/180)];
     L.polyline([[p, q], [hd(to + 150), q, hd(to + 210)]], {color: "#123", weight: 1.5, opacity: .75, interactive: false}).addTo(uaLayer); }
-  L.circleMarker([cfg.lat, cfg.lon], {radius: 6, color: "#fff", weight: 2, fillColor: "#d32020", fillOpacity: 1}).bindTooltip("你家").addTo(uaLayer);
-  $("uaLeg").innerHTML = `<span>${st.title}</span><span><a href="#uaEdu" onclick="document.getElementById('uaEdu').open=true">看不懂？点这里看解释</a></span>` + st.leg.map(([t, c]) => `<span><i style="background:rgb(${c})"></i>${t}</span>`).join("") +
+  L.circleMarker([cfg.lat, cfg.lon], {radius: 6, color: "#fff", weight: 2, fillColor: "#d32020", fillOpacity: 1}).bindTooltip("住所").addTo(uaLayer);
+  $("uaLeg").innerHTML = `<span>${st.title}</span><span><a href="#uaEdu" onclick="document.getElementById('uaEdu').open=true">图例说明</a></span>` + st.leg.map(([t, c]) => `<span><i style="background:rgb(${c})"></i>${t}</span>`).join("") +
     `<span>时次：${uaFmt(uaData.t[h], {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false})}（南非时间）· 数据获取于 ${uaFmt(uaData.at, {hour: "2-digit", minute: "2-digit", hour12: false})}，每小时更新</span>`;
 }
 function uaSummary() {   // 你家上空的高空形势自动解读
@@ -1098,20 +1101,20 @@ function uaSummary() {   // 你家上空的高空形势自动解读
   const rh = Math.max(...hs.slice(0, 5).map(h => at("relative_humidity_700hPa", h))), jet = Math.max(...hs.map(h => at("wind_speed_250hPa", h)));
   const capeH = hs.find(h => at("cape", h) === capeMax), pts = [], plus = []; let sc = 0;
   const sb = []; const add = (n, t) => { sc += n; sb.push(`${t} ${n > 0 ? "+" + n : n}`); };
-  if (zW < z - 25) { pts.push("西边有高空槽，正向东靠近"); add(1, "槽"); }
-  else if (z < zW - 15 && z < zE - 15) { pts.push("高空槽就在上空"); add(1, "槽"); }
-  else if (z > zW + 20 && z > zE + 20) { pts.push("高空脊控制，下沉气流抑制对流"); add(-1, "脊"); }
-  else pts.push("高空气流比较平直，没有明显的槽或脊");
+  if (zW < z - 25) { pts.push("西侧有高空槽东移"); add(1, "槽"); }
+  else if (z < zW - 15 && z < zE - 15) { pts.push("高空槽位于上空"); add(1, "槽"); }
+  else if (z > zW + 20 && z > zE + 20) { pts.push("受高空脊控制，下沉气流抑制对流"); add(-1, "脊"); }
+  else pts.push("高空气流平直，无明显槽脊");
   if (z12W < z - 25) plus.push("未来 12 小时槽线继续东移");
   if (t5 <= -12) { pts.push(`500 hPa 偏冷（最低约 ${t5.toFixed(0)}°C），上冷下暖，大气不稳定`); add(1, "高空冷"); } else if (t5 >= -6) { pts.push(`500 hPa 偏暖（约 ${t5.toFixed(0)}°C），抑制对流`); add(-1, "高空暖"); }
   if (capeMax >= 1500) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg（${uaFmt(uaData.t[capeH], {day: "numeric"})}日 ${tstr(uaData.t[capeH])} 前后），能量充足`); add(2, "CAPE"); }
-  else if (capeMax >= 600) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg，有一定对流能量`); add(1, "CAPE"); } else pts.push(`CAPE 较低（最高约 ${capeMax.toFixed(0)} J/kg）`);
+  else if (capeMax >= 600) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg，具备一定对流能量`); add(1, "CAPE"); } else pts.push(`CAPE 较低（最高约 ${capeMax.toFixed(0)} J/kg）`);
   if (liMin <= -3) { pts.push(`抬升指数最低 ${liMin.toFixed(0)}，明显不稳定`); add(1, "LI"); }
   if (rh >= 70) { pts.push(`700 hPa 湿度约 ${rh.toFixed(0)}%，中层水汽充足`); add(1, "水汽"); } else if (rh < 40) { pts.push(`中层偏干（${rh.toFixed(0)}%）`); add(-1, "偏干"); }
-  if (jet >= 70) pts.push(`250 hPa 急流约 ${jet.toFixed(0)} 节，若配合能量，雷暴更容易组织化、移动更快`);
+  if (jet >= 70) pts.push(`250 hPa 急流约 ${jet.toFixed(0)} 节，若配合对流能量，雷暴更易组织化、移动更快`);
   const lv = sc >= 4 ? "较强" : sc >= 2 ? "中等" : sc >= 1 ? "偏弱" : "很弱";
   const span = `${uaFmt(uaData.t[0], {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false})} – ${uaFmt(uaData.t[24], {month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false})}`;
-  $("uaSum").innerHTML = `<b>${span}</b>（南非时间）你家一带的雷暴环境：<b>${lv}</b>（${sc} 分${sb.length ? "：" + sb.join("，") : ""}；<a href="#uaScore" onclick="document.getElementById('uaScore').open=true">怎么评的</a>）。` + [...pts, ...plus].join("；") + "。";
+  $("uaSum").innerHTML = `<b>${span}</b>（南非时间）住所一带雷暴环境：<b>${lv}</b>（${sc} 分${sb.length ? "：" + sb.join("，") : ""}；<a href="#uaScore" onclick="document.getElementById('uaScore').open=true">评分标准</a>）。` + [...pts, ...plus].join("；") + "。";
 }
 async function showUA(force) {
   if (!$("uaMap") || typeof L === "undefined") return;
@@ -1167,14 +1170,16 @@ function openObs() { $("logDet").open = true; $("obsTime").value = sast(Date.now
   $("logCard").scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => $("obsState").focus(), 400); }
 function obsTable() { const O = getObs();
   $("obsTbl").innerHTML = !O.length ? "" : `<tr><th>时间</th><th>水情</th><th>水位 / 雨量计 / 备注</th><th>当时上游 30 分钟 / 1 小时</th><th></th></tr>` +
-    O.slice(-10).reverse().map(o => `<tr><td>${o.time.replace("T", " ")}</td><td>${o.state}</td><td>${[o.level, o.rain ? o.rain + " mm" : "", o.note].filter(Boolean).map(esc).join(" · ") || "—"}</td>
+    O.slice(-10).reverse().map(o => `<tr><td>${o.time.replace("T", " ")}</td><td>${stLbl(o.state)}</td><td>${[o.level, o.rain ? o.rain + " mm" : "", o.note].filter(Boolean).map(esc).join(" · ") || "—"}</td>
       <td>${o.o30 ?? "—"} / ${o.o1h ?? "—"} mm</td><td><button class="x" data-id="${o.id}">删除</button></td></tr>`).join("");
-  $("obsTbl").querySelectorAll(".x").forEach(b => b.onclick = () => { if (!confirm("删除这条记录？（已同步的也会从在线存储删除）")) return;
+  $("obsTbl").querySelectorAll(".x").forEach(b => b.onclick = () => { if (!confirm("确定删除该记录？（已同步的记录将同时从在线存储删除）")) return;
     saveJ(OBS_KEY, getObs().filter(o => o.id !== b.dataset.id)); saveJ(DEL_KEY, [...loadJ(DEL_KEY, []), b.dataset.id]); obsTable(); logInfo(); syncObs(); }); }
+const STATE_LBL = {"没水 / 干沟": "无水（干涸）", "有细流": "细流", "明显涨水": "明显上涨", "水到最高": "达到峰值", "漫过岸边或路面": "漫过岸边或路面", "开始退水": "开始回落"};
+const stLbl = v => STATE_LBL[v] || v;
 const esc = v => String(v).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 function logInfo() { const O = getObs(), L = loadJ(AUTO_KEY, []);
   $("logInfo").textContent = `本设备：水情记录 ${O.length} 条；页面自动记录 ${L.length} 条${L.length ? `（${L[0].t} 起）` : ""}。` + cloudTxt;
-  $("syncInfo").textContent = (localStorage.getItem(TOK_KEY) ? "在线同步：已设置令牌。" : "在线同步：未设置令牌（只能读取在线记录，不能上传）。") + " " + syncTxt; }
+  $("syncInfo").textContent = (localStorage.getItem(TOK_KEY) ? "在线同步：已设置令牌。" : "在线同步：未设置令牌（仅可读取在线记录，无法上传）。") + " " + syncTxt; }
 const repo = (() => { const h = location.hostname.match(/^([\w-]+)\.github\.io$/), p = location.pathname.split("/").filter(Boolean)[0];
   return h && p ? `${h[1]}/${p}` : "xieyuchen18-eng/moreleta-flood-alert"; })();
 const RAW = `https://raw.githubusercontent.com/${repo}/logs/`;
@@ -1209,10 +1214,10 @@ async function syncObs(quiet) {
       const w = await fetch(`https://api.github.com/repos/${repo}/contents/${OBS_PATH}`, {method: "PUT", headers: {Authorization: "Bearer " + tok, Accept: "application/vnd.github+json"}, body: JSON.stringify(body)});
       if (w.ok) { syncTxt = `已上传（${sast(Date.now())}，共 ${merged.length} 条）。`; break; }
       if (w.status === 401 || w.status === 403) throw new Error("令牌没有写入权限（需要 Contents: Read and write）");
-      if (w.status === 404) throw new Error("仓库里还没有 logs 分支（要等云端日志第一次运行）或令牌没授权这个仓库");
+      if (w.status === 404) throw new Error("仓库尚无 logs 分支（需等待云端日志首次运行），或令牌未授权本仓库");
       await new Promise(r => setTimeout(r, 1500));   // 409/422：别处刚改过，重新读取再合并
     }
-  } catch(e) { syncTxt = "同步失败：" + e.message + "。记录仍保存在本设备，下次会再试。"; }
+  } catch(e) { syncTxt = "同步失败：" + e.message + "。记录仍保存在本设备，稍后将自动重试。"; }
   syncing = false; if ($("logDet").open) obsTable(); logInfo();
 }
 
@@ -1240,22 +1245,22 @@ function calMed(names, sums) { const M = calOn() && CAL.models?.enough ? CAL.mod
   for (const [v, w] of it) { acc += w; if (acc >= tot/2) return v*M.bias_factor; } return null; }
 function calOutNote() { if (!calOn() || !CAL.models?.enough) return "";
   const best = Object.entries(CAL.models.per_model).sort((a, b) => b[1].w - a[1].w)[0];
-  return `「上游雨量」已按过去 ${CAL.models.n_rain_blocks} 个有雨时段的检验自我校正：各模式按准确度加权（目前最准的是 ${best[0]}），再乘以本地偏差 ×${CAL.models.bias_factor}；「下雨概率」按实测命中率修正。`; }
+  return `「上游雨量」已依据过去 ${CAL.models.n_rain_blocks} 个有雨时段的检验结果校正：各模式按准确度加权（当前最优： ${best[0]}），并乘以本地偏差系数 ×${CAL.models.bias_factor}；「降水概率」按实测命中率修正。`; }
 function calPanel() { const box = $("calBox"); if (!box) return;
-  if (!CAL) { box.innerHTML = '<p class="note">还没有校正结果（云端日志第一次运行后约 30 分钟出现）。</p>'; return; }
+  if (!CAL) { box.innerHTML = '<p class="note">暂无校正结果（云端日志首次运行约 30 分钟后生成）。</p>'; return; }
   const rf = CAL.rain_factor || {}, M = CAL.models || {}, ev = CAL.threshold_evidence || {}, T = CAL.thresholds, on = +cfg.autoCal !== 0;
   const custom = ["y30","o30","r30","y","o","r"].some(k => +cfg[k] !== DEF[k]);
   const mods = Object.entries(M.per_model || {}).sort((a, b) => (b[1].w ?? 1) - (a[1].w ?? 1));
-  box.innerHTML = `<p class="note">${on ? "自我校正：<b>已开启</b>" : "自我校正：<b>已关闭</b>（设置里「自我校正」填 1 开启）"} · 依据 ${CAL.log_from || "—"} 以来 ${CAL.n_log_rows} 行日志、${CAL.n_obs} 条水情记录 · 更新于 ${CAL.updated}</p>
-    <table id="calTbl"><tr><td>卫星雨量系数</td><td><b>×${rf.value ?? 1}</b>　${rf.source === "数据不足" ? "数据还不够，暂不修正（需要至少 2 次带雨量计读数的记录，或 2 小时以上的雷达降雨对比）" : `依据：${rf.source}（${rf.n} ${rf.source === "雷达" ? "个 10 分钟时次" : "次"}）`}${rf.radar_vs_sat ? `；雷达 / 卫星 = ${rf.radar_vs_sat}` : ""}</td></tr>
-    <tr><td>预警标准</td><td>${T ? `根据你的 ${ev.n_rise} 次涨水、${ev.n_quiet} 次"下了雨没涨"记录调整为：<br>30 分钟 黄 <b>${T.y30}</b> / 橙 ${T.o30} / 红 ${T.r30} mm（默认 ${DEF.y30} / ${DEF.o30} / ${DEF.r30}）<br>1 小时 黄 <b>${T.y}</b> / 橙 ${T.o} / 红 ${T.r} mm（默认 ${DEF.y} / ${DEF.o} / ${DEF.r}）${custom ? "<br>（你在设置里改过标准，按你的为准）" : on ? "　<b>正在使用</b>" : ""}`
-      : `还没有可用的水情记录（需要下过雨之后的记录）。现在用默认标准。`}
-      ${(ev.basis || []).length ? `<br><span class="note">依据：${ev.basis.join("；")}。"没涨"只能把标准往上调，最多比默认高 50%（宁可多报）；记到真正涨水后会再往回定准。</span>` : ""}
-      ${ev.lag_min != null ? `<br>上游雨最大之后约 <b>${ev.lag_min} 分钟</b> 小河沟涨水。` : ""}</td></tr>
-    <tr><td>数值模式检验</td><td>${M.n_blocks ? `已检验 ${M.n_blocks} 个 6 小时时段（其中有雨 ${M.n_rain_blocks} 个）。` : "还没有可检验的时段（预报发出 6 小时后才能检验）。"}${M.enough ? `整体偏差 ×${M.bias_factor}。` : "有雨时段满 10 个后开始加权和修正。"}
+  box.innerHTML = `<p class="note">${on ? "自我校正：<b>已开启</b>" : "自我校正：<b>已关闭</b>（在设置中将「自我校正」设为 1 即可开启）"} · 依据 ${CAL.log_from || "—"} 以来 ${CAL.n_log_rows} 行日志、${CAL.n_obs} 条水情记录 · 更新于 ${CAL.updated}</p>
+    <table id="calTbl"><tr><td>卫星雨量系数</td><td><b>×${rf.value ?? 1}</b>　${rf.source === "数据不足" ? "数据不足，暂不修正（需至少 2 条含雨量计读数的记录，或 2 小时以上的雷达降水对比）" : `依据：${rf.source}（${rf.n} ${rf.source === "雷达" ? "个 10 分钟时次" : "次"}）`}${rf.radar_vs_sat ? `；雷达 / 卫星 = ${rf.radar_vs_sat}` : ""}</td></tr>
+    <tr><td>预警标准</td><td>${T ? `依据 ${ev.n_rise} 次涨水、${ev.n_quiet} 次"降雨未上涨"记录调整为：<br>30 分钟 黄 <b>${T.y30}</b> / 橙 ${T.o30} / 红 ${T.r30} mm（默认 ${DEF.y30} / ${DEF.o30} / ${DEF.r30}）<br>1 小时 黄 <b>${T.y}</b> / 橙 ${T.o} / 红 ${T.r} mm（默认 ${DEF.y} / ${DEF.o} / ${DEF.r}）${custom ? "<br>（设置中已自定义标准，以自定义值为准）" : on ? "　<b>正在使用</b>" : ""}`
+      : `暂无可用水情记录（需降雨后的记录），当前使用默认标准。`}
+      ${(ev.basis || []).length ? `<br><span class="note">依据：${ev.basis.join("；")}。"未上涨"的记录仅能上调标准，且最多高于默认值 50%（宁可多报）；记录到实际上涨后将进一步确定标准。</span>` : ""}
+      ${ev.lag_min != null ? `<br>上游雨强峰值后约 <b>${ev.lag_min} 分钟</b> 溪流开始上涨。` : ""}</td></tr>
+    <tr><td>数值模式检验</td><td>${M.n_blocks ? `已检验 ${M.n_blocks} 个 6 小时时段（其中有雨 ${M.n_rain_blocks} 个）。` : "暂无可检验时段（预报发布 6 小时后方可检验）。"}${M.enough ? `整体偏差 ×${M.bias_factor}。` : "有雨时段满 10 个后开始加权与修正。"}
       ${mods.length ? `<br>${mods.map(([n, v]) => `${n}：误差 ${v.mae ?? "—"} mm，命中 ${v.hit}/${v.hit + v.miss}，空报 ${v.false}，权重 ${v.w ?? 1}`).join("<br>")}` : ""}</td></tr>
-    ${CAL.light_rain ? `<tr><td>卫星小雨检验</td><td>${CAL.light_rain.n ? `用附近机场 ${CAL.light_rain.n} 次观测检验：卫星显示 1 mm/h 时机场真下雨 ${CAL.light_rain.c1.hit != null ? Math.round(CAL.light_rain.c1.hit*100) + "%" : "—"}（${CAL.light_rain.c1.n} 次），3 mm/h 时 ${CAL.light_rain.c3.hit != null ? Math.round(CAL.light_rain.c3.hit*100) + "%" : "—"}（${CAL.light_rain.c3.n} 次）。${CAL.light_rain.cut ? `<b>已过滤卫星低于 ${CAL.light_rain.cut} mm/h 的假小雨。</b>` : "样本满 20 次且命中率低于 25% 时，会自动过滤这一档。"}${CAL.light_rain.sat_miss != null ? ` 机场下雨时卫星漏报 ${Math.round(CAL.light_rain.sat_miss*100)}%。` : ""}` : "刚开始收集机场观测，样本还不够。"}</td></tr>` : ""}
-    ${(M.ens_reliability || []).length ? `<tr><td>集合概率检验</td><td>${M.ens_reliability.map(b => `报 ${b.from}–${b.to}%：实际下雨 ${b.observed}%（${b.n} 次）`).join("<br>")}</td></tr>` : ""}</table>`; }
+    ${CAL.light_rain ? `<tr><td>卫星小雨检验</td><td>${CAL.light_rain.n ? `用附近机场 ${CAL.light_rain.n} 次观测检验：卫星显示 1 mm/h 时机场实际有降水 ${CAL.light_rain.c1.hit != null ? Math.round(CAL.light_rain.c1.hit*100) + "%" : "—"}（${CAL.light_rain.c1.n} 次），3 mm/h 时 ${CAL.light_rain.c3.hit != null ? Math.round(CAL.light_rain.c3.hit*100) + "%" : "—"}（${CAL.light_rain.c3.n} 次）。${CAL.light_rain.cut ? `<b>已过滤卫星低于 ${CAL.light_rain.cut} mm/h 的误报小雨。</b>` : "样本达到 20 次且命中率低于 25% 时，将自动过滤该档。"}${CAL.light_rain.sat_miss != null ? ` 机场有降水时卫星漏报 ${Math.round(CAL.light_rain.sat_miss*100)}%。` : ""}` : "机场观测收集中，样本不足。"}</td></tr>` : ""}
+    ${(M.ens_reliability || []).length ? `<tr><td>集合概率检验</td><td>${M.ens_reliability.map(b => `报 ${b.from}–${b.to}%：实际降水 ${b.observed}%（${b.n} 次）`).join("<br>")}</td></tr>` : ""}</table>`; }
 
 const OBS_COLS = [["time","时间"],["state","水情"],["level","水位描述"],["rain","家里雨量计mm"],["note","备注"],["lvl","当时页面等级"],["sat","卫星时次"],
   ["o30","上游30分钟雨量mm"],["o1h","上游1小时雨量mm"],["f30","外推未来30分钟mm"],["f1h","外推未来1小时mm"],["peak","上游最大雨强mm/h"],["li","最近闪电距上游km"],["li15","15km内闪电面积km2"],["p24","前24h雨量mm"],["cf","雨量系数"],["id","编号"]];
@@ -1268,7 +1273,7 @@ function parseCsv(t) { const rows = []; let row = [], f = "", q = false;
     if (q) { if (c === '"' && t[i+1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
     else if (c === '"') q = true; else if (c === ",") { row.push(f); f = ""; } else if (c === "\n") { row.push(f.replace(/\r$/, "")); rows.push(row); row = []; f = ""; } else f += c; }
   if (f || row.length) { row.push(f); rows.push(row); } return rows; }
-// ---- 雨后一键回答：上游下过一场雨后，问一句"小河沟涨了吗"（一场雨只问一次）
+// ---- 雨后一键回答：上游下过一场雨后，问一句"溪流涨了吗"（一场雨只问一次）
 const ASK_KEY = "wpmAsked";
 async function askCheck() { if (demo) return; const box = $("ask");
   try {
@@ -1283,25 +1288,25 @@ async function askCheck() { if (demo) return; const box = $("ask");
     const asked = loadJ(ASK_KEY, []), O = getObs();
     if (asked.includes(id) || O.some(o => { const t = new Date(o.time + ":00+02:00").getTime(); return t >= st - 3600000 && t <= now; })) { box.hidden = true; return; }
     const lag = CAL?.threshold_evidence?.lag_min ?? 30, tObs = sast(pk.t + lag*60000).replace(" ", "T");
-    box.innerHTML = `<p><b>${id.slice(5).replace("-", "月").replace(" ", "日 ")} 起上游下了一场雨</b>：卫星估计共约 ${fmt(tot)} mm，30 分钟最多约 ${fmt(mx)} mm。<br>小河沟涨了吗？点一下就记下来（不知道就点「没注意」）。</p>
-      <div class="tools"><button data-s="有细流">没涨</button><button data-s="明显涨水">涨了</button><button data-s="漫过岸边或路面">漫过岸边或路面</button><button data-s="">没注意</button></div>`;
+    box.innerHTML = `<p><b>${id.slice(5).replace("-", "月").replace(" ", "日 ")} 起上游汇水区出现降水</b>（卫星估计累计约 ${fmt(tot)} mm，30 分钟最大约 ${fmt(mx)} mm。<br>溪流是否上涨？请选择（未观察可选「未观察」）。</p>
+      <div class="tools"><button data-s="有细流">未上涨</button><button data-s="明显涨水">已上涨</button><button data-s="漫过岸边或路面">漫过岸边或路面</button><button data-s="">未观察</button></div>`;
     box.hidden = false;
     box.querySelectorAll("button").forEach(b => b.onclick = () => {
       saveJ(ASK_KEY, [...asked, id].slice(-200));
-      if (b.dataset.s) { const L = getObs(); L.push({id: newId(), time: tObs, state: b.dataset.s, level: "", rain: "", note: `一键回答（${id} 起的那场雨）`, quick: 1, sat: id});
+      if (b.dataset.s) { const L = getObs(); L.push({id: newId(), time: tObs, state: b.dataset.s, level: "", rain: "", note: `快速反馈（${id} 起的降水过程）`, quick: 1, sat: id});
         L.sort((a, c) => a.time < c.time ? -1 : 1); saveJ(OBS_KEY, L); syncObs(); }
-      box.innerHTML = `<p>${b.dataset.s ? "已记下，谢谢！这条记录会用来校准预警标准。" : "好的，这场雨不再问了。"}</p>`; setTimeout(() => box.hidden = true, 4000); });
+      box.innerHTML = `<p>${b.dataset.s ? "已记录，将用于校准预警标准。" : "已忽略本次降水过程。"}</p>`; setTimeout(() => box.hidden = true, 4000); });
   } catch(e) { box.hidden = true; }
 }
 function initLog() {
   $("cloudLink").href = `https://github.com/${repo}/tree/logs`;
-  $("tokLink").href = `https://github.com/settings/personal-access-tokens/new?name=stream-flood-obs-sync&description=${encodeURIComponent("小河沟预警页面：同步水情记录（只需 " + repo + " 的 Contents 读写）")}&target_name=${repo.split("/")[0]}&expires_in=366&contents=write`;
+  $("tokLink").href = `https://github.com/settings/personal-access-tokens/new?name=stream-flood-obs-sync&description=${encodeURIComponent("溪流预警页面：同步水情记录（仅需 " + repo + " 的 Contents 读写）")}&target_name=${repo.split("/")[0]}&expires_in=366&contents=write`;
   $("logDet").addEventListener("toggle", () => { if ($("logDet").open) { obsTable(); logInfo(); cloudCheck(); syncObs(); calPanel(); if (!$("obsTime").value) $("obsTime").value = sast(Date.now()).replace(" ", "T"); } });
   $("btnObsSave").onclick = () => {
     const o = {id: newId(), time: $("obsTime").value || sast(Date.now()).replace(" ", "T"), state: $("obsState").value, level: $("obsLevel").value.trim(),
       rain: $("obsRain").value.trim(), note: $("obsNote").value.trim(), ...snap()};
     const O = getObs(); O.push(o); O.sort((a, b) => a.time < b.time ? -1 : 1);
-    $("obsMsg").textContent = saveJ(OBS_KEY, O) ? `已保存（${o.time.replace("T", " ")} ${o.state}）` : "保存失败：浏览器存储已满，请先导出";
+    $("obsMsg").textContent = saveJ(OBS_KEY, O) ? `已保存（${o.time.replace("T", " ")} ${stLbl(o.state)}）` : "保存失败：浏览器存储空间已满，请先导出";
     $("obsLevel").value = $("obsRain").value = $("obsNote").value = ""; obsTable(); logInfo(); syncObs(); };
   $("btnObsCsv").onclick = () => csvOut(`水情记录_${sast(Date.now()).slice(0, 10)}.csv`, OBS_COLS.map(c => c[1]), getObs().map(o => OBS_COLS.map(c => c[0] === "time" ? o.time.replace("T", " ") : o[c[0]])));
   $("btnAutoCsv").onclick = () => csvOut(`页面自动记录_${sast(Date.now()).slice(0, 10)}.csv`,
@@ -1310,7 +1315,7 @@ function initLog() {
   $("btnObsImp").onclick = () => $("obsFile").click();
   $("obsFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
     const rows = parseCsv((await f.text()).replace(/^\ufeff/, "")).filter(r => r.length > 1), head = rows.shift() || [];
-    const idx = OBS_COLS.map(c => head.indexOf(c[1])); if (idx[0] < 0 || idx[1] < 0) { alert("这个文件不是导出的水情记录"); return; }
+    const idx = OBS_COLS.map(c => head.indexOf(c[1])); if (idx[0] < 0 || idx[1] < 0) { alert("该文件不是导出的水情记录"); return; }
     const O = getObs(), have = new Set(O.map(o => o.time.replace(" ", "T") + o.state)), ids = new Set(O.map(o => o.id)); let n = 0;
     for (const r of rows) { const o = {}; OBS_COLS.forEach((c, j) => { if (idx[j] >= 0) { const v = r[idx[j]]; o[c[0]] = /^(o30|o1h|f30|f1h|peak|li|li15|p24|cf)$/.test(c[0]) && v !== "" ? +v : v; } });
       o.time = (o.time || "").replace(" ", "T"); if (!o.id) o.id = newId();
@@ -1353,7 +1358,7 @@ $("btnView").onclick = () => fitFan();
 $("btnNear").onclick = () => fitNear();
 $("btnHome").onclick = () => { if (!homeMk) return;
   if (homeMk.dragging.enabled()) { homeMk.dragging.disable(); $("btnHome").textContent = "调整住所位置"; $("btnHome").classList.remove("on"); say("已取消调整"); }
-  else { homeMk.dragging.enable(); $("btnHome").textContent = "取消调整"; $("btnHome").classList.add("on"); fitNear(); say("拖动地图上的住所标记到你家，松手后自动保存"); } };
+  else { homeMk.dragging.enable(); $("btnHome").textContent = "取消调整"; $("btnHome").classList.add("on"); fitNear(); say("将地图上的住所标记拖至正确位置，松开后自动保存"); } };
 function showTab(which) {   // false = 地图，true = 雷达，"out" = 对流展望
   const radar = which === true, out = which === "out";
   $("tabMap").setAttribute("aria-selected", !radar && !out); $("tabRadar").setAttribute("aria-selected", radar); $("tabOut").setAttribute("aria-selected", out);
