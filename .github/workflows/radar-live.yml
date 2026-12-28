@@ -1,0 +1,42 @@
+# 雷暴期间的实时雷达分析：网页写入 obs/radar_request.json 时启动，运行最多 60 分钟，
+# 每 3 分钟分析一次 NWU Lekwena 雷达原始帧，结果写入本分支的 radar_now.json。
+# （本工作流位于 logs 分支；机器人自己的提交不会再次触发，不会循环。）
+name: radar-live
+
+on:
+  push:
+    branches: [logs]
+    paths: ["obs/radar_request.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-live
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: code
+      - uses: actions/checkout@v4
+        with:
+          ref: logs
+          path: data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 实时雷达分析
+        run: |
+          pip install -q pillow numpy
+          cd data
+          git config user.name "weather-log-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd ..
+          python code/logger/radar_live.py code/index.html data 60
