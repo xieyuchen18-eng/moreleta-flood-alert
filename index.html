@@ -541,7 +541,7 @@ function analyse(S) {
   const pts = ltr.filter(x => x.dc != null && x.dc <= 80).slice(-5); let liRate = null, liEta = null;
   if (pts.length >= 3) { const t0 = pts[0].t, xs = pts.map(p => (p.t - t0)/3600000), ys = pts.map(p => p.dc), mx = xs.reduce((a, b) => a + b)/xs.length, my = ys.reduce((a, b) => a + b)/ys.length;
     const sl = xs.reduce((s, x, i) => s + (x - mx)*(ys[i] - my), 0)/Math.max(1e-6, xs.reduce((s, x) => s + (x - mx)**2, 0)); liRate = sl;   // km/h，负值 = 靠近
-    const lastD = pts.at(-1).dc; if (lastD <= 3) liEta = 0; else if (sl < -5) liEta = Math.round((lastD - 3)/-sl*60); }
+    const lastD = pts.at(-1).dc; if (lastD <= 3) liEta = 0; else if (sl < -5 && sl >= -90) liEta = Math.round((lastD - 3)/-sl*60); }   // 超过 90 km/h 多为新雷暴生成造成的距离跳变，不作移动外推
   const rtr = frames.slice(-5).map(f => { let heavy = 0, mx = 0, sum = 0;
     for (let i = 0; i < N*N; i++) if (dHome[i] <= 30) { const v = f.rate[i]; if (v >= cfg.rateY) heavy += k*k; if (v > mx) mx = v; sum += v*k*k; }
     return {t: f.t, heavy: Math.round(heavy), mx, vol: sum}; });
@@ -589,7 +589,7 @@ function decide0(a, om) {
     else note.push(a.eta === 0 ? "上游有局部强降水，雨量尚不大" : `强降水约 ${a.eta} 分钟后可能抵达上游`);
   } else if (a.eta != null) note.push(`强降水约 ${a.eta} 分钟后可能抵达上游`);
   if (a.liCatch > 0) { if (r30 >= Y*.5) { lvl = Math.max(lvl, 1); why.push("上游有雷暴（闪电）并伴随明显降雨"); } else note.push("上游附近有闪电"); }
-  if (a.liEta != null && a.liEta > 0 && a.liEta <= 45) note.push(`闪电区正以约 ${(-a.liRate).toFixed(0)} km/h 靠近，约 ${a.liEta} 分钟后抵达上游`);
+  if (a.liEta != null && a.liEta > 0 && a.liEta <= 45 && -a.liRate <= 90) note.push(`闪电区正以约 ${(-a.liRate).toFixed(0)} km/h 靠近，约 ${a.liEta} 分钟后抵达上游`);
   if (a.nearRain && a.nearRain.eta != null && a.nearRain.eta <= 60 && a.nearRain.d > 3) note.push(`${a.nearRain.d.toFixed(0)} km 外（${dirName(a.nearRain.b)}方）的强降水正向本区移动，约 ${a.nearRain.eta} 分钟后抵达`);
   const [n, m, fr, ot] = a.fan, act = b => b.heavy >= 10 || b.li > 3;
   const what = b => b.li > 3 ? "雷暴" : "强降水", where = b => { const d = b.li > 3 && b.lb != null ? b.lb : b.b; return d == null ? "" : `（${dirName(d)}方）`; };
