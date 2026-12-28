@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28 15:43",
+ "updated": "2026-12-28 16:01",
  "metar": [
   {
    "id": "FAWK",
@@ -23,10 +23,10 @@
    "id": "FAOR",
    "name": "OR Tambo 机场",
    "dist": 44,
-   "time": "2026-12-28 15:30",
+   "time": "2026-12-28 16:00",
    "wx": "无降水",
    "precip": 0,
-   "raw": "METAR FAOR 281330Z 33010KT 280V040 9999 FEW046 28/15 Q1023 NOSIG"
+   "raw": "METAR FAOR 281400Z 32012KT 290V020 9999 FEW048 28/14 Q1023 NOSIG"
   },
   {
    "id": "FALA",
