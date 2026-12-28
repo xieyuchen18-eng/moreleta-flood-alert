@@ -380,7 +380,13 @@ def main(index_html, root):
         return rain[t]
     mlatest, n_metar = metar_log(C, root, G, rain, frame_at)
     try:
-        json.dump({"updated": datetime.now(SAST).strftime("%Y-%m-%d %H:%M"), "metar": mlatest},
+        rl = None
+        try:
+            man = json.loads(get(LEK + f"frames.json?_={int(time.time())}", tries=2, timeout=30)[0])
+            rl = datetime.fromisoformat(man["frames"][-1]["t"].replace("Z", "+00:00")).astimezone(SAST).strftime("%Y-%m-%d %H:%M")
+        except Exception as ex:
+            print("雷达状态失败：", ex)
+        json.dump({"updated": datetime.now(SAST).strftime("%Y-%m-%d %H:%M"), "metar": mlatest, "radar_last": rl},
                   open(os.path.join(root, "latest.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     except Exception as ex:
         print("latest.json 失败：", ex)
