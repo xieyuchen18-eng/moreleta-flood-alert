@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-29 19:40",
- "n_log_rows": 1208,
+ "updated": "2026-12-30 00:54",
+ "n_log_rows": 1239,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -11,7 +11,7 @@
   "n_radar_rows": 136
  },
  "light_rain": {
-  "n": 306,
+  "n": 320,
   "cut": 2,
   "c1": {
    "n": 39,
