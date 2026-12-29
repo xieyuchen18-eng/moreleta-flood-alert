@@ -1,42 +1,42 @@
 {
- "updated": "2026-12-28 20:54",
+ "updated": "2026-12-29 04:18",
  "metar": [
   {
    "id": "FAWK",
    "name": "Waterkloof",
    "dist": 14,
-   "time": "2026-12-28 20:00",
+   "time": "2026-12-29 04:00",
    "wx": "自动站不报天气",
    "precip": null,
-   "raw": "METAR FAWK 281800Z AUTO 28006KT //// // ////// 18/18 Q1026"
+   "raw": "METAR FAWK 290200Z AUTO 16003KT //// // ////// 17/16 Q1027"
   },
   {
    "id": "FAWB",
    "name": "Wonderboom",
    "dist": 15,
-   "time": "2026-12-28 20:00",
+   "time": "2026-12-29 04:00",
    "wx": "自动站不报天气",
    "precip": null,
-   "raw": "METAR FAWB 281800Z AUTO 25007G18KT //// // ////// 22/17 Q1021"
+   "raw": "METAR FAWB 290200Z AUTO 17003KT //// // ////// 19/19 Q1022"
   },
   {
    "id": "FAOR",
    "name": "OR Tambo 机场",
    "dist": 44,
-   "time": "2026-12-28 20:30",
+   "time": "2026-12-29 04:00",
    "wx": "无降水",
    "precip": 0,
-   "raw": "METAR FAOR 281830Z 14010KT 9999 FEW020 BKN035 18/14 Q1027 TEMPO -TSRA FEW045CB"
+   "raw": "METAR FAOR 290200Z 15003KT 120V190 9999 FEW008 16/15 Q1026 NOSIG"
   },
   {
    "id": "FALA",
    "name": "Lanseria 机场",
    "dist": 46,
-   "time": "2026-12-28 20:00",
-   "wx": "小雷雨",
-   "precip": 1,
-   "raw": "METAR FALA 281800Z 31007KT 250V040 9999 -TSRA FEW045CB 21/16 Q1024"
+   "time": "2026-12-29 04:00",
+   "wx": "无降水",
+   "precip": 0,
+   "raw": "METAR FALA 290200Z AUTO 11004KT 090V150 //// ///////// 19/16 Q1024"
   }
  ],
- "radar_last": "2026-12-28 20:53"
+ "radar_last": "2026-12-29 04:16"
 }
