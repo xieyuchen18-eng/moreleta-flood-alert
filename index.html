@@ -39,7 +39,7 @@ h2{font-size:16px;margin:0 0 10px}
 #hero ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}#hero .nt{font-size:14px;opacity:.92;margin-top:8px}#hero .nt ul{margin:2px 0 0;font-size:13.5px;line-height:1.55}#hero .nt b{font-size:13px;letter-spacing:.05em}
 #ask[hidden]{display:none!important}#radarStat{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;border-left:4px solid #c0392b;font-size:14px;line-height:1.5}#radarStat[hidden]{display:none}
 .mini{margin-top:6px}.mini summary{cursor:pointer;font-size:13px;color:var(--mut)}.mini p{margin:6px 0 0}
-#metarLine:empty,#radarLine:empty,#fcInfo:empty{display:none}#fcInfo{margin:4px 0 0}#probLeg[hidden]{display:none}#radarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #7a3fb0;background:var(--water2);border-radius:6px}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
+#metarLine:empty,#radarLine:empty,#fcInfo:empty,#radarRunInfo:empty{display:none}#fcInfo{margin:4px 0 0}#probLeg[hidden]{display:none}#radarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #7a3fb0;background:var(--water2);border-radius:6px}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fact{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}
 .fact span{display:block;font-size:12.5px;opacity:.9}.fact b{font-size:22px;white-space:nowrap}.fact i{font-style:normal;font-size:13px;opacity:.9}
@@ -159,7 +159,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         <div id="outBody"><p class="note">正在整理数值预报…</p></div>
       </div>
       <div id="radarPane">
-        <div class="tools" style="margin:0 0 8px"><button id="btnRadar" class="pri">刷新雷达</button><button id="btnRadarLive">启动云端雷达分析（60 分钟）</button><span class="note" id="radarAt"></span></div><p class="note" id="radarLiveInfo" style="margin:0 0 8px"></p>
+        <div class="tools" style="margin:0 0 8px"><button id="btnRadar" class="pri">刷新雷达</button><button id="btnRadarLive">启动云端雷达分析（60 分钟）</button><span class="note" id="radarAt"></span></div><p class="note" id="radarLiveInfo" style="margin:0 0 4px"></p><p class="note" id="radarRunInfo" style="margin:0 0 8px"></p>
         <p id="radarStat" hidden></p>
         <iframe id="lekwena" title="NWU Lekwena 实时雷达"></iframe>
         <p class="note" style="margin-top:6px">NWU Lekwena 雷达（Potchefstroom），位于住所西南约 150 km。勾选 Storm tracks 可查看风暴未来 30 分钟路径；因距离较远，弱降水可能显示不全。© North-West University，仅供参考。</p>
@@ -1316,19 +1316,36 @@ async function pollRadar(force) {
     if (j && (!RADAR || j.written !== RADAR.written)) { RADAR = j; radarStat(); radarInfo(); if (A && lastOMv) { const D = decide(A, lastOMv); render(lastOMv, D); await alertUser(D); } }
   } catch(e) {}
 }
-async function radarRequest(reason) {
-  const tok = localStorage.getItem(TOK_KEY); if (!tok || demo) return false;
-  try { const url = `https://api.github.com/repos/${repo}/contents/obs/radar_request.json`, h = {Authorization: "Bearer " + tok, Accept: "application/vnd.github+json"};
-    const g = await fetch(url + "?ref=logs&_=" + Date.now(), {headers: h, cache: "no-store"}), sha = g.ok ? (await g.json()).sha : undefined;
+async function radarRequest(reason) {   // 返回 {ok, msg}
+  const tok = localStorage.getItem(TOK_KEY);
+  if (demo) return {ok: false, msg: "演示模式下不启动云端分析。"};
+  if (!tok) return {ok: false, msg: "本设备尚未设置 GitHub 令牌，无法启动云端分析。请在「记录与日志 → 在线同步」中粘贴令牌（每台设备需单独设置一次）。"};
+  const url = `https://api.github.com/repos/${repo}/contents/obs/radar_request.json`, h = {Authorization: "Bearer " + tok, Accept: "application/vnd.github+json"};
+  for (let k = 0; k < 2; k++) try {
+    const g = await fetch(url + "?ref=logs&_=" + Date.now(), {headers: h, cache: "no-store"});
+    if (g.status === 401) return {ok: false, msg: "GitHub 拒绝了令牌（401）：令牌可能已过期或被撤销，请重新生成并保存。"};
+    const sha = g.ok ? (await g.json()).sha : undefined;
     const body = {message: `雷达分析请求 ${sast(Date.now())}`, branch: "logs", content: b64e(JSON.stringify({requested: sast(Date.now()), reason}))}; if (sha) body.sha = sha;
     const w = await fetch(url, {method: "PUT", headers: h, body: JSON.stringify(body)});
-    if (w.ok) { radarReqAt = Date.now(); localStorage.setItem("wpmRadarReq", radarReqAt); radarInfo(); return true; }
-  } catch(e) {} return false; }
+    if (w.ok) { radarReqAt = Date.now(); localStorage.setItem("wpmRadarReq", radarReqAt); radarInfo(); setTimeout(runStatus, 25000); return {ok: true}; }
+    if (w.status === 409 || w.status === 422) continue;   // 文件刚被改过：重新读取后再试一次
+    const j = await w.json().catch(() => ({}));
+    return {ok: false, msg: `GitHub 返回 ${w.status}：${j.message || "未知错误"}。` + (w.status === 403 || w.status === 404 ? "请确认令牌授权了本仓库，且 Contents 权限为 Read and write。" : "")};
+  } catch(e) { return {ok: false, msg: "网络请求失败（" + e.message + "），请检查网络后重试。"}; }
+  return {ok: false, msg: "请求冲突，请稍后重试。"}; }
+// 查询云端分析的运行状态（公开仓库的 Actions 状态无需令牌即可读取）
+async function runStatus() { try {
+  const r = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/radar-live.yml/runs?per_page=1&_=${Date.now()}`, {cache: "no-store"}); if (!r.ok) return;
+  const run = (await r.json()).workflow_runs?.[0]; if (!run) return;
+  const st = {queued: "排队中", in_progress: "运行中", completed: run.conclusion === "success" ? "已完成" : run.conclusion === "cancelled" ? "已取消" : "运行失败"}[run.status] || run.status;
+  const el = $("radarRunInfo"); if (el) el.textContent = `云端任务状态：${st}（启动于 ${sast(run.created_at)}）。`;
+  if (run.status !== "completed" && Date.now() - new Date(run.created_at) < 90*60000) setTimeout(runStatus, 60000);
+} catch(e) {} }
 // 雷暴模式时自动请求（同一设备 55 分钟内最多一次；云端分析正在运行时不重复请求）
 function radarAuto(active) {
   if (!active || demo || !localStorage.getItem(TOK_KEY)) return;
   const running = RADAR && Date.now() - tSA(RADAR.written) < 8*60000 && RADAR.status === "ok";
-  if (!running && Date.now() - radarReqAt > 55*60000) radarRequest("雷暴模式自动启动");
+  if (!running && Date.now() - radarReqAt > 55*60000) radarRequest("雷暴模式自动启动").then(r => { if (!r.ok) $("radarLiveInfo").textContent = "自动启动云端雷达分析失败：" + r.msg; });
 }
 function radarTxt() { const R = radarFresh(); if (!R) {
     if (RADAR && RADAR.status === "stale" && Date.now() - tSA(RADAR.written) < 90*60000) return `<b>雷达</b>：雷达已停止更新（最新一帧 ${RADAR.frame?.slice(11) ?? "—"}），暂不参与判断。`;
@@ -1338,7 +1355,7 @@ function radarTxt() { const R = radarFresh(); if (!R) {
     (st.length ? "强回波：" + st.map(x => `${x.dbz.toFixed(0)} dBZ ${x.dir} ${x.dist.toFixed(0)} km${x.eta === 0 ? "（已在上游）" : x.eta != null ? `，约 ${x.eta} 分钟后进入上游` : x.spd ? `，移速约 ${x.spd} km/h，不经过上游` : ""}`).join("；") + "。" : "周边 80 km 内无 ≥40 dBZ 强回波。") +
     `<span class="note">（雷达距此约 150 km，弱降水可能偏小；本次云端分析运行至 ${R.until}）</span>`; }
 function radarInfo() { const el = $("radarLiveInfo"), b = $("btnRadarLive"); if (!el) return; const tok = localStorage.getItem(TOK_KEY);
-  b.disabled = !tok; b.title = tok ? "" : "需先在「记录与日志 → 在线同步」中设置 GitHub 令牌";
+  b.title = tok ? "" : "需先在「记录与日志 → 在线同步」中设置 GitHub 令牌";
   const R = RADAR, run = R && Date.now() - tSA(R.written) < 8*60000 && R.status === "ok";
   el.textContent = !tok ? "云端雷达分析需要 GitHub 令牌（与水情同步相同）。设置后，雷暴模式下会自动启动。" :
     run ? `云端雷达分析运行中，最新分析 ${R.written.slice(11, 16)}，预计运行至 ${R.until}。` :
@@ -1453,7 +1470,12 @@ function initLog() {
   $("btnSync").onclick = () => syncObs();
   loadCal(); setInterval(loadCal, 1800000); loadMetar(); setInterval(loadMetar, 600000);
   pollRadar(true); setInterval(() => pollRadar(), 90000); radarInfo();
-  $("btnRadarLive").onclick = async () => { $("btnRadarLive").disabled = true; const ok = await radarRequest("手动启动"); $("radarLiveInfo").textContent = ok ? "已请求云端雷达分析，通常 1–2 分钟内开始，之后每 3 分钟更新。" : "请求失败：请检查 GitHub 令牌（需要 Contents 读写权限）。"; setTimeout(() => { $("btnRadarLive").disabled = false; pollRadar(true); }, 90000); };
+  $("btnRadarLive").onclick = async () => { const b = $("btnRadarLive"); b.disabled = true; b.textContent = "正在请求…";
+    const r = await radarRequest("手动启动");
+    $("radarLiveInfo").textContent = r.ok ? "已请求云端雷达分析，通常 1–2 分钟内开始，之后每 3 分钟更新一次。" : "启动失败：" + r.msg;
+    if (!r.ok && !localStorage.getItem(TOK_KEY)) { $("logDet").open = true; }
+    b.textContent = "启动云端雷达分析（60 分钟）"; setTimeout(() => { b.disabled = false; pollRadar(true); }, r.ok ? 60000 : 3000); };
+  runStatus();
   setTimeout(askCheck, 5000); setInterval(askCheck, 1800000);
   if (!demo) setTimeout(() => syncObs(true), 4000);
 }
