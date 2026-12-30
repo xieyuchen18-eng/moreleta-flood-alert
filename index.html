@@ -39,7 +39,7 @@ h2{font-size:16px;margin:0 0 10px}
 #hero ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}#hero .nt{font-size:14px;opacity:.92;margin-top:8px}#hero .nt ul{margin:2px 0 0;font-size:13.5px;line-height:1.55}#hero .nt b{font-size:13px;letter-spacing:.05em}
 #ask[hidden]{display:none!important}#radarStat{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;border-left:4px solid #c0392b;font-size:14px;line-height:1.5}#radarStat[hidden]{display:none}
 .mini{margin-top:6px}.mini summary{cursor:pointer;font-size:13px;color:var(--mut)}.mini p{margin:6px 0 0}
-#metarLine:empty,#radarLine:empty{display:none}#radarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #7a3fb0;background:var(--water2);border-radius:6px}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
+#metarLine:empty,#radarLine:empty,#fcInfo:empty{display:none}#fcInfo{margin:4px 0 0}#probLeg[hidden]{display:none}#radarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #7a3fb0;background:var(--water2);border-radius:6px}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fact{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}
 .fact span{display:block;font-size:12.5px;opacity:.9}.fact b{font-size:22px;white-space:nowrap}.fact i{font-style:normal;font-size:13px;opacity:.9}
@@ -143,6 +143,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
         <div id="map"></div><canvas id="cv"></canvas>
         <div class="tl"><span>2 小时前</span><input type="range" id="slider" min="0" max="0" value="0" autocomplete="off" aria-label="卫星实况时次，最右为最新"><span>最新</span></div>
         <div class="tl fc"><span>预测</span><input type="range" id="fslider" min="0" max="0" value="0" autocomplete="off" aria-label="预测：现在到未来 6 小时"><span id="fend">+6 小时</span></div>
+        <p class="note" id="fcInfo"></p>
+        <div class="leg" id="probLeg" hidden><span>数值预报降水概率（该小时 ≥1 mm）：</span><span><i style="background:rgba(150,110,210,.35)"></i>10–30%</span><span><i style="background:rgba(130,80,200,.55)"></i>30–50%</span><span><i style="background:rgba(105,45,180,.72)"></i>50–70%</span><span><i style="background:rgba(80,20,150,.85)"></i>≥70%</span></div>
         <div class="tools">
           <button id="btnNear">住所附近</button>
           <button id="btnView">警戒范围全景</button>
@@ -420,23 +422,46 @@ async function fetchOM1() {   // Open-Meteo 数值预报：上游汇水区中心
   } catch(e) { return null; }
 }
 // 数值预报降水网格（Open-Meteo，多点一次请求），每小时最多取一次
-const GM = 9; let gridCache = null;
+const GM = 9, GMOD = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "ukmo_seamless", "meteofrance_seamless", "gem_seamless"]; let gridCache = null;
 async function fetchGrid(force) {
   const key = `${cfg.lat.toFixed(3)},${cfg.lon.toFixed(3)}`, now = Date.now();
-  if (!gridCache) try { gridCache = JSON.parse(localStorage.getItem("wpmGrid") || "null"); if (gridCache && gridCache.P[0].length !== GM*GM) gridCache = null; } catch(e) {}
+  if (!gridCache) try { gridCache = JSON.parse(localStorage.getItem("wpmGrid2") || "null"); if (gridCache && (!gridCache.M || gridCache.P[0].length !== GM*GM)) gridCache = null; } catch(e) {}
   if (!force && gridCache && gridCache.key === key && now - gridCache.at < 3600000 && gridCache.t.at(-1) > now + 4*3600000) return gridCache;
   const G = geo(), lats = [], lons = [];
   for (let j = 0; j < GM; j++) for (let i = 0; i < GM; i++) { lats.push((G.n - j*(G.n - G.s)/(GM-1)).toFixed(3)); lons.push((G.w + i*(G.e - G.w)/(GM-1)).toFixed(3)); }
   try {
     const d = await (await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({latitude: lats.join(","), longitude: lons.join(","),
-      hourly: "precipitation,weather_code", forecast_hours: 8, timezone: "GMT"}))).json();
+      hourly: "precipitation,weather_code", models: GMOD.join(","), forecast_hours: 8, timezone: "GMT"}))).json();
     const arr = Array.isArray(d) ? d : [d]; if (!arr[0]?.hourly) throw new Error(d.reason || "no data");
     const t = arr[0].hourly.time.map(x => new Date(x + ":00Z").getTime());    // 每小时值 = 截至该整点的前一小时累计
-    gridCache = {key, at: now, t, P: t.map((_, h) => arr.map(a => a.hourly.precipitation[h] || 0)), C: t.map((_, h) => arr.map(a => a.hourly.weather_code[h] || 0))};
-    try { localStorage.setItem("wpmGrid", JSON.stringify(gridCache)); } catch(e) {}
+    const mods = GMOD.filter(m => arr[0].hourly["precipitation_" + m]?.some(v => v != null));
+    const M = t.map((_, h) => mods.map(m => arr.map(a => a.hourly["precipitation_" + m][h] ?? 0)));
+    // P = 各模式平均雨量；C = 至少 2 个模式报雷暴的格点记为 95
+    gridCache = {key, at: now, t, mods, M, P: M.map(Mh => Mh[0].map((_, k) => Mh.reduce((s, m) => s + m[k], 0)/Mh.length)),
+      C: t.map((_, h) => arr.map(a => mods.filter(m => (a.hourly["weather_code_" + m]?.[h] || 0) >= 95).length >= 2 ? 95 : 0))};
+    try { localStorage.setItem("wpmGrid2", JSON.stringify(gridCache)); } catch(e) {}
     return gridCache;
   } catch(e) { console.warn("grid", e); return gridCache && gridCache.key === key ? gridCache : null; }
 }
+function probCanvas(pr) {   // 概率场：紫色由浅到深
+  const c = document.createElement("canvas"); c.width = c.height = N; const ctx = c.getContext("2d"), im = ctx.createImageData(N, N);
+  const st = [[10, [150,110,210], 90], [30, [130,80,200], 140], [50, [105,45,180], 185], [70, [80,20,150], 215]];
+  for (let i = 0; i < N*N; i++) { const v = pr[i]; let k = -1; for (let j = 0; j < 4; j++) if (v >= st[j][0]) k = j; if (k < 0) continue;
+    im.data[i*4] = st[k][1][0]; im.data[i*4+1] = st[k][1][1]; im.data[i*4+2] = st[k][1][2]; im.data[i*4+3] = st[k][2]; }
+  ctx.putImageData(im, 0, 0); return c; }
+function gridInterp(P) {   // 双线性插值（不分档）
+  const out = new Float32Array(N*N);
+  for (let y = 0; y < N; y++) { const gy = (y + .5)/N*(GM - 1), j = Math.min(GM - 2, Math.floor(gy)), fy = gy - j;
+    for (let x = 0; x < N; x++) { const gx = (x + .5)/N*(GM - 1), i = Math.min(GM - 2, Math.floor(gx)), fx = gx - i;
+      out[y*N+x] = P[j*GM+i]*(1-fx)*(1-fy) + P[j*GM+i+1]*fx*(1-fy) + P[(j+1)*GM+i]*(1-fx)*fy + P[(j+1)*GM+i+1]*fx*fy; } }
+  return out; }
+// 每个格点：6 个模式 × 周围 3×3 格点（约 60 km 范围）中 ≥1 mm 的比例 —— 对流落点不确定，用邻域概率代替单一模式的雨区
+function gridProb(Mh) { const pr = new Float32Array(GM*GM);
+  for (let j = 0; j < GM; j++) for (let i = 0; i < GM; i++) { let n = 0, c = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const jj = j + dj, ii = i + di; if (jj < 0 || ii < 0 || jj >= GM || ii >= GM) continue;
+      for (const m of Mh) { n++; if ((m[jj*GM+ii] || 0) >= 1) c++; } }
+    pr[j*GM+i] = n ? c/n*100 : 0; }
+  return pr; }
 function gridField(P) {   // 双线性插值到分析网格，并按图例分档
   const out = new Float32Array(N*N), band = v => v < .2 ? 0 : (PAL.find((p, i) => v < [2,4,7,10,15,20,25,30,40,50,1e9][i]) || PAL.at(-1))[3];
   for (let y = 0; y < N; y++) { const gy = (y + .5)/N*(GM - 1), j = Math.min(GM - 2, Math.floor(gy)), fy = gy - j;
@@ -445,7 +470,8 @@ function gridField(P) {   // 双线性插值到分析网格，并按图例分档
       out[y*N+x] = band(v); } }
   return out;
 }
-function demoGrid() { const t0 = Math.ceil(Date.now()/3600000)*3600000, G = geo(), t = Array.from({length: 8}, (_, h) => t0 + (h - 1)*3600000);
+function demoGrid() { const g = demoGrid0(); g.M = g.P.map(P => [0, 1, 2, 3, 4, 5].map(m => P.map((v, k) => v*(.4 + m*.25)*((k + m) % 3 ? 1 : .3)))); g.mods = GMOD; return g; }
+function demoGrid0() { const t0 = Math.ceil(Date.now()/3600000)*3600000, G = geo(), t = Array.from({length: 8}, (_, h) => t0 + (h - 1)*3600000);
   const [hx, hy] = [(GM-1)/2, (GM-1)/2];
   return {t, P: t.map((_, h) => Array.from({length: GM*GM}, (_, k) => { const i = k % GM, j = Math.floor(k/GM), cx = hx - 2 + h*.6, cy = hy + 2 - h*.6;
     return Math.max(0, 18*Math.exp(-((i-cx)**2 + (j-cy)**2)/3) - h*1.5); })), C: t.map((_, h) => Array.from({length: GM*GM}, (_, k) => { const i = k % GM, j = Math.floor(k/GM);
@@ -472,6 +498,22 @@ function demoSat() {   // 约堡方向来的雷暴，45 km/h 向东北移动
 }
 
 // ---------------- 分析
+function blur(a, r, sc) {   // 可分离方框平滑，r 为半径（像素），sc 为强度系数
+  if (r < 1) { if (sc === 1) return a; const o = new Float32Array(N*N); for (let i = 0; i < N*N; i++) o[i] = a[i]*sc; return o; }
+  const t = new Float32Array(N*N), o = new Float32Array(N*N), w = 2*r + 1;
+  for (let y = 0; y < N; y++) { let acc = 0; const row = y*N;
+    for (let x = -r; x <= r; x++) acc += a[row + Math.min(N - 1, Math.max(0, x))];
+    for (let x = 0; x < N; x++) { t[row + x] = acc/w; acc += a[row + Math.min(N - 1, x + r + 1)] - a[row + Math.max(0, x - r)]; } }
+  for (let x = 0; x < N; x++) { let acc = 0;
+    for (let y = -r; y <= r; y++) acc += t[Math.min(N - 1, Math.max(0, y))*N + x];
+    for (let y = 0; y < N; y++) { o[y*N + x] = acc/w*sc; acc += t[Math.min(N - 1, y + r + 1)*N + x] - t[Math.max(0, y - r)*N + x]; } }
+  return o; }
+function fcInfo(fr) {
+  if (!fr.src) return "";
+  if (fr.prob) return `${GRID?.mods?.length || 6} 个全球模式综合：图中颜色为该小时降水 ≥1 mm 的概率（每个格点取周围约 60 km 内各模式的结果）。数值模式无法准确预报单个雷暴的位置，此时段请以概率和「对流天气展望」为参考，不宜理解为具体雨区。`;
+  const k = A.skill, sk = k && k.ext != null ? `外推检验：30 分钟前的外推与当前实况的重合度为 ${Math.round(k.ext*100)}%（假定雨区不动为 ${k.per != null ? Math.round(k.per*100) + "%" : "—"}）。` : "";
+  const gr = A.growth, gt = gr >= 1.01 ? "雨区总体增强" : gr <= .9 ? "雨区总体减弱" : "雨区强度基本稳定";
+  return `卫星外推：雨区按移动矢量平移，强度按近 30 分钟变化调整（${gt}，每 10 分钟 ×${gr.toFixed(2)}）；时效越长雨区越平滑，表示位置误差增大。${sk}60 分钟后改用数值预报概率。`; }
 function shift(a, dy, dx) { const o = new Float32Array(N*N);
   for (let y = 0; y < N; y++) { const sy = y - dy; if (sy < 0 || sy >= N) continue;
     for (let x = 0; x < N; x++) { const sx = x - dx; if (sx >= 0 && sx < N) o[y*N+x] = a[sy*N+sx]; } }
@@ -517,15 +559,28 @@ function analyse(S) {
     if (now[i] > fan[b].max) { fan[b].max = now[i]; fan[b].b = bHome[i]; } if (now[i] >= cfg.rateY) fan[b].heavy += k*k; if (light[i] >= 2) { fan[b].li++; if (fan[b].lb == null) fan[b].lb = bHome[i]; }
   }
   let liCatch = 0; for (const i of catch_) if (light[i] >= 2) liCatch++;
-  const st = frames.length >= 3 ? 2 : 1, mv = motion(frames.at(-1-st).rate, now, st);
+  // 移动矢量：用 20 分钟和 30 分钟两个间隔分别估计后平均，减少单次匹配的跳动
+  const mvs = [2, 3].filter(st => frames.length > st).map(st => motion(frames.at(-1-st).rate, now, st)).filter(m => m.conf > .15);
+  const mv = mvs.length ? {vy: mvs.reduce((s, m) => s + m.vy, 0)/mvs.length, vx: mvs.reduce((s, m) => s + m.vx, 0)/mvs.length, conf: Math.max(...mvs.map(m => m.conf))}
+    : motion(frames.at(-1-(frames.length >= 3 ? 2 : 1)).rate, now, frames.length >= 3 ? 2 : 1);
   const speed = Math.hypot(mv.vy, mv.vx)*k*6, heading = (Math.atan2(mv.vx, -mv.vy)*180/Math.PI + 360) % 360;
   const fc = []; let fc30 = 0, fc1h = 0, fcPeak = 0, eta = null;
+  // 外推改进：① 按近 30 分钟 100 km 内总雨量的增减估计雷暴生消（每 10 分钟乘 g，限制在 0.75–1.05）；
+  //           ② 随预报时效加大平滑半径（约每 10 分钟 3 km 的位置误差），图上呈现为逐渐变淡、变宽的雨区，平均雨量即期望值。
+  const vol = f => { let v = 0; for (let i = 0; i < N*N; i++) if (dHome[i] <= 100) v += f[i]; return v; };
+  const v0 = vol(now), v3 = frames.length > 3 ? vol(frames.at(-4).rate) : v0;
+  const g = v3 > 50 ? Math.max(.75, Math.min(1.05, Math.pow(Math.max(v0, 1)/v3, 1/3))) : .92;
   for (let s = 1; s <= 6; s++) {
-    const r = shift(now, Math.round(mv.vy*s), Math.round(mv.vx*s)), m = mean(r), p = max(r);
+    const r0 = shift(now, Math.round(mv.vy*s), Math.round(mv.vx*s)), sc = Math.pow(g, s), r = blur(r0, Math.round(s*4/(k/.73)), sc), m = mean(r), p = max(r0)*sc;
     fc1h += m*dt; if (s <= 3) fc30 += m*dt; fcPeak = Math.max(fcPeak, p);
-    if (eta == null && frac(r) >= .1) eta = s*10;
+    if (eta == null && frac(r0) >= .1 && sc > .6) eta = s*10;
     fc.push({t: tl + s*600000, mean: m, rate: r});
   }
+  // 外推检验：用 30 分钟前的实况和当时的移动矢量外推到现在，与实况比较（≥1 mm/h，住所 80 km 内）
+  let skill = null;
+  if (frames.length >= 7) { const p0 = frames.at(-4).rate, mvp = motion(frames.at(-6).rate, p0, 2), fx = shift(p0, Math.round(mvp.vy*3), Math.round(mvp.vx*3));
+    const csi = f => { let h = 0, m = 0, fa = 0; for (let i = 0; i < N*N; i++) { if (dHome[i] > 80) continue; const o = now[i] >= 1, q = f[i] >= 1; if (o && q) h++; else if (o) m++; else if (q) fa++; } return h + m + fa >= 30 ? h/(h + m + fa) : null; };
+    skill = {ext: csi(fx), per: csi(p0)}; }
   if (frac(now) >= .1) eta = 0;
   if (nearRain && mv.conf > .2 && speed > 5) {      // 最近强降水是否朝我家来：速度在"指向我家"方向上的分量
     const toward = speed*Math.cos(rad(heading - ((nearRain.b + 180) % 360)));
@@ -558,7 +613,7 @@ function analyse(S) {
   const nb30 = nbh(.25), nb60 = nbh(.75);
   const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无降水" : Math.max(...rtr.map(x => x.mx)) < 5 ? "仅有零星小雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "基本稳定";
   return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F, ltr, liRate, liEta, rtr, rainTrend,
-          maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length, nb30, nb60};
+          maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length, nb30, nb60, skill, growth: g};
 }
 function decide(a, om) { return decide0(a, om); }
 function decide0(a, om) {
@@ -615,7 +670,8 @@ let map = null, ov = null, liLayer = null, deco = null, water = null, homeMk = n
 function fieldCanvas(rate) {
   const c = document.createElement("canvas"); c.width = c.height = N;
   const ctx = c.getContext("2d"), im = ctx.createImageData(N, N);
-  for (let i = 0; i < N*N; i++) { const v = rate[i]; if (v > 0) { const p = PAL.find(p => p[3] === v) || PAL[0];
+  const UP = [2,4,7,10,15,20,25,30,40,50,1e9];   // 连续值（外推衰减、平滑后）按图例分档
+  for (let i = 0; i < N*N; i++) { const v = rate[i]; if (v >= .5) { const p = PAL.find(p => p[3] === v) || PAL[UP.findIndex(u => v < u)] || PAL.at(-1);
       im.data[i*4] = p[0]; im.data[i*4+1] = p[1]; im.data[i*4+2] = p[2]; im.data[i*4+3] = 165; } }
   ctx.putImageData(im, 0, 0); return c;
 }
@@ -698,10 +754,11 @@ function drawFrame(i) {
   if (!S || !A) return; curFrame = i;
   const all = [...S.frames.map(f => ({t: f.t, rate: f.rate})), ...STEPS];
   const fr = all[i], isLast = i === S.frames.length - 1;
+  $("probLeg").hidden = !fr.prob; $("fcInfo").innerHTML = fcInfo(fr);
   $("ftime").textContent = fr.src ? `${fr.lead} · ${tstr(fr.t)} ${fr.src}` : `${tstr(fr.t)} ${isLast ? "最新卫星实况" : "卫星实况"} · 闪电：${isLast ? `${tstr(S.tL - 1800000)}–${tstr(S.tL)}` : `${tstr(fr.t - 600000)}–${tstr(fr.t)}`}`;
-  const c = fieldCanvas(fr.rate), G = S.G, liT = isLast ? S.tL : fr.t, liW = isLast ? 1800000 : 600000, bolts = fr.src ? (fr.bolts || []) : boltCells(S, G, liT);
+  const c = fr.prob ? probCanvas(fr.prob) : fieldCanvas(fr.rate), G = S.G, liT = isLast ? S.tL : fr.t, liW = isLast ? 1800000 : 600000, bolts = fr.src ? (fr.bolts || []) : boltCells(S, G, liT);
   if (map) {
-    if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: .85}).addTo(map);
+    if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: fr.prob ? 1 : .85}).addTo(map);
     if (!liLayer) liLayer = L.layerGroup().addTo(map); liLayer.clearLayers();
     const lc = fr.src ? null : lightCanvas(S, liT, liW); if (lc) L.imageOverlay(lc.toDataURL(), [[G.s, G.w], [G.n, G.e]], {interactive: false}).addTo(liLayer);
     const icons = {};
@@ -948,7 +1005,9 @@ function render(om, D) {
     GRID.t.forEach((te, h) => { const lead = (te - nowT)/3600000; if (te <= tObs + 3600000 + 60000 || lead > 6.6) return;
       const bolts = []; GRID.C[h].forEach((c, k) => { if (c >= 95) bolts.push({ll: [S.G.n - Math.floor(k/GM)*(S.G.n - S.G.s)/(GM-1), S.G.w + (k % GM)*(S.G.e - S.G.w)/(GM-1)],
         x: (k % GM)/(GM-1)*N, y: Math.floor(k/GM)/(GM-1)*N}); });
-      STEPS.push({t: te, rate: gridField(GRID.P[h]), src: `数值预报（${tstr(te - 3600000)}–${tstr(te)} 雨量）`, lead: `约 +${Math.max(1, Math.round(lead))} 小时`, bolts}); }); }
+      const pr = GRID.M ? gridInterp(gridProb(GRID.M[h])) : null;
+      STEPS.push({t: te, rate: pr ? null : gridField(GRID.P[h]), prob: pr, src: pr ? `数值预报降水概率（${tstr(te - 3600000)}–${tstr(te)}）` : `数值预报（${tstr(te - 3600000)}–${tstr(te)} 雨量）`,
+        lead: `约 +${Math.max(1, Math.round(lead))} 小时`, bolts}); }); }
   $("fslider").max = STEPS.length; $("fslider").value = 0;
   $("fend").textContent = STEPS.length ? STEPS.at(-1).lead.replace("约 ", "") : "—";
   drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); renderOutlook(); renderNow(om); lastOM = om;
