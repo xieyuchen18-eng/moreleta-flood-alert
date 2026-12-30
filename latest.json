@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30 13:11",
+ "updated": "2026-12-30 20:32",
  "metar": [
   {
    "id": "FAWK",
@@ -38,5 +38,5 @@
    "raw": "METAR FALA 301100Z 30007KT 230V330 CAVOK 31/15 Q1022 NOSIG"
   }
  ],
- "radar_last": "2026-12-30 13:09"
+ "radar_last": "2026-12-30 20:30"
 }

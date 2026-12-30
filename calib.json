@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-30 13:18",
- "n_log_rows": 1313,
+ "updated": "2026-12-30 20:36",
+ "n_log_rows": 1357,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -30,75 +30,75 @@
  },
  "models": {
   "enough": true,
-  "n_blocks": 33,
-  "n_rain_blocks": 16,
-  "bias_factor": 2.5,
+  "n_blocks": 34,
+  "n_rain_blocks": 17,
+  "bias_factor": 2.31,
   "per_model": {
    "ECMWF": {
-    "n": 33,
-    "n_rain": 16,
-    "mae": 2.7,
-    "bias": -2.08,
+    "n": 34,
+    "n_rain": 17,
+    "mae": 2.56,
+    "bias": -1.93,
     "hit": 6,
     "miss": 7,
     "false": 1,
     "csi": 0.43,
-    "w": 1.24
+    "w": 1.25
    },
    "GEM": {
-    "n": 33,
-    "n_rain": 16,
-    "mae": 2.89,
-    "bias": -2.55,
+    "n": 34,
+    "n_rain": 17,
+    "mae": 2.82,
+    "bias": -2.31,
     "hit": 7,
     "miss": 6,
-    "false": 0,
-    "csi": 0.54,
-    "w": 1.3
+    "false": 1,
+    "csi": 0.5,
+    "w": 1.23
    },
    "GFS": {
-    "n": 33,
-    "n_rain": 16,
-    "mae": 4.17,
-    "bias": -3.53,
+    "n": 34,
+    "n_rain": 17,
+    "mae": 3.92,
+    "bias": -3.32,
     "hit": 1,
     "miss": 12,
     "false": 0,
     "csi": 0.08,
-    "w": 0.52
+    "w": 0.53
    },
    "ICON": {
-    "n": 33,
-    "n_rain": 16,
-    "mae": 3.65,
-    "bias": -2.82,
+    "n": 34,
+    "n_rain": 17,
+    "mae": 3.45,
+    "bias": -2.64,
     "hit": 6,
     "miss": 7,
     "false": 1,
     "csi": 0.43,
-    "w": 0.94
+    "w": 0.95
    },
    "UKMO": {
-    "n": 33,
-    "n_rain": 16,
-    "mae": 3.29,
-    "bias": -2.28,
+    "n": 34,
+    "n_rain": 17,
+    "mae": 3.1,
+    "bias": -2.14,
     "hit": 8,
     "miss": 5,
     "false": 0,
     "csi": 0.62,
-    "w": 1.24
+    "w": 1.27
    },
    "法国": {
-    "n": 33,
-    "n_rain": 16,
-    "mae": 3.84,
-    "bias": -2.1,
+    "n": 34,
+    "n_rain": 17,
+    "mae": 3.62,
+    "bias": -1.97,
     "hit": 4,
     "miss": 9,
     "false": 1,
     "csi": 0.29,
-    "w": 0.76
+    "w": 0.77
    }
   },
   "ens_reliability": [
@@ -112,9 +112,9 @@
    {
     "from": 20,
     "to": 50,
-    "n": 4,
-    "forecast": 36,
-    "observed": 50
+    "n": 5,
+    "forecast": 33,
+    "observed": 40
    },
    {
     "from": 50,
