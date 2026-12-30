@@ -1308,11 +1308,14 @@ function radarFresh() { if (demo || !RADAR || !RADAR.frame || !/ok|ended|quiet/.
 async function pollRadar(force) {
   if (demo) return; const tok = localStorage.getItem(TOK_KEY);
   const hot = force || (A && (A.ltr?.at(-1)?.dh ?? 99) <= 50) || (RADAR && Date.now() - tSA(RADAR.written) < 70*60000);
-  if (!hot && (radarPollN++ % 7)) return;   // 平时约每 10 分钟查一次，雷暴期间每 90 秒
+  const n = radarPollN++; if (!hot && n % 7) return;   // 平时约每 10 分钟查一次，雷暴期间每 90 秒
+  if (!tok && !force && n % 2) return;   // 无令牌时走 GitHub 公共接口（每小时 60 次上限），每 3 分钟一次
   try {
     let j = null;
     if (tok) { const r = await fetch(`https://api.github.com/repos/${repo}/contents/radar_now.json?ref=logs&_=${Date.now()}`, {headers: {Authorization: "Bearer " + tok, Accept: "application/vnd.github.raw+json"}, cache: "no-store"}); if (r.ok) j = await r.json(); }
-    else { const r = await fetch(`${RAW}radar_now.json?_=${Math.floor(Date.now()/60000)}`); if (r.ok) j = await r.json(); }
+    else { // raw.githubusercontent.com 有数分钟缓存，实时数据改走 GitHub 公共接口；超出次数上限时退回 raw
+      const r = await fetch(`https://api.github.com/repos/${repo}/contents/radar_now.json?ref=logs&_=${Date.now()}`, {headers: {Accept: "application/vnd.github.raw+json"}, cache: "no-store"});
+      if (r.ok) j = await r.json(); else { const q = await fetch(`${RAW}radar_now.json?_=${Math.floor(Date.now()/60000)}`); if (q.ok) j = await q.json(); } }
     if (j && (!RADAR || j.written !== RADAR.written)) { RADAR = j; radarStat(); radarInfo(); if (A && lastOMv) { const D = decide(A, lastOMv); render(lastOMv, D); await alertUser(D); } }
   } catch(e) {}
 }
@@ -1339,7 +1342,7 @@ async function runStatus() { try {
   const run = (await r.json()).workflow_runs?.[0]; if (!run) return;
   const st = {queued: "排队中", in_progress: "运行中", completed: run.conclusion === "success" ? "已完成" : run.conclusion === "cancelled" ? "已取消" : "运行失败"}[run.status] || run.status;
   const el = $("radarRunInfo"); if (el) el.textContent = `云端任务状态：${st}（启动于 ${sast(run.created_at)}）。`;
-  if (run.status !== "completed" && Date.now() - new Date(run.created_at) < 90*60000) setTimeout(runStatus, 60000);
+  if (run.status !== "completed" && Date.now() - new Date(run.created_at) < 90*60000) setTimeout(runStatus, 180000);
 } catch(e) {} }
 // 雷暴模式时自动请求（同一设备 55 分钟内最多一次；云端分析正在运行时不重复请求）
 function radarAuto(active) {
