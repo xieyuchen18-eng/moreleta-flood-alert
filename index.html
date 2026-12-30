@@ -512,7 +512,7 @@ function fcInfo(fr) {
   if (!fr.src) return "";
   if (fr.prob) return `${GRID?.mods?.length || 6} 个全球模式综合：图中颜色为该小时降水 ≥1 mm 的概率（每个格点取周围约 60 km 内各模式的结果）。数值模式无法准确预报单个雷暴的位置，此时段请以概率和「对流天气展望」为参考，不宜理解为具体雨区。`;
   const k = A.skill, sk = k && k.ext != null ? `外推检验：30 分钟前的外推与当前实况的重合度为 ${Math.round(k.ext*100)}%（假定雨区不动为 ${k.per != null ? Math.round(k.per*100) + "%" : "—"}）。` : "";
-  const gr = A.growth, gt = gr >= 1.01 ? "雨区总体增强" : gr <= .9 ? "雨区总体减弱" : "雨区强度基本稳定";
+  const gr = A.growth, gt = A.growthDef ? "周边降水较少，按一般衰减处理" : gr >= 1.01 ? "雨区总体增强" : gr <= .9 ? "雨区总体减弱" : "雨区强度基本稳定";
   return `卫星外推：雨区按移动矢量平移，强度按近 30 分钟变化调整（${gt}，每 10 分钟 ×${gr.toFixed(2)}）；时效越长雨区越平滑，表示位置误差增大。${sk}60 分钟后改用数值预报概率。`; }
 function shift(a, dy, dx) { const o = new Float32Array(N*N);
   for (let y = 0; y < N; y++) { const sy = y - dy; if (sy < 0 || sy >= N) continue;
@@ -613,7 +613,7 @@ function analyse(S) {
   const nb30 = nbh(.25), nb60 = nbh(.75);
   const rainTrend = rtr.at(-1)?.vol < 20 ? "周边基本无降水" : Math.max(...rtr.map(x => x.mx)) < 5 ? "仅有零星小雨" : vtr > .3 ? "增强" : vtr < -.3 ? "减弱" : "基本稳定";
   return {tl, obs30, obs1h, obs2h, peak, fc30, fc1h, fcPeak, eta, speed, heading, conf: mv.conf, mv, past, fc, fan, liCatch, F, ltr, liRate, liEta, rtr, rainTrend,
-          maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length, nb30, nb60, skill, growth: g};
+          maxNow: max(now), fracNow: frac(now), nearRain, nearLi, ncatch: catch_.length, nb30, nb60, skill, growth: g, growthDef: !(v3 > 50)};
 }
 function decide(a, om) { return decide0(a, om); }
 function decide0(a, om) {
