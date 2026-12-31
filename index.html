@@ -1270,7 +1270,7 @@ function uaSummary() {   // 你家上空的高空形势自动解读
   else pts.push("高空气流平直，无明显槽脊");
   if (z12W < z - 25) plus.push("未来 12 小时槽线继续东移");
   if (t5 <= -12) { pts.push(`500 hPa 偏冷（最低约 ${t5.toFixed(0)}°C），上冷下暖，大气不稳定`); add(1, "高空冷"); } else if (t5 >= -6) { pts.push(`500 hPa 偏暖（约 ${t5.toFixed(0)}°C），抑制对流`); add(-1, "高空暖"); }
-  if (capeMax >= 1500) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg（${uaFmt(uaData.t[capeH], {day: "numeric"})}日 ${tstr(uaData.t[capeH])} 前后），能量充足`); add(2, "CAPE"); }
+  if (capeMax >= 1500) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg（${uaFmt(uaData.t[capeH], {day: "numeric"})} ${tstr(uaData.t[capeH])} 前后），能量充足`); add(2, "CAPE"); }
   else if (capeMax >= 600) { pts.push(`CAPE 最高约 ${capeMax.toFixed(0)} J/kg，具备一定对流能量`); add(1, "CAPE"); } else pts.push(`CAPE 较低（最高约 ${capeMax.toFixed(0)} J/kg）`);
   if (liMin <= -3) { pts.push(`抬升指数最低 ${liMin.toFixed(0)}，明显不稳定`); add(1, "LI"); }
   if (rh >= 70) { pts.push(`700 hPa 湿度约 ${rh.toFixed(0)}%，中层水汽充足`); add(1, "水汽"); } else if (rh < 40) { pts.push(`中层偏干（${rh.toFixed(0)}%）`); add(-1, "偏干"); }
