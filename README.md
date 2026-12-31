@@ -69,3 +69,15 @@ Windows 也可以双击 `monitor/start_monitor_windows.bat`。每 3 分钟检查
 ## 许可
 
 MIT
+
+## 云端报警（网页关闭时也能推送）
+
+`cloud/alert-worker.js` 是一个 Cloudflare Worker：每 10 分钟检查上游卫星雨量、雷暴单体和（如有）雷达分析，达到等级时通过 [ntfy](https://ntfy.sh) 推送到手机。
+
+1. 手机安装 ntfy，订阅一个不易猜到的主题名（相当于密码，请勿公开）。
+2. 在 Cloudflare 控制台新建 Worker，将 `cloud/alert-worker.js` 全文粘贴并部署。
+3. Settings → Variables and Secrets：添加 Secret `NTFY_TOPIC`。选填 `MIN_LEVEL`（1 黄 / 2 橙 / 3 红，默认 1）、`NTFY_TOKEN`。
+4. Settings → Triggers → Cron Triggers：`*/10 * * * *`。
+5. 打开 `Worker 网址/test?key=主题名`，手机应收到"测试推送"。
+
+每天 07:00 会收到一条低优先级的"云端监测正常"；某天没有收到时，请检查 Worker。
