@@ -127,7 +127,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .bolt span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#1b1b1b;border:2px solid #ffd400;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.5);line-height:1}
 .bolt.l3 span{background:#b00000;border-color:#fff200}
 .lbl{background:none;border:none;box-shadow:none;font-weight:600;color:#0b3d5c;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
-@media(max-width:600px){.hide-m{display:none}.hd{gap:8px}.chips{gap:5px;flex-wrap:nowrap}.chip{font-size:11px;padding:3px 8px}main{padding-top:12px;gap:12px}.card{padding:14px}
+@media(max-width:600px){.hide-m{display:none}#tripCard #tripTbl,#tripCard .rtT,.tuT{font-size:13px}#tripTbl td,#tripTbl th,.rtT td,.rtT th,.tuT td,.tuT th{padding-left:2px;padding-right:2px}#tripTbl .note,.rtT .note{font-size:12px}.hd{gap:8px}.chips{gap:5px;flex-wrap:nowrap}.chip{font-size:11px;padding:3px 8px}main{padding-top:12px;gap:12px}.card{padding:14px}
 .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#uaTabs,#tuTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#tripTabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs button{padding:0 4px;font-size:14px}#tripTabs button{font-size:13px}
 .herobtn,#mapPane>.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.herobtn button{padding:0 6px}.sub{gap:5px}.sub button{padding:0 10px;font-size:13.5px}#homeBar{padding:7px 10px;font-size:13.5px}
 .rtD{flex:1 0 100%;display:flex;align-items:center;gap:6px;white-space:nowrap}#tripCard #rtDep{flex:1;width:auto}#rtDir,#rtLoc{flex:1 1 auto}.cmp{gap:3px}.cmp button{font-size:11px;height:86px}.tripHero .fact{padding:9px 8px}.tripHero .fact span{font-size:11.5px;line-height:1.35}.tripHero .fact i{display:block;font-size:12px}}
@@ -1182,7 +1182,7 @@ function render(om, D) {
   drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); renderOutlook(); renderNow(om); lastOM = om;
   const ago = t => Math.round((Date.now() - t)/60000), chip = (txt, old) => `<span class="chip${old ? " old" : ""}">${txt}</span>`;
   $("chips").innerHTML = demo ? chip("演示模式", true) :
-    chip(`卫星降水 ${tstr(A.tl)} · ${ago(A.tl)} 分钟前`, ago(A.tl) > 45) + chip(`闪电 ${tstr(S.tL)} · ${ago(S.tL)} 分钟前`, ago(S.tL) > 30) + chip(`更新 ${tstr(Date.now())}<span class="hide-m">（南非时间）</span>`);
+    chip(`<span class="hide-m">卫星</span>降水 ${tstr(A.tl)} · ${ago(A.tl)} 分钟前`, ago(A.tl) > 45) + chip(`闪电 ${tstr(S.tL)} · ${ago(S.tL)} 分钟前`, ago(S.tL) > 30) + chip(`更新 ${tstr(Date.now())}<span class="hide-m">（南非时间）</span>`);
 }
 
 // ---------------- 警报
@@ -1924,7 +1924,7 @@ function tripRender(err) {
   if (!days.includes(tripDay)) tripDay = tripHr(Date.now()) >= 18 && days[1] ? days[1] : days[0];
   const lab = d => { const n = Math.round((new Date(d) - new Date(tripDate(Date.now())))/864e5); return `${["今天", "明天", "后天"][n] || ""} ${+d.slice(5, 7)}/${+d.slice(8)}`.trim(); };
   const B = tripBlocks(F, tripDay), hh = h => String(h).padStart(2, "0"), tv = b => b.th >= 3 || (b.th >= 2 && b.p1 >= 40) || (b.cape >= 800 && b.p1 >= 40)   /* 部分模式不直接输出雷暴，再参考对流能量 */, ft = B.find(tv), wet = B.reduce((a, b) => b.p1 > a.p1 ? b : a, B[0]), g = Math.max(...B.map(b => b.gust || 0)), p10 = Math.max(...B.map(b => b.p10));
-  const tot = B.reduce((s, b) => s + b.med, 0), wx = b => b.p1 < 20 && b.th < 2 ? "基本无雨" : tv(b) ? (b.p10 >= 20 ? "较强雷阵雨" : "雷阵雨") : b.p1 >= 50 ? "阵雨" : "可能有零星阵雨";
+  const tot = B.reduce((s, b) => s + b.med, 0), wx = b => b.p1 < 20 && b.th < 2 ? "基本无雨" : tv(b) ? (b.p10 >= 20 ? "较强雷阵雨" : "雷阵雨") : b.p1 >= 50 ? "阵雨" : "零星阵雨";
   const mt = !!TRIP.mt, tips = [!mt ? (ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始，期间尽量留在室内，驾车避开低洼积水路段。` : "多数模式未预报雷暴。") : ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始。${ft.h <= 9 ? "雷雨开始较早，当天不宜安排山脊或长线徒步；" : "山区徒步宜在此之前返回低处；"}听到雷声时离开山脊、孤立树木和水边。` : "多数模式未预报雷暴，但山区午后仍可能出现局地对流。"];
   if (p10 >= 15) tips.push(`3 小时内强降水（≥10 mm）概率最高 ${p10}%，${mt ? "山涧可能迅速上涨，请勿涉水过河；山路可能湿滑或有落石。" : "低洼路段可能积水，请预留出行时间，切勿驾车涉水。"}`);
   if (g >= 50) tips.push(`最大阵风约 ${Math.round(g)} km/h，${mt ? "山脊及高处" : "户外活动及航班出行"}请留意大风。`);
