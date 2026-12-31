@@ -1,6 +1,6 @@
 {
- "updated": "2026-12-30 20:36",
- "n_log_rows": 1357,
+ "updated": "2026-12-31 02:00",
+ "n_log_rows": 1389,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -8,14 +8,14 @@
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 136
+  "n_radar_rows": 146
  },
  "light_rain": {
-  "n": 354,
+  "n": 369,
   "cut": 2,
   "c1": {
-   "n": 39,
-   "hit": 0.15
+   "n": 46,
+   "hit": 0.13
   },
   "c3": {
    "n": 7,
