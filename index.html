@@ -180,8 +180,8 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 
   <section class="card" id="tripCard">
     <h2>外地临时预报</h2>
-    <p class="note" style="margin:-4px 0 0">出行时查看其他地点，不影响住所的预警。</p>
-    <div class="tools"><select id="tripSel" aria-label="选择外地地点"></select><input id="tripQ" placeholder="或搜索英文地名" aria-label="搜索地名"><button id="tripGo">搜索</button><button id="tripClose" hidden>结束外地预报</button></div>
+    <p class="note" style="margin:-4px 0 0">出行、出差时临时选择地点查看，不影响住所的预警。所选地点 7 天后自动结束，并保留在「最近使用」中。</p>
+    <div class="tools"><select id="tripSel" aria-label="选择外地地点"></select><input id="tripQ" placeholder="或搜索地名（全球）" aria-label="搜索地名"><button id="tripGo">搜索</button><button id="tripClose" hidden>结束外地预报</button></div>
     <div class="tools" id="tripRes" aria-live="polite"></div>
     <div id="tripBody"></div>
   </section>
@@ -1579,24 +1579,29 @@ async function askCheck() { if (demo) return; const box = $("ask");
       box.innerHTML = `<p>${b.dataset.s ? "已记录，将用于校准预警标准。" : "已忽略本次降水过程。"}</p>`; setTimeout(() => box.hidden = true, 4000); });
   } catch(e) { box.hidden = true; }
 }
-// ---------------- 外地临时预报：出行时查看另一地点的 9 模式 + 集合预报与卫星实况；不影响住所的预警，7 天后自动清除
-const TRIP_KEY = "wpmTrip", TRIP_PLACES = [["德拉肯斯堡（龙山）", [
+// ---------------- 外地临时预报（长期保留的栏目，供出行、出差时临时选择地点）：9 模式 + 集合预报与卫星实况，按当地时间显示
+// 不影响住所的预警；所选地点 7 天后自动结束，但保留在「最近使用」中
+const TRIP_KEY = "wpmTrip", TRIP_RECENT = "wpmTripRecent", TRIP_MT = "德拉肯斯堡（龙山）", TRIP_PLACES = [["南非城市", [
+  ["约翰内斯堡", -26.200, 28.040], ["开普敦", -33.920, 18.420], ["德班", -29.860, 31.020], ["伊丽莎白港（Gqeberha）", -33.960, 25.600], ["布隆方丹", -29.120, 26.210],
+  ["东伦敦", -33.010, 27.910], ["内尔斯普雷特（Mbombela）", -25.470, 30.980], ["波罗克瓦尼", -23.900, 29.450], ["金伯利", -28.740, 24.770], ["勒斯滕堡", -25.670, 27.240]]], [TRIP_MT, [
   ["Royal Natal / 圆形剧场", -28.710, 28.930], ["Sentinel 停车场（圆形剧场山顶步道）", -28.727, 28.888], ["Cathedral Peak", -28.945, 29.205],
   ["Champagne Valley / Monk's Cowl", -29.050, 29.400], ["Injisuthi", -29.120, 29.440], ["Giant's Castle", -29.270, 29.520],
   ["Underberg / Himeville", -29.790, 29.500], ["Sani Pass 山顶", -29.585, 29.287]]], ["姆普马兰加", [["Graskop（Blyde River 峡谷）", -24.930, 30.840]]]];
 let TRIP = null, tripF = null, tripL = null, tripDay = null, tripSeq = 0;
-const tripDate = t => new Date(t + 7200000).toISOString().slice(0, 10), tripHr = t => new Date(t + 7200000).getUTCHours();
+const tripOff = () => tripF?.off ?? 7200000, tripISO = t => new Date(t + tripOff()).toISOString(), tripDate = t => tripISO(t).slice(0, 10), tripHr = t => +tripISO(t).slice(11, 13), tripHM = t => tripISO(t).slice(11, 16);
 async function tripForecast(p) {
-  const base = {latitude: p.lat, longitude: p.lon, timezone: "Africa/Johannesburg", forecast_days: 4}, T = x => new Date(x + ":00+02:00").getTime();
+  const base = {latitude: p.lat, longitude: p.lon, timezone: "GMT", forecast_days: 5}, T = x => new Date(x + ":00Z").getTime();
   const q = (host, o) => fetch(host + "?" + new URLSearchParams({...base, ...o})).then(r => r.json()), F = "https://api.open-meteo.com/v1/forecast";
-  const [m, w, e] = await Promise.all([q(F, {hourly: "precipitation,weather_code,cape", models: OUT_MODELS.map(x => x[0]).join(",")}),
-    q(F, {hourly: "temperature_2m,wind_gusts_10m"}), q("https://ensemble-api.open-meteo.com/v1/ensemble", {hourly: "precipitation", models: ENS_MODELS}).catch(() => null)]);
+  const [m, w, z, e] = await Promise.all([q(F, {hourly: "precipitation,weather_code,cape", models: OUT_MODELS.map(x => x[0]).join(",")}),
+    q(F, {hourly: "temperature_2m,wind_gusts_10m"}), q(F, {timezone: "auto", current: "temperature_2m"}).catch(() => null), q("https://ensemble-api.open-meteo.com/v1/ensemble", {hourly: "precipitation", models: ENS_MODELS}).catch(() => null)]);
   if (!m.hourly) throw new Error(m.reason || "暂未获取到预报数据");
   const mod = OUT_MODELS.map(([k, n]) => ({n, p: m.hourly["precipitation_" + k], c: m.hourly["weather_code_" + k] || [], cape: m.hourly["cape_" + k] || []})).filter(x => x.p?.some(v => v != null));
-  return {at: Date.now(), t: m.hourly.time.map(T), mod, elev: w.elevation, wt: (w.hourly?.time || []).map(T), temp: w.hourly?.temperature_2m || [], gust: w.hourly?.wind_gusts_10m || [],
+  if (z?.utc_offset_seconds == null) throw new Error("暂未获取到当地时区");
+  return {at: Date.now(), off: z.utc_offset_seconds*1000, t: m.hourly.time.map(T), mod, elev: w.elevation, wt: (w.hourly?.time || []).map(T), temp: w.hourly?.temperature_2m || [], gust: w.hourly?.wind_gusts_10m || [],
     et: (e?.hourly?.time || []).map(T), mem: Object.entries(e?.hourly || {}).filter(([k, v]) => k.startsWith("precipitation") && v.some(x => x != null)).map(x => x[1])}; }
+const tripSat = p => Math.abs(p.lon) <= 55 && Math.abs(p.lat) <= 55;   // MTG / MSG 卫星（0° 经度）可用范围
 async function tripLive(p) {   // 实况：10 km 内卫星降水、50 km 内闪电、100 km 内雷暴单体
-  const kx = 111.32*Math.cos(rad(p.lat)), out = {at: Date.now()}, now = Date.now();
+  const kx = 111.32*Math.cos(rad(p.lat)), out = {at: Date.now()}, now = Date.now(); if (!tripSat(p)) return {none: true};
   const rain = async () => { const s = p.lat - .09, n = p.lat + .09, w = p.lon - 10/kx, e = p.lon + 10/kx, t = await latest("h40b");
     const r = await fetch(`https://view.eumetsat.int/geoserver/mtg_fd/ows?service=WCS&version=1.0.0&request=GetCoverage&coverage=mtg_fd:h40b&crs=EPSG:4326&bbox=${w},${s},${e},${n}&width=16&height=16&format=GeoTIFF&time=${new Date(t).toISOString()}`);
     if (!/tiff/.test(r.headers.get("content-type") || "")) return; const v = tiffBands(await r.arrayBuffer()).bands[0]; out.rt = t; out.rain = v.reduce((a, x) => Math.max(a, x), 0); };
@@ -1614,7 +1619,7 @@ async function tripLive(p) {   // 实况：10 km 内卫星降水、50 km 内闪�
       return {d: Math.hypot(x, y), b: (Math.atan2(x, y)*180/Math.PI + 360) % 360, ph: PHASE[c.PhaseLife] || c.PhaseLife, near: al > 0 && mi <= 15 ? Math.max(0, Math.round(al/sp*60 - (now - out.ct)/60000)) : null}; }).filter(c => c.d <= 100).sort((a, b) => a.d - b.d); };
   await Promise.all([rain, light, cells].map(f => f().catch(err => console.warn("trip", err)))); return out; }
 function tripBlocks(F, day) { const mi = F.t.map((t, i) => [t, i]), out = [];
-  for (let h = 0; h < 24; h += 3) { const a = new Date(`${day}T00:00:00+02:00`).getTime() + h*3600000, b = a + 3*3600000; if (b <= Date.now()) continue;
+  for (let h = 0; h < 24; h += 3) { const a = new Date(`${day}T00:00:00Z`).getTime() - F.off + h*3600000, b = a + 3*3600000; if (b <= Date.now()) continue;
     const ii = mi.filter(([t]) => t > a && t <= b).map(x => x[1]); if (!ii.length) continue;
     const ei = F.et.map((t, i) => [t, i]).filter(([t]) => t > a && t <= b).map(x => x[1]), wi = F.wt.map((t, i) => [t, i]).filter(([t]) => t >= a && t <= b).map(x => x[1]);
     const ok = F.mod.filter(m => ii.some(i => m.p[i] != null)), sums = ok.map(m => ii.reduce((s, i) => s + (m.p[i] || 0), 0)).sort((x, y) => x - y), n = sums.length; if (!n) continue;
@@ -1630,18 +1635,18 @@ function tripRender(err) {
   const lab = d => { const n = Math.round((new Date(d) - new Date(tripDate(Date.now())))/864e5); return `${["今天", "明天", "后天"][n] || ""} ${+d.slice(5, 7)}/${+d.slice(8)}`.trim(); };
   const B = tripBlocks(F, tripDay), hh = h => String(h).padStart(2, "0"), tv = b => b.th >= 3 || (b.th >= 2 && b.p1 >= 40) || (b.cape >= 800 && b.p1 >= 40)   /* 部分模式不直接输出雷暴，再参考对流能量 */, ft = B.find(tv), wet = B.reduce((a, b) => b.p1 > a.p1 ? b : a, B[0]), g = Math.max(...B.map(b => b.gust || 0)), p10 = Math.max(...B.map(b => b.p10));
   const tot = B.reduce((s, b) => s + b.med, 0), wx = b => b.p1 < 20 && b.th < 2 ? "基本无雨" : tv(b) ? (b.p10 >= 20 ? "雷阵雨，雨势可能较强" : "雷阵雨") : b.p1 >= 50 ? "阵雨" : "可能有零星阵雨";
-  const tips = [ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始。${ft.h <= 9 ? "雷雨开始较早，当天不宜安排山脊或长线徒步；" : "山区徒步宜在此之前返回低处；"}听到雷声时离开山脊、孤立树木和水边。` : "多数模式未预报雷暴，但山区午后仍可能出现局地对流。"];
-  if (p10 >= 15) tips.push(`3 小时内强降水（≥10 mm）概率最高 ${p10}%，山涧可能迅速上涨，请勿涉水过河；山路可能湿滑或有落石。`);
-  if (g >= 50) tips.push(`最大阵风约 ${Math.round(g)} km/h，山脊及高处注意大风。`);
-  const L = tripL, live = L ? [L.rt ? `10 km 内最大雨强 ${fmt(L.rain)} mm/h（卫星 ${tstr(L.rt)}）` : "卫星降水暂未取到", L.lt ? (L.li ? `50 km 内有闪电，最近约 ${Math.round(L.li.d)} km（${dirName(L.li.b)}方，近 30 分钟）` : "50 km 内近 30 分钟无闪电") : "闪电数据暂未取到",
+  const mt = !!TRIP.mt, tips = [!mt ? (ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始，期间尽量留在室内，驾车避开低洼积水路段。` : "多数模式未预报雷暴。") : ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始。${ft.h <= 9 ? "雷雨开始较早，当天不宜安排山脊或长线徒步；" : "山区徒步宜在此之前返回低处；"}听到雷声时离开山脊、孤立树木和水边。` : "多数模式未预报雷暴，但山区午后仍可能出现局地对流。"];
+  if (p10 >= 15) tips.push(`3 小时内强降水（≥10 mm）概率最高 ${p10}%，${mt ? "山涧可能迅速上涨，请勿涉水过河；山路可能湿滑或有落石。" : "低洼路段可能积水，请预留出行时间，切勿驾车涉水。"}`);
+  if (g >= 50) tips.push(`最大阵风约 ${Math.round(g)} km/h，${mt ? "山脊及高处" : "户外活动及航班出行"}请留意大风。`);
+  const L = tripL, live = L?.none ? "该地点不在卫星实况范围内，仅提供预报。" : L ? [L.rt ? `10 km 内最大雨强 ${fmt(L.rain)} mm/h（卫星 ${tripHM(L.rt)}）` : "卫星降水暂未取到", L.lt ? (L.li ? `50 km 内有闪电，最近约 ${Math.round(L.li.d)} km（${dirName(L.li.b)}方，近 30 分钟）` : "50 km 内近 30 分钟无闪电") : "闪电数据暂未取到",
     L.cells ? (L.cells.length ? `雷暴单体：${L.cells.slice(0, 2).map(c => `${dirName(c.b)}方 ${Math.round(c.d)} km，${c.ph}${c.near != null && c.near <= 90 ? `，约 ${c.near} 分钟后可能到达附近` : ""}`).join("；")}` : "100 km 内未识别到雷暴单体") : "雷暴单体数据暂未取到"].join("；") + "。" : "正在获取…";
-  box.innerHTML = `<p class="tripH"><b>${esc(TRIP.name)}</b> <span class="note">海拔约 ${Math.round(F.elev)} m · 预报获取于 ${tstr(F.at)} · ${+tripDate(TRIP.until).slice(5, 7)} 月 ${+tripDate(TRIP.until).slice(8)} 日自动清除</span></p>
+  box.innerHTML = `<p class="tripH"><b>${esc(TRIP.name)}</b> <span class="note">海拔约 ${Math.round(F.elev)} m · 预报获取于 ${tripHM(F.at)} · ${+tripDate(TRIP.until).slice(5, 7)} 月 ${+tripDate(TRIP.until).slice(8)} 日自动结束${F.off !== 7200000 ? ` · <b>以下均为当地时间</b>（UTC${F.off < 0 ? "−" : "+"}${Math.abs(F.off)/3600000}）` : ""}</span></p>
     <p class="note tripLive"><b>当前实况</b>：${live}</p>
     <div class="tabs" role="tablist" id="tripTabs">${days.map(d => `<button role="tab" data-d="${d}" aria-selected="${d === tripDay}">${lab(d)}</button>`).join("")}</div>
     <p>${lab(tripDay)}：预计${B[0].h ? "余下时段" : "全天"}雨量约 <b>${fmt(tot)} mm</b>，降水可能性最大时段 <b>${hh(wet.h)}–${hh(wet.h + 3)} 时</b>（≥1 mm 概率 ${wet.p1}%）。</p><ul>${tips.map(x => `<li>${x}</li>`).join("")}</ul>
     <table id="tripTbl"><tr><th>时段</th><th>天气</th><th class="n">雨量 mm<br><span class="note">中位（范围）</span></th><th class="n">≥1 mm<br><span class="note">≥10 mm</span></th><th class="n">气温</th><th class="n hide-s">阵风<br><span class="note">km/h</span></th></tr>${B.map(b => `<tr><td>${hh(b.h)}–${hh(b.h + 3)}</td><td>${wx(b)}${b.th ? `<br><span class="note">⚡ ${b.th}/${b.n} 模式</span>` : ""}</td>
       <td class="n">${fmt(b.med)}<br><span class="note">${fmt(b.lo)}–${fmt(b.hi)}</span></td><td class="n">${b.p1}%<br><span class="note">${b.p10}%</span></td><td class="n">${b.temp ? `${Math.round(b.temp[0])}–${Math.round(b.temp[1])}°` : "—"}</td><td class="n hide-s">${b.gust != null ? Math.round(b.gust) : "—"}</td></tr>`).join("")}</table>
-    <p class="note">综合 ${F.mod.length} 个全球模式和 ${F.mem.length} 个集合成员，未做本地校正。模式网格约 9–25 km，无法分辨单个山谷；山顶比表中气温更低、风更大。此处不发预警，出行前请查看 SAWS 及景区公告。</p>`;
+    <p class="note">综合 ${F.mod.length} 个全球模式和 ${F.mem.length} 个集合成员，未做本地校正。模式网格约 9–25 km，${mt ? "无法分辨单个山谷；山顶比表中气温更低、风更大。" : "无法分辨局地差异。"}此处不发预警，出行前请查看当地官方气象预警。</p>`;
   box.querySelectorAll("#tripTabs button").forEach(b => b.onclick = () => { tripDay = b.dataset.d; tripRender(); }); }
 async function tripRefresh() {
   if (!TRIP) return; if (Date.now() > TRIP.until) return tripSet(null);
@@ -1649,20 +1654,23 @@ async function tripRefresh() {
   const a = (async () => { if (tripF && Date.now() - tripF.at < 3600000) return; try { const f = await tripForecast(p); if (same()) { tripF = f; tripRender(); } } catch(e) { err = e.message; } })();
   const b = tripLive(p).then(l => { if (same()) { tripL = l; if (tripF) tripRender(); } });
   await a; if (same() && !tripF) tripRender(err); await b; }
-function tripSet(p) { tripSeq++; tripF = tripL = tripDay = null; TRIP = p ? {name: p.name, lat: p.lat, lon: p.lon, until: p.until || Date.now() + 7*864e5} : null;
-  if (TRIP) saveJ(TRIP_KEY, TRIP); else { localStorage.removeItem(TRIP_KEY); $("tripSel").value = ""; } tripRender(); if (TRIP) tripRefresh(); }
+function tripSet(p) { tripSeq++; tripF = tripL = tripDay = null; TRIP = p ? {name: p.name, lat: p.lat, lon: p.lon, mt: !!p.mt, until: p.until || Date.now() + 7*864e5} : null;
+  if (TRIP) { saveJ(TRIP_KEY, TRIP); saveJ(TRIP_RECENT, [{name: p.name, lat: p.lat, lon: p.lon, mt: !!p.mt}, ...loadJ(TRIP_RECENT, []).filter(x => x.name !== p.name)].slice(0, 6)); tripOpts(); } else { localStorage.removeItem(TRIP_KEY); $("tripSel").value = ""; } tripRender(); if (TRIP) tripRefresh(); }
 async function tripSearch() { const q = $("tripQ").value.trim(), box = $("tripRes"); if (!q) return; box.textContent = "正在搜索…";
-  try { const j = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?" + new URLSearchParams({name: q, count: 20, language: "en"}))).json();
-    const r = (j.results || []).filter(x => ["ZA", "LS", "SZ", "BW", "ZW", "MZ", "NA"].includes(x.country_code)).slice(0, 6);
-    if (!r.length) { box.textContent = "南部非洲范围内未找到该地点，请尝试英文地名。"; return; }
-    box.innerHTML = ""; r.forEach(x => { const b = document.createElement("button"); b.textContent = `${x.name}（${x.admin1 || x.country || ""}）`; b.onclick = () => { box.innerHTML = ""; $("tripQ").value = ""; $("tripSel").value = ""; tripSet({name: x.name, lat: x.latitude, lon: x.longitude}); }; box.append(b); });
+  try { const j = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?" + new URLSearchParams({name: q, count: 8, language: "zh"}))).json();
+    const r = (j.results || []).sort((a, b) => (b.country_code === "ZA") - (a.country_code === "ZA")).slice(0, 6);   // 南非地点优先
+    if (!r.length) { box.textContent = "未找到该地点，请尝试英文地名。"; return; }
+    box.innerHTML = ""; r.forEach(x => { const b = document.createElement("button"); const nm = `${x.name}（${[...new Set([x.admin1, x.country])].filter(v => v && v !== x.name).join("，")}）`; b.textContent = nm; b.onclick = () => { box.innerHTML = ""; $("tripQ").value = ""; tripSet({name: nm, lat: x.latitude, lon: x.longitude}); }; box.append(b); });
   } catch(e) { box.textContent = "搜索失败，请检查网络后重试。"; } }
+const tripFlat = () => [...loadJ(TRIP_RECENT, []), ...TRIP_PLACES.flatMap(([g, l]) => l.map(p => ({name: p[0], lat: p[1], lon: p[2], mt: g === TRIP_MT})))];
+function tripOpts() { const all = tripFlat(), nr = loadJ(TRIP_RECENT, []).length; let k = nr;
+  const grp = (g, l) => `<optgroup label="${esc(g)}">${l.map(([i, n]) => `<option value="${i}">${esc(n)}</option>`).join("")}</optgroup>`;
+  $("tripSel").innerHTML = '<option value="">选择地点…</option>' + (nr ? grp("最近使用", all.slice(0, nr).map((p, i) => [i, p.name])) : "") + TRIP_PLACES.map(([g, l]) => grp(g, l.map(p => [k++, p[0]]))).join("");
+  const i = TRIP ? all.findIndex(p => p.name === TRIP.name) : -1; $("tripSel").value = i >= 0 ? i : ""; }
 function initTrip() {
-  const sel = $("tripSel"), flat = TRIP_PLACES.flatMap(g => g[1]);
-  sel.innerHTML = '<option value="">选择地点…</option>' + TRIP_PLACES.map(([g, l]) => `<optgroup label="${g}">${l.map(p => `<option value="${flat.indexOf(p)}">${p[0]}</option>`).join("")}</optgroup>`).join("");
-  sel.onchange = () => { const p = flat[sel.value]; if (sel.value !== "" && p) tripSet({name: p[0], lat: p[1], lon: p[2]}); };
+  tripOpts(); $("tripSel").onchange = () => { const v = $("tripSel").value, p = tripFlat()[v]; if (v !== "" && p) tripSet(p); };
   $("tripGo").onclick = tripSearch; $("tripQ").onkeydown = e => { if (e.key === "Enter") tripSearch(); }; $("tripClose").onclick = () => tripSet(null);
-  const s = loadJ(TRIP_KEY, null); if (s && s.until > Date.now()) { const i = flat.findIndex(p => p[0] === s.name); if (i >= 0) sel.value = i; tripSet(s); }
+  const s = loadJ(TRIP_KEY, null); if (s && s.until > Date.now()) tripSet(s);
   setInterval(() => { if (document.visibilityState === "visible") tripRefresh(); }, 600000); }
 function initLog() {
   $("cloudLink").href = `https://github.com/${repo}/tree/logs`;
