@@ -1678,7 +1678,7 @@ const RM_GEO = {A:[[-25.749,28.336],[-25.744,28.328],[-25.767,28.321],[-25.767,2
   I:[[-28.744,29.411],[-28.781,29.466],[-28.805,29.529],[-28.888,29.548],[-28.919,29.522],[-28.938,29.583],[-28.977,29.588],[-29.008,29.574],[-29.036,29.541],[-29.066,29.529],[-29.072,29.511],[-29.105,29.5],[-29.104,29.483],[-29.126,29.441],[-29.12,29.441]],
   G:[[-28.275,29.141],[-28.293,29.135],[-28.316,29.166],[-28.316,29.242],[-28.34,29.28],[-28.358,29.287],[-28.366,29.302],[-28.376,29.33],[-28.367,29.342],[-28.369,29.375],[-28.382,29.394],[-28.404,29.39],[-28.42,29.412],[-28.421,29.443],[-28.437,29.46],[-28.454,29.558],[-28.476,29.573],[-28.523,29.58],[-28.554,29.604],[-28.627,29.614],[-28.669,29.635],[-28.738,29.648],[-28.76,29.669],[-28.828,29.702],[-28.914,29.776],[-28.98,29.797],[-28.989,29.809],[-28.985,29.831],[-28.999,29.843],[-29.007,29.874],[-29.025,29.845],[-29.045,29.778],[-29.118,29.702],[-29.113,29.691],[-29.133,29.682],[-29.145,29.692],[-29.162,29.687],[-29.161,29.646],[-29.169,29.634],[-29.186,29.64],[-29.197,29.627],[-29.183,29.581],[-29.204,29.578],[-29.222,29.55],[-29.27,29.52]]};
 const RM_SEG = {"Champagne Valley / Monk's Cowl": "ABC", "Cathedral Peak": "ABK", "Injisuthi": "ABI", "Giant's Castle": "AG"};
-const RM = {s: -30.1, n: -25.1, w: 27.1, e: 30.6, d: .5, ny: 11, nx: 8}, RM_RAD = [-26.62, 27.17], RM_STEP = 600000, RM_N = 13;
+const RM = {s: -29.8, n: -25, w: 26.2, e: 31, d: .6, ny: 9, nx: 9}, RS = {s: -31, n: -24.5, w: 24.5, e: 32.5}, RM_RAD = [-26.62, 27.17], RM_STEP = 600000, RM_N = 13;
 const RM_UA = ["cape", "lifted_index", "relative_humidity_700hPa", "temperature_500hPa", "wind_speed_500hPa", "wind_direction_500hPa", "wind_speed_250hPa", "wind_direction_250hPa"];
 const RM_UAT = {conv: ["对流能量", "色块 = CAPE 对流有效位能（J/kg），箭头 = 500 hPa 风"], rh700: ["中层水汽", "色块 = 700 hPa 相对湿度（%），箭头 = 500 hPa 风"], h500: ["500 hPa 温度与风", "色块 = 500 hPa 温度（°C），箭头 = 500 hPa 风"], jet: ["250 hPa 急流", "色块 = 250 hPa 风速（节），箭头 = 250 hPa 风"]};
 const RM_RAIN = [[20, [190, 30, 130]], [10, [125, 70, 190]], [5, [45, 85, 175]], [2, [63, 140, 200]], [1, [130, 190, 235]], [.5, [195, 225, 245]]];
@@ -1707,21 +1707,22 @@ async function rmLoad(kind) {   // 数值预报 / 高空格点：每小时最多
     else { const j = await get({hourly: RM_UA.join(","), wind_speed_unit: "kn"}), t = T(j); v = {t: t.slice(1), F: Object.fromEntries(RM_UA.map(k => [k, t.slice(1).map((_, h) => j.map(c => r1(c.hourly[k]?.[h+1])))]))}; }
     v.at = Date.now(); v.g = RM.d; set(v); saveJ(key, v);
   } catch(e) { rmErr[kind] = e.message; } rmBusy[kind] = false; }
-const rmImg = (layer, t) => { const R = 6378137, x = lo => R*rad(lo), y = la => R*merc(la); return `${WMS}/${layer}/ows?service=WMS&version=1.3.0&request=GetMap&layers=${layer}&styles=&crs=EPSG:3857&bbox=${x(RM.w)},${y(RM.s)},${x(RM.e)},${y(RM.n)}&width=480&height=776&format=image/png&transparent=true&time=${new Date(t).toISOString()}`; };
+const rmImg = (layer, t) => { const R = 6378137, x = lo => R*rad(lo), y = la => R*merc(la); return `${WMS}/${layer}/ows?service=WMS&version=1.3.0&request=GetMap&layers=${layer}&styles=&crs=EPSG:3857&bbox=${x(RS.w)},${y(RS.s)},${x(RS.e)},${y(RS.n)}&width=800&height=732&format=image/png&transparent=true&time=${new Date(t).toISOString()}`; };
 async function rmLoadSat() { if (rmBusy.sat) return; rmBusy.sat = true; rmErr.sat = null;
   try { const [h, l, c] = await Promise.all([latest("h40b"), latest("li_afa").catch(() => null), latest("ir105_hrfi").catch(() => null)]);
     if (rmSat && rmSat.h === h) { rmSat.l = l ?? rmSat.l; } else { const last = !rmSat || rmIdx === RM_N - 1; if (rmSat) rmSat.fr.forEach(f => [f.r, f.c].forEach(o => o && rmap.removeLayer(o)));
       rmSat = {h, l, c, fr: Array.from({length: RM_N}, (_, i) => ({t: h - (RM_N - 1 - i)*RM_STEP}))}; if (last) rmIdx = RM_N - 1; }
   } catch(e) { rmErr.sat = e.message; } rmBusy.sat = false; }
 function rmFrame(i) {   // 按需载入一帧：降水图、云图、近 10 分钟闪电
-  const f = rmSat.fr[i]; if (!f || f.on) return f; f.on = true; const S0 = rmSat, B = [[RM.s, RM.w], [RM.n, RM.e]], again = () => { if (rmSat === S0 && rmTab === "sat" && rmIdx === i) rmDraw(); };
+  const f = rmSat.fr[i]; if (!f || f.on) return f; f.on = true; const S0 = rmSat, B = [[RS.s, RS.w], [RS.n, RS.e]], again = () => { if (rmSat === S0 && rmTab === "sat" && rmIdx === i) rmDraw(); };
   const add = (layer, t, pane, k) => { const o = L.imageOverlay(rmImg(layer, t), B, {pane, opacity: 0, interactive: false}); o.on("error", () => { f[k + "X"] = true; again(); }); o.on("load", () => { f[k + "OK"] = true; again(); }); return o.addTo(rmap); };
   f.r = add("h40b", f.t, "rmRain", "r"); if (S0.c) f.c = add("ir105_hrfi", Math.min(f.t, S0.c), "rmCloud", "c");
-  (async () => { const cell = .16, seen = new Map(); let ok = false; if (S0.l && f.t - 300000 <= S0.l) await Promise.all([f.t, f.t - 300000].filter(t => t <= S0.l).map(async t => { try { const W = 176, H = 250;
-      const r = await fetch(`${WMS}/li_afa/ows?service=WMS&version=1.3.0&request=GetMap&layers=li_afa&styles=&crs=EPSG:4326&bbox=${RM.s},${RM.w},${RM.n},${RM.e}&width=${W}&height=${H}&format=image/png&transparent=true&time=${new Date(t).toISOString()}`); if (!/png/.test(r.headers.get("content-type") || "")) return; ok = true;
+  (async () => { const seen = new Map(), fine = new Map(); let ok = false; if (S0.l && f.t - 300000 <= S0.l) await Promise.all([f.t, f.t - 300000].filter(t => t <= S0.l).map(async t => { try { const W = 320, H = 260;
+      const r = await fetch(`${WMS}/li_afa/ows?service=WMS&version=1.3.0&request=GetMap&layers=li_afa&styles=&crs=EPSG:4326&bbox=${RS.s},${RS.w},${RS.n},${RS.e}&width=${W}&height=${H}&format=image/png&transparent=true&time=${new Date(t).toISOString()}`); if (!/png/.test(r.headers.get("content-type") || "")) return; ok = true;
       const bm = await createImageBitmap(await r.blob()), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"); g.drawImage(bm, 0, 0); const d = g.getImageData(0, 0, W, H).data;
-      for (let q = 0; q < W*H; q++) if (d[q*4+3] > 0) { const la = RM.n - (Math.floor(q/W) + .5)/H*(RM.n - RM.s), lo = RM.w + (q % W + .5)/W*(RM.e - RM.w), k = Math.floor(la/cell) + "," + Math.floor(lo/cell); if (!seen.has(k)) seen.set(k, [la, lo]); } } catch(e) {} }));
-    f.li = ok ? [...seen.values()] : null; f.liDone = true; again(); })();
+      for (let q = 0; q < W*H; q++) if (d[q*4+3] > 0) { const la = RS.n - (Math.floor(q/W) + .5)/H*(RS.n - RS.s), lo = RS.w + (q % W + .5)/W*(RS.e - RS.w), k = Math.floor(la/.36) + "," + Math.floor(lo/.4), z = seen.get(k) || [0, 0, 0]; z[0] += la; z[1] += lo; z[2]++; seen.set(k, z); fine.set(Math.floor(la/.05) + "," + Math.floor(lo/.05), [la, lo]); } } catch(e) {} }));
+    f.li = ok ? [...seen.values()].map(z => [z[0]/z[2], z[1]/z[2]]) : null; f.fine = [...fine.values()];   // 图标按约 40 km 合并，距离按原始位置计算
+    f.liDone = true; again(); })();
   return f; }
 function rmField(g, col) {   // 格点场 → 平滑色块（按墨卡托行对齐底图）
   const W = 210, H = 330, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d"), im = x.createImageData(W, H), ms = merc(RM.s), mn = merc(RM.n);
@@ -1754,14 +1755,14 @@ function rmDraw() {
   $("rmEnds").firstElementChild.textContent = lab(sat ? D.fr[0].t : D.t[0]); $("rmEnds").lastElementChild.textContent = lab(sat ? D.fr.at(-1).t : D.t.at(-1)); car(sat ? Date.now() : t);
   $("rmTime").innerHTML = `<b>${lab(t)}</b><br>${sat ? `卫星实况 · ${Math.max(0, Math.round((Date.now() - t)/60000))} 分钟前` : "预报"}`;
   if (sat) { const f = rmFrame(i); f.r?.setOpacity(f.rX ? 0 : .85); f.c?.setOpacity(rmIR && !f.cX ? .55 : 0); (f.li || []).forEach(p => L.marker(p, {icon: rmIcon('<span style="font-size:12px">⚡</span>', "bolt", 20), interactive: false}).addTo(rmLay));
-    const G = rmPath(), kmTo = p => { let b = 1e9; for (let k = 1; k < G.length; k++) for (let u = 0; u <= 1; u += .25) b = Math.min(b, rmLen(p, [G[k-1][0] + u*(G[k][0] - G[k-1][0]), G[k-1][1] + u*(G[k][1] - G[k-1][1])])); return b; }, n = (f.li || []).map(p => kmTo(p)).filter(d => d <= 30);
+    const G = rmPath(), kmTo = p => { let b = 1e9; for (let k = 1; k < G.length; k++) for (let u = 0; u <= 1; u += .25) b = Math.min(b, rmLen(p, [G[k-1][0] + u*(G[k][0] - G[k-1][0]), G[k-1][1] + u*(G[k][1] - G[k-1][1])])); return b; }, n = (f.li ? f.fine : []).map(p => kmTo(p)).filter(d => d <= 30);
     info.innerHTML = f.rX ? "该时次降水图暂缺，请选择其他时次。" : `${!f.liDone ? "正在读取闪电数据…" : !f.li ? "该时次闪电数据暂缺。" : n.length ? `<b>路线 30 km 内有闪电</b>，最近距路线约 ${Math.round(Math.min(...n))} km。` : "路线 30 km 内近 10 分钟无闪电。"}`;
     leg.innerHTML = "<span>降水强度 mm/h</span>" + sw([0, 2, 4, 6, 8, 10].map(k => [["&lt;2", "", "4–7", "", "10–15", "", "20–25", "", "30–40", "", "≥50"][k], PAL[k].slice(0, 3)])) + "<span>⚡ 近 10 分钟闪电</span><span>🚗 此刻预计位置</span>";
     note.textContent = "卫星约每 10 分钟更新，画面通常滞后 15–25 分钟。云图为红外云图，越白表示云顶越高、越冷。"; }
   else if (rmTab === "nwp") { const g = D.rain[i], th = D.th[i]; rmField(g, v => RM_RAIN.find(r => v >= r[0])?.[1]); th.forEach((b, k) => { if (b >= 2) L.marker([RM.n - Math.floor(k/RM.nx)*RM.d, RM.w + (k % RM.nx)*RM.d], {icon: rmIcon('<span style="font-size:12px">⚡</span>', "bolt", 20), interactive: false}).addTo(rmLay); });
     const p = rmPos(t), a = rtF ? rtAt(p.name, t) : null; info.innerHTML = `${lab(t)}，${rmWhere(t)}：前后共 3 小时平均雨量约 <b>${fmt(rmAt(g, ...p.ll))} mm</b>${a ? `，≥1 mm 概率 ${a.p1}%，${a.th} / ${OUT_MODELS.length} 个模式预报雷暴` : ""}。`;
     leg.innerHTML = "<span>3 小时雨量 mm</span>" + sw([...RM_RAIN].reverse().map((r, k, z) => [k < z.length - 1 ? `${r[0]}–${z[k+1][0]}` : `≥${r[0]}`, r[1]])) + "<span>⚡ 至少 2 个模式预报雷暴</span><span>🚗 届时预计位置</span>";
-    note.textContent = `9 个全球模式的平均值，格点间距约 50 km，不代表具体落区；局地强雷雨的雨量会高于平均值。数据获取于 ${tstr(D.at)}，每小时更新。`; }
+    note.textContent = `9 个全球模式的平均值，格点间距约 60 km，不代表具体落区；局地强雷雨的雨量会高于平均值。数据获取于 ${tstr(D.at)}，每小时更新。`; }
   else { const st = UA_STYLE[rmUA], F = D.F, [sv, dv] = st.wind; rmField(F[st.v][i], v => isNaN(v) ? null : st.col(v));
     for (let k = 0; k < RM.ny*RM.nx; k++) { const j = Math.floor(k/RM.nx), c = k % RM.nx, sp = F[sv][i][k], dr = F[dv][i][k]; if ((j + c) % 2 || sp == null || dr == null || sp < 3) continue; const a = [RM.n - j*RM.d, RM.w + c*RM.d], to = (dr + 180) % 360, l = Math.min(.42, .14 + sp/140), go = (q, r, b) => [q[0] + r*Math.cos(rad(b)), q[1] + r*Math.sin(rad(b))/Math.cos(rad(q[0]))], q = go(a, l, to); L.polyline([[a, q], [go(q, .1, to + 150), q, go(q, .1, to + 210)]], {color: "#123", weight: 1.7, opacity: .8, interactive: false}).addTo(rmLay); }
     const p = rmPos(t), v = k => rmAt(F[k][i], ...p.ll), ca = v("cape"), li = v("lifted_index"), rh = v("relative_humidity_700hPa"), uv = [0, 1].map(z => rmAt(F.wind_speed_500hPa[i].map((s, k) => s*(z ? Math.cos : Math.sin)(rad(F.wind_direction_500hPa[i][k]))), ...p.ll)), sp = Math.hypot(...uv)*1.852, dr = (Math.atan2(uv[0], uv[1])*180/Math.PI + 360) % 360;
