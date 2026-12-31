@@ -139,7 +139,7 @@ def main(index_html, root):
             if len(rows) < 30:
                 blocks[I] = None
                 continue
-            blocks[I] = {"obs": sum(x["sat"] for x in rows) / 6 * (36 / len(rows)) * F, "fc": {}}
+            blocks[I] = {"obs": sum(x["sat"] for x in rows) / 6 * (36 / len(rows)) * F, "fc": {}, "day": I.strftime("%Y-%m-%d")}
         if blocks[I] is None:
             continue
         if r["模式"].startswith("集合预报"):
@@ -163,6 +163,7 @@ def main(index_html, root):
                      "hit": hit, "miss": miss, "false": fa,
                      "csi": round(hit / (hit + miss + fa), 2) if hit + miss + fa else None}
     enough = len(rain_blocks) >= 10
+    n_days = len({b["day"] for b in rain_blocks})
     if enough:
         raw = {m: 1 / (v["mae"] + 0.3) * (0.5 + (v["csi"] or 0)) for m, v in models.items() if v["mae"] is not None}
         mw = sum(raw.values()) / len(raw)
@@ -178,7 +179,9 @@ def main(index_html, root):
                     return v
             return it[-1][0]
         so, sf = sum(b["obs"] for b in rain_blocks), sum(wmed(b["fc"]) for b in rain_blocks)
-        mb = round(min(2.5, max(0.3, so / sf)), 2) if sf > 0.5 else 1.0
+        # 实况来自卫星（对雷暴可能高估），且逐小时的检验时段互相重叠；有雨日满 15 天前把修正限制在 0.7–1.5
+        lo_b, hi_b = (0.3, 2.5) if n_days >= 15 else (0.7, 1.5)
+        mb = round(min(hi_b, max(lo_b, so / sf)), 2) if sf > 0.5 else 1.0
     else:
         for m in models:
             models[m]["w"] = 1.0
@@ -190,7 +193,7 @@ def main(index_html, root):
         if bb:
             rel.append({"from": lo_, "to": min(hi_, 100), "n": len(bb), "forecast": round(sum(b["p1"] for b in bb) / len(bb)),
                         "observed": round(100 * sum(b["obs"] >= 1 for b in bb) / len(bb))})
-    out["models"] = {"enough": enough, "n_blocks": len(B), "n_rain_blocks": len(rain_blocks), "bias_factor": mb,
+    out["models"] = {"enough": enough, "n_blocks": len(B), "n_rain_blocks": len(rain_blocks), "n_rain_days": n_days, "bias_factor": mb,
                      "per_model": models, "ens_reliability": rel}
 
     # ---------------- 3. 水情 → 预警门槛
@@ -217,15 +220,17 @@ def main(index_html, root):
     quiet = [e for e in ev if not e["_rise"] and e["max30"] >= 2]
     # 门槛学习：
     #   涨水记录 → 门槛上限 U（这么多雨就会涨），可以把门槛往下调；
-    #   "下了雨但没涨"记录 → 门槛下限 L（这么多雨也没涨），可以把门槛往上调（最多比默认高 50%，宁可多报）。
+    #   "下了雨但没涨"记录 → 门槛下限 L（这么多雨也没涨），可以把门槛往上调。安全上限：没有任何涨水记录时最多 +20%，
+    #   有涨水记录后最多 +50%。这是防漏报的底线，不要放宽。
     #   只有一次记录也会用上，但调整幅度受上面的限制；以后记录越多越准。
     th, basis = None, []
+    cap = 1.5 if rise else 1.2
     def learn(key, dflt, lo_):
         U = min([e[key] for e in rise] or [None]) if rise else None
         L = max([e[key] for e in quiet] or [None]) if quiet else None
         v = dflt
         if L is not None and L * 1.1 > dflt:
-            v = min(L * 1.1, dflt * 1.5)
+            v = min(L * 1.1, dflt * cap)
         if U is not None:
             if len(rise) >= 2 or U * 0.85 < v:
                 v = min(v, U * 0.85) if L is None or L >= U else min(v, (L + U) / 2)

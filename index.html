@@ -708,13 +708,13 @@ function decide0(a, om) {
     if (st) { const lv = st.dbz >= 52 && st.eta <= 20 ? 2 : 1; lvl = Math.max(lvl, lv);
       why.push(`雷达：${st.dbz.toFixed(0)} dBZ 强雷暴单体${st.eta === 0 ? "已位于上游" : `位于${st.dir} ${st.dist.toFixed(0)} km，约 ${st.eta} 分钟后进入上游`}`); }
     else { const nx = (RD.storms || []).find(x => x.dbz >= 40 && x.eta != null && x.eta <= 60); if (nx) note.push(`雷达：${nx.dbz.toFixed(0)} dBZ 回波位于${nx.dir} ${nx.dist.toFixed(0)} km，约 ${nx.eta} 分钟后可能进入上游`); }
-    // 雷达复核：卫星判为橙/红，但雷达 30 分钟内上游及周边 5 km 没有 ≥35 dBZ 的对流核 → 卫星可能高估，降为黄色
+    // 雷达复核：只加注、不降级。雷达在 150 km 外，常测不到这里的降雨，"雷达没看到"不能证明没下雨
     const ring = RD.ring_max30 ?? 0, core = (RD.storms || []).some(x => x.dbz >= 40 && x.dist <= 15);
-    if (lvl >= 2 && !byRadar && !st && ring < 35 && !core) { lvl = 1; why.push(`雷达复核：上游 30 分钟内最大回波约 ${ring.toFixed(0)} dBZ，未见强对流核，卫星可能高估，预警降为黄色`); }
+    if (lvl >= 2 && !byRadar && !st && ring < 35 && !core) why.push(`雷达复核：上游 30 分钟内${RD.ring_max30 == null ? "无回波" : `最大回波约 ${ring.toFixed(0)} dBZ`}，未见强对流核，卫星可能高估（雷达距离较远，等级不下调，请实地留意）`);
   }
-  // 多卫星复核：主卫星判为橙/红，但另外两颗卫星都明显偏低（不足四成），且没有雷达实况 → 降为黄色
+  // 多卫星复核：另外两颗卫星都明显偏低（不足四成）时只加注、不降级
   if (lvl >= 2 && !RD && XS.length >= 2 && !byXs && Math.max(...XS.map(x => x.acc30)) < .4*s30 && !rdtCells().some(c => c.strong && c.eta === 0)) {
-    lvl = 1; why.push(`多卫星复核：MSG 与印度洋 Meteosat 估计上游 30 分钟仅 ${XS.map(x => fmt(x.acc30)).join(" / ")} mm，主卫星可能高估，预警降为黄色`); }
+    why.push(`多卫星复核：MSG 与印度洋 Meteosat 估计上游 30 分钟仅 ${XS.map(x => fmt(x.acc30)).join(" / ")} mm，主卫星可能高估（等级不下调，请实地留意）`); }
   // 卫星 RDT 对流单体：发展或成熟、对流雨强 ≥10 mm/h 或云顶 ≤ −55°C，30 分钟内进入上游 → 至少黄色
   { const rc = rdtCells(), st = rc.find(c => c.strong && c.eta != null && c.eta <= 30);
     if (st) { lvl = Math.max(lvl, 1); why.push(`卫星识别的${PHASE[st.phase] || ""}雷暴单体（云顶 ${st.btmin.toFixed(0)}°C${st.crr ? `，对流雨强约 ${st.crr} mm/h` : ""}）${st.eta === 0 ? "已位于上游" : `约 ${st.eta} 分钟后进入上游`}`); }
@@ -967,7 +967,7 @@ function hourlyFromOut() {
   const out = [];
   for (let i = 0; i < O.t.length && out.length < 48; i++) { const t = O.t[i]; if (t <= now) continue;
     const v = mods.map(([n, m]) => [m.p[i] || 0, M ? (M.per_model[n]?.w ?? 1) : 1]), ws = v.reduce((s, x) => s + x[1], 0);
-    const p = v.reduce((s, x) => s + x[0]*x[1], 0)/ws*(M ? M.bias_factor : 1), vals = v.map(x => x[0]);
+    const p = v.reduce((s, x) => s + x[0]*x[1], 0)/ws*(M ? calBias() : 1), vals = v.map(x => x[0]);
     const ei = eIdx.get(t), mem = ei == null ? [] : O.mem.map(m => m[ei] || 0);
     const pr = thr => mem.length ? Math.round(mem.filter(x => x >= thr).length/mem.length*100) : Math.round(vals.filter(x => x >= thr).length/vals.length*100);
     const prob = pr(.2), p01 = pr(.1), p1 = pr(1);
@@ -1503,7 +1503,11 @@ function metarTxt() { const M = METAR?.metar?.filter(m => m.precip != null); if 
 const calOn = () => +cfg.autoCal !== 0 && CAL && !demo;
 function TH() { const base = {y30: cfg.y30, o30: cfg.o30, r30: cfg.r30, y: cfg.y, o: cfg.o, r: cfg.r};
   const custom = ["y30","o30","r30","y","o","r"].some(k => +cfg[k] !== DEF[k]);   // 自己改过标准就以你的为准
-  return calOn() && CAL.thresholds && !custom ? {...CAL.thresholds, learned: true} : base; }
+  if (!calOn() || !CAL.thresholds || custom) return base;
+  // 安全上限：没有任何"上涨"记录时，学到的标准最多比默认高 20%；有上涨记录后最多 50%（与 calibrate.py 一致，防止读到旧结果）
+  const cap = (CAL.threshold_evidence?.n_rise || 0) > 0 ? 1.5 : 1.2, T = {learned: true};
+  for (const k in base) T[k] = +Math.min(CAL.thresholds[k], DEF[k]*cap).toFixed(1); return T; }
+const calBias = () => { const M = CAL?.models; if (!M) return 1; const ok = (M.n_rain_days || 0) >= 15; return Math.min(ok ? 2.5 : 1.5, Math.max(ok ? .3 : .7, M.bias_factor)); };
 function calApply(a) { const f = calOn() && CAL.rain_factor ? CAL.rain_factor.value : 1; a.cf = f; if (f === 1) return a;
   for (const k of ["obs30","obs1h","obs2h","peak","fc30","fc1h","fcPeak","maxNow"]) a[k] *= f;
   a.past = a.past.map(p => ({...p, mean: p.mean*f, peak: p.peak*f})); a.fc = a.fc.map(p => ({...p, mean: p.mean*f})); return a; }
@@ -1511,10 +1515,10 @@ function calProb(p) { if (!calOn() || p == null) return p; const b = (CAL.models
   return b && b.n >= 8 ? Math.round((p*4 + b.observed*b.n/2)/(4 + b.n/2)) : p; }   // 样本越多越相信实测频率
 function calMed(names, sums) { const M = calOn() && CAL.models?.enough ? CAL.models : null; if (!M) return null;
   const it = names.map((n, i) => [sums[i], M.per_model[n]?.w ?? 1]).sort((x, y) => x[0] - y[0]), tot = it.reduce((s, x) => s + x[1], 0); let acc = 0;
-  for (const [v, w] of it) { acc += w; if (acc >= tot/2) return v*M.bias_factor; } return null; }
+  for (const [v, w] of it) { acc += w; if (acc >= tot/2) return v*calBias(); } return null; }
 function calOutNote() { if (!calOn() || !CAL.models?.enough) return "";
   const best = Object.entries(CAL.models.per_model).sort((a, b) => b[1].w - a[1].w)[0];
-  return `「上游雨量」已依据过去 ${CAL.models.n_rain_blocks} 个有雨时段的检验结果校正：各模式按准确度加权（当前最优： ${best[0]}），并乘以本地偏差系数 ×${CAL.models.bias_factor}；「降水概率」按实测命中率修正。`; }
+  return `「上游雨量」已依据过去 ${CAL.models.n_rain_blocks} 个有雨时段的检验结果校正：各模式按准确度加权（当前最优： ${best[0]}），并乘以本地偏差系数 ×${calBias()}；「降水概率」按实测命中率修正。`; }
 function calPanel() { const box = $("calBox"); if (!box) return;
   if (!CAL) { box.innerHTML = '<p class="note">暂无校正结果（云端日志首次运行约 30 分钟后生成）。</p>'; return; }
   const rf = CAL.rain_factor || {}, M = CAL.models || {}, ev = CAL.threshold_evidence || {}, T = CAL.thresholds, on = +cfg.autoCal !== 0;
@@ -1524,9 +1528,9 @@ function calPanel() { const box = $("calBox"); if (!box) return;
     <table id="calTbl"><tr><td>卫星雨量系数</td><td><b>×${rf.value ?? 1}</b>　${rf.source === "数据不足" ? "数据不足，暂不修正（需至少 2 条含雨量计读数的记录，或 2 小时以上的雷达降水对比）" : `依据：${rf.source}（${rf.n} ${rf.source === "雷达" ? "个 10 分钟时次" : "次"}）`}${rf.radar_vs_sat ? `；雷达 / 卫星 = ${rf.radar_vs_sat}` : ""}</td></tr>
     <tr><td>预警标准</td><td>${T ? `依据 ${ev.n_rise} 次涨水、${ev.n_quiet} 次"降雨未上涨"记录调整为：<br>30 分钟 黄 <b>${T.y30}</b> / 橙 ${T.o30} / 红 ${T.r30} mm（默认 ${DEF.y30} / ${DEF.o30} / ${DEF.r30}）<br>1 小时 黄 <b>${T.y}</b> / 橙 ${T.o} / 红 ${T.r} mm（默认 ${DEF.y} / ${DEF.o} / ${DEF.r}）${custom ? "<br>（设置中已自定义标准，以自定义值为准）" : on ? "　<b>正在使用</b>" : ""}`
       : `暂无可用水情记录（需降雨后的记录），当前使用默认标准。`}
-      ${(ev.basis || []).length ? `<br><span class="note">依据：${ev.basis.join("；")}。"未上涨"的记录仅能上调标准，且最多高于默认值 50%（宁可多报）；记录到实际上涨后将进一步确定标准。</span>` : ""}
+      ${(ev.basis || []).length ? `<br><span class="note">依据：${ev.basis.join("；")}。"未上涨"的记录仅能上调标准，且最多高于默认值 ${ev.n_rise ? 50 : 20}%（宁可多报）；记录到实际上涨后将进一步确定标准。</span>` : ""}
       ${ev.lag_min != null ? `<br>上游雨强峰值后约 <b>${ev.lag_min} 分钟</b> 溪流开始上涨。` : ""}</td></tr>
-    <tr><td>数值模式检验</td><td>${M.n_blocks ? `已检验 ${M.n_blocks} 个 6 小时时段（其中有雨 ${M.n_rain_blocks} 个）。` : "暂无可检验时段（预报发布 6 小时后方可检验）。"}${M.enough ? `整体偏差 ×${M.bias_factor}。` : "有雨时段满 10 个后开始加权与修正。"}
+    <tr><td>数值模式检验</td><td>${M.n_blocks ? `已检验 ${M.n_blocks} 个 6 小时时段（其中有雨 ${M.n_rain_blocks} 个）。` : "暂无可检验时段（预报发布 6 小时后方可检验）。"}${M.enough ? `整体偏差修正 ×${calBias()}${(M.n_rain_days || 0) < 15 ? `（有雨日仅 ${M.n_rain_days ?? "—"} 天，满 15 天前限制在 ×0.7–1.5）` : ""}。` : "有雨时段满 10 个后开始加权与修正。"}
       ${mods.length ? `<br>${mods.map(([n, v]) => `${n}：误差 ${v.mae ?? "—"} mm，命中 ${v.hit}/${v.hit + v.miss}，空报 ${v.false}，权重 ${v.w ?? 1}`).join("<br>")}` : ""}</td></tr>
     ${CAL.light_rain ? `<tr><td>卫星小雨检验</td><td>${CAL.light_rain.n ? `用附近机场 ${CAL.light_rain.n} 次观测检验：卫星显示 1 mm/h 时机场实际有降水 ${CAL.light_rain.c1.hit != null ? Math.round(CAL.light_rain.c1.hit*100) + "%" : "—"}（${CAL.light_rain.c1.n} 次），3 mm/h 时 ${CAL.light_rain.c3.hit != null ? Math.round(CAL.light_rain.c3.hit*100) + "%" : "—"}（${CAL.light_rain.c3.n} 次）。${CAL.light_rain.cut ? `<b>已过滤卫星低于 ${CAL.light_rain.cut} mm/h 的误报小雨。</b>` : "样本达到 20 次且命中率低于 25% 时，将自动过滤该档。"}${CAL.light_rain.sat_miss != null ? ` 机场有降水时卫星漏报 ${Math.round(CAL.light_rain.sat_miss*100)}%。` : ""}` : "机场观测收集中，样本不足。"}</td></tr>` : ""}
     ${(M.ens_reliability || []).length ? `<tr><td>集合概率检验</td><td>${M.ens_reliability.map(b => `报 ${b.from}–${b.to}%：实际降水 ${b.observed}%（${b.n} 次）`).join("<br>")}</td></tr>` : ""}</table>`; }
