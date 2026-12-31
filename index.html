@@ -1620,7 +1620,7 @@ function tripBlocks(F, day) { const mi = F.t.map((t, i) => [t, i]), out = [];
     const ok = F.mod.filter(m => ii.some(i => m.p[i] != null)), sums = ok.map(m => ii.reduce((s, i) => s + (m.p[i] || 0), 0)).sort((x, y) => x - y), n = sums.length; if (!n) continue;
     const es = F.mem.map(v => ei.reduce((s, i) => s + (v[i] || 0), 0)), P = th => es.length && ei.length ? Math.round(es.filter(x => x >= th).length/es.length*100) : Math.round(sums.filter(x => x >= th).length/n*100);
     const mm = arr => { const v = wi.map(i => arr[i]).filter(x => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
-    out.push({h, med: n % 2 ? sums[(n-1)/2] : (sums[n/2-1] + sums[n/2])/2, lo: sums[0], hi: sums[n-1], p1: P(1), p10: P(10), th: ok.filter(m => ii.some(i => (m.c[i] || 0) >= 95)).length, n, temp: mm(F.temp), gust: mm(F.gust)?.[1]}); }
+    out.push({h, med: n % 2 ? sums[(n-1)/2] : (sums[n/2-1] + sums[n/2])/2, lo: sums[0], hi: sums[n-1], p1: P(1), p10: P(10), th: ok.filter(m => ii.some(i => (m.c[i] || 0) >= 95)).length, n, cape: ok.map(m => Math.max(...ii.map(i => m.cape[i] || 0))).sort((x, y) => x - y)[Math.floor(n/2)], temp: mm(F.temp), gust: mm(F.gust)?.[1]}); }
   return out; }
 function tripRender(err) {
   const box = $("tripBody"); $("tripClose").hidden = !TRIP; if (!TRIP) { box.innerHTML = ""; return; }
@@ -1628,9 +1628,9 @@ function tripRender(err) {
   const F = tripF, days = [...new Set(F.t.map(t => tripDate(t - 3600000)))].filter(d => tripBlocks(F, d).length).slice(0, 4);
   if (!days.includes(tripDay)) tripDay = tripHr(Date.now()) >= 18 && days[1] ? days[1] : days[0];
   const lab = d => { const n = Math.round((new Date(d) - new Date(tripDate(Date.now())))/864e5); return `${["今天", "明天", "后天"][n] || ""} ${+d.slice(5, 7)}/${+d.slice(8)}`.trim(); };
-  const B = tripBlocks(F, tripDay), hh = h => String(h).padStart(2, "0"), tv = b => b.th >= 3 || (b.th >= 2 && b.p1 >= 40), ft = B.find(tv), wet = B.reduce((a, b) => b.p1 > a.p1 ? b : a, B[0]), g = Math.max(...B.map(b => b.gust || 0)), p10 = Math.max(...B.map(b => b.p10));
+  const B = tripBlocks(F, tripDay), hh = h => String(h).padStart(2, "0"), tv = b => b.th >= 3 || (b.th >= 2 && b.p1 >= 40) || (b.cape >= 800 && b.p1 >= 40)   /* 部分模式不直接输出雷暴，再参考对流能量 */, ft = B.find(tv), wet = B.reduce((a, b) => b.p1 > a.p1 ? b : a, B[0]), g = Math.max(...B.map(b => b.gust || 0)), p10 = Math.max(...B.map(b => b.p10));
   const tot = B.reduce((s, b) => s + b.med, 0), wx = b => b.p1 < 20 && b.th < 2 ? "基本无雨" : tv(b) ? (b.p10 >= 20 ? "雷阵雨，雨势可能较强" : "雷阵雨") : b.p1 >= 50 ? "阵雨" : "可能有零星阵雨";
-  const tips = [ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始（${ft.th}/${ft.n} 个模式）。山区徒步宜在此之前返回低处；听到雷声时离开山脊、孤立树木和水边。` : "多数模式未预报雷暴，但山区午后仍可能出现局地对流。"];
+  const tips = [ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始。${ft.h <= 9 ? "雷雨开始较早，当天不宜安排山脊或长线徒步；" : "山区徒步宜在此之前返回低处；"}听到雷声时离开山脊、孤立树木和水边。` : "多数模式未预报雷暴，但山区午后仍可能出现局地对流。"];
   if (p10 >= 15) tips.push(`3 小时内强降水（≥10 mm）概率最高 ${p10}%，山涧可能迅速上涨，请勿涉水过河；山路可能湿滑或有落石。`);
   if (g >= 50) tips.push(`最大阵风约 ${Math.round(g)} km/h，山脊及高处注意大风。`);
   const L = tripL, live = L ? [L.rt ? `10 km 内最大雨强 ${fmt(L.rain)} mm/h（卫星 ${tstr(L.rt)}）` : "卫星降水暂未取到", L.lt ? (L.li ? `50 km 内有闪电，最近约 ${Math.round(L.li.d)} km（${dirName(L.li.b)}方，近 30 分钟）` : "50 km 内近 30 分钟无闪电") : "闪电数据暂未取到",
