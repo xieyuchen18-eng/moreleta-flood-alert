@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-31 23:31",
+ "updated": "2026-12-31 23:36",
  "n_log_rows": 1519,
  "n_obs": 11,
  "log_from": "2026-12-19",
@@ -32,7 +32,8 @@
   "enough": true,
   "n_blocks": 38,
   "n_rain_blocks": 18,
-  "bias_factor": 2.5,
+  "n_rain_days": 7,
+  "bias_factor": 1.5,
   "per_model": {
    "ECMWF": {
     "n": 38,
@@ -133,12 +134,12 @@
   ]
  },
  "thresholds": {
-  "y30": 18.0,
-  "o30": 30.0,
-  "r30": 45.0,
-  "y": 30.0,
-  "o": 45.0,
-  "r": 67.5
+  "y30": 14.4,
+  "o30": 24.0,
+  "r30": 36.0,
+  "y": 24.0,
+  "o": 36.0,
+  "r": 54.0
  },
  "threshold_evidence": {
   "n_rise": 0,
