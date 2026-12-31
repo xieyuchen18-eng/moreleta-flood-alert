@@ -46,6 +46,11 @@ jobs:
           python logger/log_weather.py index.html data
           python logger/calibrate.py index.html data
 
+      - name: 记录外出行程（单独文件，失败不影响住所日志）
+        continue-on-error: true
+        timeout-minutes: 8
+        run: python logger/trip_log.py index.html data
+
       - name: 提交
         run: |
           cd data
