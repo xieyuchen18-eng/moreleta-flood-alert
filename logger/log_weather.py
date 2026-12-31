@@ -11,6 +11,8 @@
 import csv, io, json, math, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 import numpy as np
+from concurrent.futures import ThreadPoolExecutor
+POOL = ThreadPoolExecutor(8)   # 并行请求，缩短每次运行时间
 from PIL import Image
 
 WMS = "https://view.eumetsat.int/geoserver/mtg_fd"
@@ -433,7 +435,7 @@ def last_time(fn_glob):
     return None
 
 
-def slots(layer_ws, layer, last, step_min=15, back_h=12):
+def slots(layer_ws, layer, last, step_min=15, back_h=6):
     t, _ = get(f"https://view.eumetsat.int/geoserver/{layer_ws}/{layer}/ows?service=WMS&request=GetCapabilities&version=1.3.0&_={int(time.time())}")
     t0 = datetime.fromisoformat(re.search(rb'name="time"[^>]*default="([^"]+)"', t).group(1).decode().replace("Z", "+00:00"))
     first = t0 - timedelta(hours=back_h)
@@ -450,7 +452,8 @@ def xsat_log(C, root):
         ts = slots("msg_fes", "h60b", last_time(os.path.join(root, "xsat", "*.csv")))
     except Exception as ex:
         print("H60B 时次失败：", ex); return 0
-    rows = [[t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"), fnum(xsat_catch(C, "msg_fes", "h60b", t), 2), fnum(xsat_catch(C, "msg_iodc", "h63", t), 2)] for t in ts]
+    a = list(POOL.map(lambda t: xsat_catch(C, "msg_fes", "h60b", t), ts)); b = list(POOL.map(lambda t: xsat_catch(C, "msg_iodc", "h63", t), ts))
+    rows = [[t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"), fnum(x, 2), fnum(y, 2)] for t, x, y in zip(ts, a, b)]
     rows = [r for r in rows if r[1] or r[2]]
     for m in sorted({r[0][:7] for r in rows}):
         write_rows(os.path.join(root, "xsat", m + ".csv"), XSAT_FIELDS, [r for r in rows if r[0][:7] == m])
@@ -462,13 +465,17 @@ def rdt_log(C, root):
         ts = slots("msg_fes", "rdt", last_time(os.path.join(root, "rdt", "*.csv")))
     except Exception as ex:
         print("RDT 时次失败：", ex); return 0
-    rows = []
-    for t in ts:
+    def fetch(t):
         q = f"time='{t.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}' AND BBOX(the_geom,{C['lat'] - 1.4:.2f},{C['lon'] - 1.6:.2f},{C['lat'] + 1.4:.2f},{C['lon'] + 1.6:.2f})"
         try:
-            j = json.loads(get("https://view.eumetsat.int/geoserver/msg_fes/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=msg_fes:rdt"
-                               "&outputFormat=application/json&CQL_FILTER=" + urllib.parse.quote(q), tries=2, timeout=40)[0])
+            return json.loads(get("https://view.eumetsat.int/geoserver/msg_fes/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=msg_fes:rdt"
+                                  "&outputFormat=application/json&CQL_FILTER=" + urllib.parse.quote(q), tries=2, timeout=40)[0])
         except Exception:
+            return None
+    res = list(POOL.map(fetch, ts))
+    rows = []
+    for t, j in zip(ts, res):
+        if j is None:
             continue
         key = t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"); n = 0
         for f in j.get("features", []):
@@ -570,30 +577,30 @@ def main(index_html, root):
     if not targets:
         print(f"没有新的卫星时次；预报 {n_fc} 行，机场观测 {n_metar} 行"); return
 
+    ft = []
     t = targets[0] - timedelta(minutes=50)
     while t <= tR:
-        frame_at(t)
+        if t not in rain:
+            ft.append(t)
         t += timedelta(minutes=10)
+    for t, im in zip(ft, POOL.map(lambda t: wms("h40b", t, G), ft)):
+        rain[t] = rain_rate(im) if im is not None else None
     rain = {k: v for k, v in rain.items() if v is not None}
-    light = {}
+    lt_ = []
     t = targets[0] - timedelta(minutes=5)
     while t <= min(tL, targets[-1]):
-        im = wms("li_afa", t, G)
-        if im is not None:
-            light[t] = light_level(im)
-        t += timedelta(minutes=5)
+        lt_.append(t); t += timedelta(minutes=5)
+    light = {t: light_level(im) for t, im in zip(lt_, POOL.map(lambda t: wms("li_afa", t, G), lt_)) if im is not None}
 
     rad = radar_frames(C, targets[0] - timedelta(minutes=40))
     om = open_meteo(C)
     warn = saws(C)
 
-    raw = {}
+    rts = []
     t = targets[0] - timedelta(minutes=50)
     while t <= tR:
-        r_ = raw_catch(C, t)
-        if r_:
-            raw[t] = r_
-        t += timedelta(minutes=10)
+        rts.append(t); t += timedelta(minutes=10)
+    raw = {t: r_ for t, r_ in zip(rts, POOL.map(lambda t: raw_catch(C, t), rts)) if r_}
     f = .85 if om.get("past24", 0) >= C["wet24"] else 1
     mean = lambda r: float(r[catch].mean())
     near = dH <= 30
