@@ -8,7 +8,7 @@
 
 用法：python log_weather.py <index.html 路径> <logs 分支目录>
 """
-import csv, io, json, math, os, re, sys, time, urllib.request
+import csv, io, json, math, os, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 import numpy as np
 from PIL import Image
@@ -23,14 +23,20 @@ PAL = [("ccffcc", 1), ("99e699", 3), ("66cc66", 5.5), ("33b333", 8.5), ("3399cc"
        ("6600cc", 27.5), ("9933cc", 35), ("cc0099", 45), ("800080", 60)]
 PAL_RGB = np.array([[int(h[i:i + 2], 16) for i in (0, 2, 4)] for h, _ in PAL], float)
 PAL_V = np.array([v for _, v in PAL], float)
-MODELS = [("ecmwf_ifs025", "ECMWF"), ("gfs_seamless", "GFS"), ("icon_seamless", "ICON"), ("ukmo_seamless", "UKMO"),
-          ("meteofrance_seamless", "法国"), ("gem_seamless", "GEM")]
+MODELS = [("ecmwf_ifs", "ECMWF"), ("ecmwf_aifs025_single", "ECMWF AI"), ("gfs_seamless", "GFS"), ("icon_seamless", "ICON"),
+          ("ukmo_seamless", "UKMO"), ("meteofrance_seamless", "法国"), ("gem_seamless", "GEM"), ("jma_seamless", "日本"),
+          ("cma_grapes_global", "中国")]
+ENS_MODELS = "ecmwf_ifs025,ecmwf_aifs025,gfs025,icon_seamless,gem_global,ukmo_global_ensemble_20km"
 FIELDS = ["时间(南非)", "上游平均雨强mm/h", "上游最大雨强mm/h", "上游30分钟雨量mm", "上游1小时雨量mm",
           "30km内最大雨强mm/h", "30km内强降水面积km2", "最近闪电距上游km", "15km内闪电面积km2", "30km内闪电面积km2",
           "观测等级", "前24h雨量mm", "预报未来1h mm", "预报未来6h mm", "预报未来6h最大CAPE",
           # 第二版新增
           "雷达上游平均雨强mm/h", "雷达上游最大dBZ", "雷达上游30分钟雨量mm", "雷达最近强回波(≥40dBZ)距上游km", "雷达帧数",
-          "最近闪电方位", "土壤湿度0-9cm", "SAWS预警"]
+          "最近闪电方位", "土壤湿度0-9cm", "SAWS预警",
+          # 第三版新增：卫星原始数值（WCS）计算的上游雨量
+          "原始值上游平均雨强mm/h", "原始值上游最大雨强mm/h", "原始值上游30分钟雨量mm", "原始值上游1小时雨量mm"]
+XSAT_FIELDS = ["时间(南非)", "H60B上游雨强mm/h", "H63上游雨强mm/h"]
+RDT_FIELDS = ["时间(南非)", "纬度", "经度", "距住所km", "方位", "阶段", "云顶最低温度°C", "对流雨强mm/h", "移动方向°", "移速km/h", "面积km2", "持续分钟", "云顶降温速率"]
 METAR_IDS = {"FAIR": "比勒陀利亚 Irene", "FAWK": "Waterkloof", "FAWB": "Wonderboom", "FAOR": "OR Tambo 机场", "FALA": "Lanseria 机场", "FAGM": "Rand 机场"}
 METAR_FIELDS = ["时间(南非)", "站", "站名", "距你家km", "天气", "降水", "强度", "卫星站点雨强mm/h", "卫星5km内最大雨强mm/h", "原文"]
 FC_FIELDS = ["发布时间(南非)", "模式", "0-6h mm", "6-12h mm", "12-24h mm", "0-6h最大CAPE", "0-6h报雷暴", "P≥1mm 0-6h %", "P≥10mm 0-6h %"]
@@ -244,12 +250,12 @@ def forecast_log(C, root):
                      fnum(max([cape[i] or 0 for i in i06] or [0]), 0) if cape else "",
                      int(any((wc[i] or 0) >= 95 for i in i06)) if wc else "", "", ""])
     try:
-        e = json.loads(get(f"https://ensemble-api.open-meteo.com/v1/ensemble?{base}&hourly=precipitation&models=ecmwf_ifs025,gfs025")[0])["hourly"]
+        e = json.loads(get(f"https://ensemble-api.open-meteo.com/v1/ensemble?{base}&hourly=precipitation&models={ENS_MODELS}")[0])["hourly"]
         ets = [datetime.fromisoformat(s).replace(tzinfo=SAST) for s in e["time"]]
         ii = [i for i, t in enumerate(ets) if issue < t <= issue + timedelta(hours=6)]
         mem = [sum(v[i] or 0 for i in ii) for k, v in e.items() if k.startswith("precipitation") and any(x is not None for x in v)]
         if mem:
-            rows.append([key, "集合预报", fnum(float(np.median(mem))), "", "", "", "",
+            rows.append([key, f"集合预报（{len(mem)} 成员）", fnum(float(np.median(mem))), "", "", "", "",
                          f"{100 * sum(x >= 1 for x in mem) / len(mem):.0f}", f"{100 * sum(x >= 10 for x in mem) / len(mem):.0f}"])
     except Exception as ex:
         print("集合预报失败：", ex)
@@ -344,6 +350,164 @@ def metar_log(C, root, G, rain, frame_at):
     return [v[1] for v in sorted(latest_.values(), key=lambda v: v[1]["dist"])], n
 
 
+# ---------------------------------------------------------------- 卫星原始数值、交叉验证卫星、RDT 雷暴单体
+def catch_bbox(C):
+    la = [p[0] for p in C["ring"]]; lo = [p[1] for p in C["ring"]]
+    return min(la) - .01, max(la) + .01, min(lo) - .01, max(lo) + .01
+
+
+def tiff_bands(b):
+    """最小 GeoTIFF 解析：未压缩、按块或条带、浮点或整数"""
+    import struct
+    le = b[:2] == b"II"; e = "<" if le else ">"
+    u16 = lambda o: struct.unpack_from(e + "H", b, o)[0]; u32 = lambda o: struct.unpack_from(e + "I", b, o)[0]
+    ifd = u32(4); n = u16(ifd); T = {}
+    for i in range(n):
+        o = ifd + 2 + i * 12; tag, typ, cnt = u16(o), u16(o + 2), u32(o + 4)
+        sz = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8][typ] * cnt; off = o + 8 if sz <= 4 else u32(o + 8)
+        T[tag] = [u16(off + 2 * k) if typ == 3 else u32(off + 4 * k) if typ == 4 else b[off + k] for k in range(min(cnt, 256))]
+    W, H, bps = T[256][0], T[257][0], T[258][0]; spp = T.get(277, [1])[0]; flt = T.get(339, [1])[0] == 3; tiled = 324 in T
+    tw = T[322][0] if tiled else W; th = T[323][0] if tiled else T.get(278, [H])[0]; offs = T[324] if tiled else T[273]
+    dt = np.dtype(("f" if flt else "u") + str(bps // 8)).newbyteorder("<" if le else ">")
+    out = np.zeros((spp, H, W)); tx = -(-W // tw)
+    for k, o in enumerate(offs):
+        x0, y0 = ((k % tx) * tw, (k // tx) * th) if tiled else (0, k * th)
+        blk = np.frombuffer(b, dt, count=tw * th * spp, offset=o).reshape(th, tw, spp)
+        h, w = min(th, H - y0), min(tw, W - x0)
+        out[:, y0:y0 + h, x0:x0 + w] = blk[:h, :w].transpose(2, 0, 1)
+    return out
+
+
+def raw_catch(C, t):
+    s0, n0, w0, e0 = catch_bbox(C); M = 14
+    try:
+        b, ct = get(f"{WMS}/ows?service=WCS&version=1.0.0&request=GetCoverage&coverage=mtg_fd:h40b&crs=EPSG:4326&bbox={w0},{s0},{e0},{n0}"
+                    f"&width={M}&height={M}&format=GeoTIFF&time={t.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%S.000Z')}", tries=2, timeout=30)
+        if "tiff" not in ct:
+            return None
+        v = tiff_bands(b)[0]
+    except Exception:
+        return None
+    yy, xx = np.mgrid[0:M, 0:M] + .5
+    LAT = n0 - yy / M * (n0 - s0); LON = w0 + xx / M * (e0 - w0)
+    m = in_poly(LAT, LON, C["ring"])
+    if not m.any():
+        return None
+    vv = np.where(v > 0, v, 0)[m]
+    return float(vv.mean()), float(vv.max())
+
+
+H60_RAMP = [(0, 255, 255, 204), (.2, 227, 244, 192), (1, 198, 232, 179), (2, 162, 218, 183), (3, 126, 204, 186), (5, 96, 194, 191), (7, 65, 183, 196),
+            (10, 47, 164, 194), (15, 29, 145, 191), (20, 32, 120, 180), (30, 34, 94, 168), (50, 12, 44, 133)]
+_lut = []
+for k in range(len(H60_RAMP) - 1):
+    a, b_ = np.array(H60_RAMP[k], float), np.array(H60_RAMP[k + 1], float)
+    for j in range(20):
+        _lut.append(a + (b_ - a) * j / 20)
+_lut.append(np.array(H60_RAMP[-1], float)); H60_LUT = np.array(_lut)
+
+
+def xsat_catch(C, ws, layer, t):
+    s0, n0, w0, e0 = catch_bbox(C); M = 16
+    try:
+        b, ct = get(f"https://view.eumetsat.int/geoserver/{ws}/{layer}/ows?service=WMS&version=1.3.0&request=GetMap&layers={layer}&styles=&crs=EPSG:4326"
+                    f"&bbox={s0},{w0},{n0},{e0}&width={M}&height={M}&format=image/png&transparent=true&time={t.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%S.000Z')}", tries=2, timeout=30)
+        if "png" not in ct:
+            return None
+        img = np.asarray(Image.open(io.BytesIO(b)).convert("RGBA")).astype(float)
+    except Exception:
+        return None
+    d = ((img[..., None, :3] - H60_LUT[:, 1:]) ** 2).sum(-1)
+    val = np.where((img[..., 3] > 0) & (d.min(-1) < 900), H60_LUT[d.argmin(-1), 0], 0.0)
+    yy, xx = np.mgrid[0:M, 0:M] + .5
+    m = in_poly(n0 - yy / M * (n0 - s0), w0 + xx / M * (e0 - w0), C["ring"])
+    return float(val[m].mean()) if m.any() else None
+
+
+def last_time(fn_glob):
+    import glob
+    for fn in sorted(glob.glob(fn_glob))[::-1]:
+        rows = list(csv.reader(open(fn, encoding="utf-8-sig")))
+        if len(rows) > 1:
+            return datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M").replace(tzinfo=SAST)
+    return None
+
+
+def slots(layer_ws, layer, last, step_min=15, back_h=12):
+    t, _ = get(f"https://view.eumetsat.int/geoserver/{layer_ws}/{layer}/ows?service=WMS&request=GetCapabilities&version=1.3.0&_={int(time.time())}")
+    t0 = datetime.fromisoformat(re.search(rb'name="time"[^>]*default="([^"]+)"', t).group(1).decode().replace("Z", "+00:00"))
+    first = t0 - timedelta(hours=back_h)
+    if last:
+        first = max(first, last + timedelta(minutes=step_min))
+    out = []
+    while t0 >= first:
+        out.append(t0); t0 -= timedelta(minutes=step_min)
+    return out[::-1]
+
+
+def xsat_log(C, root):
+    try:
+        ts = slots("msg_fes", "h60b", last_time(os.path.join(root, "xsat", "*.csv")))
+    except Exception as ex:
+        print("H60B 时次失败：", ex); return 0
+    rows = [[t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"), fnum(xsat_catch(C, "msg_fes", "h60b", t), 2), fnum(xsat_catch(C, "msg_iodc", "h63", t), 2)] for t in ts]
+    rows = [r for r in rows if r[1] or r[2]]
+    for m in sorted({r[0][:7] for r in rows}):
+        write_rows(os.path.join(root, "xsat", m + ".csv"), XSAT_FIELDS, [r for r in rows if r[0][:7] == m])
+    return len(rows)
+
+
+def rdt_log(C, root):
+    try:
+        ts = slots("msg_fes", "rdt", last_time(os.path.join(root, "rdt", "*.csv")))
+    except Exception as ex:
+        print("RDT 时次失败：", ex); return 0
+    rows = []
+    for t in ts:
+        q = f"time='{t.astimezone(UTC).strftime('%Y-%m-%dT%H:%M:%SZ')}' AND BBOX(the_geom,{C['lat'] - 1.4:.2f},{C['lon'] - 1.6:.2f},{C['lat'] + 1.4:.2f},{C['lon'] + 1.6:.2f})"
+        try:
+            j = json.loads(get("https://view.eumetsat.int/geoserver/msg_fes/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=msg_fes:rdt"
+                               "&outputFormat=application/json&CQL_FILTER=" + urllib.parse.quote(q), tries=2, timeout=40)[0])
+        except Exception:
+            continue
+        key = t.astimezone(SAST).strftime("%Y-%m-%d %H:%M"); n = 0
+        for f in j.get("features", []):
+            p = f["properties"]; lon, lat = p["point"]["coordinates"]
+            d = float(km(C["lat"], C["lon"], np.array(lat), np.array(lon)))
+            if d > 150:
+                continue
+            ring = (f.get("geometry") or {}).get("coordinates", [[[]]])[0][0]
+            kx = 111.32 * math.cos(math.radians(lat))
+            area = abs(sum(ring[i - 1][0] * kx * ring[i][1] * 111 - ring[i][0] * kx * ring[i - 1][1] * 111 for i in range(len(ring)))) / 2 if ring else 0
+            rows.append([key, f"{lat:.3f}", f"{lon:.3f}", f"{d:.0f}", bearing(C["lat"], C["lon"], lat, lon), p.get("PhaseLife", ""),
+                         fnum(p.get("BTmin")), fnum(p.get("CRainRate")), fnum(p.get("MvtDirecti"), 0), fnum(p.get("MvtSpeed")), f"{area:.0f}",
+                         str(p.get("Duration", "")), fnum(p.get("CoolingRat"), 2)]); n += 1
+        if not n:
+            rows.append([key, "", "", "", "", "（150 km 内无单体）", "", "", "", "", "", "", ""])
+    for m in sorted({r[0][:7] for r in rows}):
+        write_rows(os.path.join(root, "rdt", m + ".csv"), RDT_FIELDS, [r for r in rows if r[0][:7] == m])
+    return len(rows)
+
+
+ARCHIVE_README = """# 溪流洪水预警 · 数据存档
+
+本分支由 GitHub Actions 自动维护（南非时间，CSV 可直接用 Excel 打开）。
+
+| 目录 / 文件 | 内容 | 频率 |
+|---|---|---|
+| logs/YYYY-MM.csv | 实况：卫星降水（图像分档值与原始数值）、闪电、雷达、土壤湿度、SAWS 预警、观测等级 | 每 10 分钟一行 |
+| fc/YYYY-MM.csv | 数值预报存档：9 个全球模式与 6 套集合预报对上游 0–24 小时雨量的预报 | 每小时 |
+| xsat/YYYY-MM.csv | 交叉验证卫星：H60B（MSG 0°）与 H63（Meteosat 印度洋）上游雨强 | 每 15 分钟 |
+| rdt/YYYY-MM.csv | MSG NWC SAF 快速发展雷暴（RDT）：住所 150 km 内对流单体的位置、阶段、云顶温度、雨强、移动 | 每 15 分钟 |
+| metar/YYYY-MM.csv | 附近机场 METAR 观测及当时卫星读数 | 约每 30 分钟 |
+| radar/YYYY-MM.csv | 雷暴期间云端雷达分析（上游雷达雨量、最大回波、逼近单体） | 运行期间每 3 分钟 |
+| obs/observations.json | 水情记录（网页上传） | 记录时 |
+| obs/pagelog/*.csv | 各设备网页的预警判断记录（等级、依据、各数据源数值） | 约每 30 分钟上传 |
+| calib.json | 自我校正结果 | 每次运行 |
+| latest.json / radar_now.json | 最新机场观测与雷达状态 / 最新雷达分析 | 实时覆盖 |
+"""
+
+
 # ---------------------------------------------------------------- 主流程
 def main(index_html, root):
     C = read_config(index_html)
@@ -379,6 +543,12 @@ def main(index_html, root):
             rain[t] = rain_rate(im) if im is not None else None
         return rain[t]
     mlatest, n_metar = metar_log(C, root, G, rain, frame_at)
+    n_xs, n_rdt = xsat_log(C, root), rdt_log(C, root)
+    print(f"交叉卫星 {n_xs} 行，RDT {n_rdt} 行")
+    try:
+        open(os.path.join(root, "README.md"), "w", encoding="utf-8").write(ARCHIVE_README)
+    except Exception:
+        pass
     try:
         rl = None
         try:
@@ -417,6 +587,13 @@ def main(index_html, root):
     om = open_meteo(C)
     warn = saws(C)
 
+    raw = {}
+    t = targets[0] - timedelta(minutes=50)
+    while t <= tR:
+        r_ = raw_catch(C, t)
+        if r_:
+            raw[t] = r_
+        t += timedelta(minutes=10)
     f = .85 if om.get("past24", 0) >= C["wet24"] else 1
     mean = lambda r: float(r[catch].mean())
     near = dH <= 30
@@ -453,7 +630,10 @@ def main(index_html, root):
                     fnum(ld, 0), f"{((lf > 0) & (dH <= 15)).sum() * area:.0f}", f"{((lf > 0) & (dH <= 30)).sum() * area:.0f}",
                     LEVEL_NAMES[lvl], L(om.get("past24")), L(om.get("n1")), L(om.get("n6")), L(om.get("cape"), 0),
                     fnum(r_mean), fnum(r_max, 0), fnum(r30), fnum(min(strong), 0) if strong else "",
-                    str(len(fr10)) if rad else "", ldir, L(om.get("soil"), 3), (warn or "无") if is_last and warn is not None else ""])
+                    str(len(fr10)) if rad else "", ldir, L(om.get("soil"), 3), (warn or "无") if is_last and warn is not None else "",
+                    fnum(raw[t][0], 2) if t in raw else "", fnum(raw[t][1], 2) if t in raw else "",
+                    fnum(sum(raw[t - timedelta(minutes=10 * i)][0] / 6 for i in range(3) if t - timedelta(minutes=10 * i) in raw), 2) if t in raw else "",
+                    fnum(sum(raw[t - timedelta(minutes=10 * i)][0] / 6 for i in range(6) if t - timedelta(minutes=10 * i) in raw), 2) if t in raw else ""])
 
     by_month = {}
     for row in out:

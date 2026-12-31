@@ -182,7 +182,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <h2>未来 24 小时天气预报 · 上游汇水区</h2>
     <p class="note" id="fcsum" style="margin:-4px 0 6px"></p>
     <svg id="fcchart" role="img" aria-label="未来 24 小时上游逐小时降水预报"></svg>
-    <div class="leg"><span><i style="background:#3f86b8"></i>预计雨量（左轴 mm/h，6 个模式平均）</span><span>│ 各模式范围</span><span><i style="background:#d0761b"></i>降水概率（≥0.1 mm，右轴 %）</span><span><i style="background:#b8341b"></i>有效降水概率（≥1 mm）</span><span>⚡ = 至少 2 个模式报雷暴</span><span>数据：Open-Meteo 6 个全球模式 + ECMWF/GFS 集合，每小时更新</span></div>
+    <div class="leg"><span><i style="background:#3f86b8"></i>预计雨量（左轴 mm/h，9 个模式平均）</span><span>│ 各模式范围</span><span><i style="background:#d0761b"></i>降水概率（≥0.1 mm，右轴 %）</span><span><i style="background:#b8341b"></i>有效降水概率（≥1 mm）</span><span>⚡ = 至少 2 个模式报雷暴</span><span>数据：Open-Meteo 9 个全球模式 + 6 套集合预报（约 210 个成员），每小时更新</span></div>
   </section>
 
   <section class="card" id="uaCard">
@@ -278,9 +278,9 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <h3 style="font-size:15px;margin:16px 0 4px">自我校正</h3>
       <div id="calBox"></div>
       <h3 style="font-size:15px;margin:16px 0 4px">导出与自动日志</h3>
-      <div class="tools"><button id="btnObsCsv">导出水情记录</button><button id="btnAutoCsv">导出页面自动记录</button><button id="btnObsImp">导入水情记录</button><input type="file" id="obsFile" accept=".csv" hidden><a id="cloudLink" target="_blank" rel="noopener">查看云端日志和记录 ↗</a></div>
+      <div class="tools"><button id="btnObsCsv">导出水情记录</button><button id="btnAutoCsv">导出页面自动记录</button><button id="btnObsImp">导入水情记录</button><input type="file" id="obsFile" accept=".csv" hidden><a id="cloudLink" target="_blank" rel="noopener">查看在线存档（全部记录）↗</a></div>
       <p class="note" id="logInfo" style="margin-top:8px"></p>
-      <p class="note">水情记录与页面自动记录保存在本设备浏览器中，清除浏览器数据将导致丢失，请定期导出；更换设备时可通过「导入」恢复。云端日志由 GitHub 自动运行，无需开启电脑：每 10 分钟一行实况（卫星与雷达上游雨量、雨强、强降水面积、闪电距离与方位、强回波距离、土壤湿度、SAWS 预警、附近机场观测），每小时记录一次 6 个模式及集合预报（用于预报检验）。导出的 CSV 可直接用 Excel 打开。</p>
+      <p class="note">所有记录均存档于仓库的 logs 分支（点击「查看在线存档」）：设置令牌后，水情记录实时上传，网页的预警判断记录约每 30 分钟上传一次；未设置令牌时，这两项仅保存在本设备浏览器中，请定期导出。云端日志由 GitHub 自动运行，无需开启电脑：每 10 分钟一行实况（卫星上游雨量含原始数值、雨强、强降水面积、闪电距离与方位、雷达、土壤湿度、SAWS 预警）；每 15 分钟记录交叉验证卫星（H60B、H63）和卫星识别的雷暴单体（RDT）；约每 30 分钟记录附近机场观测；每小时存档 9 个模式及 6 套集合预报（用于预报检验）；雷暴期间每 3 分钟记录云端雷达分析。导出的 CSV 可直接用 Excel 打开。</p>
     </details>
   </section>
 
@@ -490,16 +490,16 @@ async function fetchOM1() {   // Open-Meteo 数值预报：上游汇水区中心
   } catch(e) { return null; }
 }
 // 数值预报降水网格（Open-Meteo，多点一次请求），每小时最多取一次
-const GM = 9, GMOD = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "ukmo_seamless", "meteofrance_seamless", "gem_seamless"]; let gridCache = null;
+const GM = 9, GMOD = ["ecmwf_ifs", "ecmwf_aifs025_single", "gfs_seamless", "icon_seamless", "ukmo_seamless", "meteofrance_seamless", "gem_seamless", "jma_seamless", "cma_grapes_global"]; let gridCache = null;
 async function fetchGrid(force) {
   const key = `${cfg.lat.toFixed(3)},${cfg.lon.toFixed(3)}`, now = Date.now();
-  if (!gridCache) try { gridCache = JSON.parse(localStorage.getItem("wpmGrid2") || "null"); if (gridCache && (!gridCache.M || gridCache.P[0].length !== GM*GM)) gridCache = null; } catch(e) {}
+  if (!gridCache) try { gridCache = JSON.parse(localStorage.getItem("wpmGrid3") || "null"); if (gridCache && (!gridCache.M || gridCache.P[0].length !== GM*GM)) gridCache = null; } catch(e) {}
   if (!force && gridCache && gridCache.key === key && now - gridCache.at < 3600000 && gridCache.t.at(-1) > now + 4*3600000) return gridCache;
   const G = geo(), lats = [], lons = [];
   for (let j = 0; j < GM; j++) for (let i = 0; i < GM; i++) { lats.push((G.n - j*(G.n - G.s)/(GM-1)).toFixed(3)); lons.push((G.w + i*(G.e - G.w)/(GM-1)).toFixed(3)); }
   try {
     const d = await (await fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({latitude: lats.join(","), longitude: lons.join(","),
-      hourly: "precipitation,weather_code", models: GMOD.join(","), forecast_hours: 8, timezone: "GMT"}))).json();
+      hourly: "precipitation,weather_code", models: GMOD.join(","), forecast_hours: 8, timezone: "GMT"}))).json();   // 9 个模式
     const arr = Array.isArray(d) ? d : [d]; if (!arr[0]?.hourly) throw new Error(d.reason || "no data");
     const t = arr[0].hourly.time.map(x => new Date(x + ":00Z").getTime());    // 每小时值 = 截至该整点的前一小时累计
     const mods = GMOD.filter(m => arr[0].hourly["precipitation_" + m]?.some(v => v != null));
@@ -507,7 +507,7 @@ async function fetchGrid(force) {
     // P = 各模式平均雨量；C = 至少 2 个模式报雷暴的格点记为 95
     gridCache = {key, at: now, t, mods, M, P: M.map(Mh => Mh[0].map((_, k) => Mh.reduce((s, m) => s + m[k], 0)/Mh.length)),
       C: t.map((_, h) => arr.map(a => mods.filter(m => (a.hourly["weather_code_" + m]?.[h] || 0) >= 95).length >= 2 ? 95 : 0))};
-    try { localStorage.setItem("wpmGrid2", JSON.stringify(gridCache)); } catch(e) {}
+    try { localStorage.setItem("wpmGrid3", JSON.stringify(gridCache)); } catch(e) {}
     return gridCache;
   } catch(e) { console.warn("grid", e); return gridCache && gridCache.key === key ? gridCache : null; }
 }
@@ -523,7 +523,7 @@ function gridInterp(P) {   // 双线性插值（不分档）
     for (let x = 0; x < N; x++) { const gx = (x + .5)/N*(GM - 1), i = Math.min(GM - 2, Math.floor(gx)), fx = gx - i;
       out[y*N+x] = P[j*GM+i]*(1-fx)*(1-fy) + P[j*GM+i+1]*fx*(1-fy) + P[(j+1)*GM+i]*(1-fx)*fy + P[(j+1)*GM+i+1]*fx*fy; } }
   return out; }
-// 每个格点：6 个模式 × 周围 3×3 格点（约 60 km 范围）中 ≥1 mm 的比例 —— 对流落点不确定，用邻域概率代替单一模式的雨区
+// 每个格点：9 个模式 × 周围 3×3 格点（约 60 km 范围）中 ≥1 mm 的比例 —— 对流落点不确定，用邻域概率代替单一模式的雨区
 function gridProb(Mh) { const pr = new Float32Array(GM*GM);
   for (let j = 0; j < GM; j++) for (let i = 0; i < GM; i++) { let n = 0, c = 0;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const jj = j + dj, ii = i + di; if (jj < 0 || ii < 0 || jj >= GM || ii >= GM) continue;
@@ -578,7 +578,7 @@ function blur(a, r, sc) {   // 可分离方框平滑，r 为半径（像素）�
   return o; }
 function fcInfo(fr) {
   if (!fr.src) return "";
-  if (fr.prob) return `${GRID?.mods?.length || 6} 个全球模式综合：图中颜色为该小时降水 ≥1 mm 的概率（每个格点取周围约 60 km 内各模式的结果）。数值模式无法准确预报单个雷暴的位置，此时段请以概率和「对流天气展望」为参考，不宜理解为具体雨区。`;
+  if (fr.prob) return `${GRID?.mods?.length || 9} 个全球模式综合：图中颜色为该小时降水 ≥1 mm 的概率（每个格点取周围约 60 km 内各模式的结果）。数值模式无法准确预报单个雷暴的位置，此时段请以概率和「对流天气展望」为参考，不宜理解为具体雨区。`;
   const k = A.skill, sk = k && k.ext != null ? `外推检验：30 分钟前的外推与当前实况的重合度为 ${Math.round(k.ext*100)}%（假定雨区不动为 ${k.per != null ? Math.round(k.per*100) + "%" : "—"}）。` : "";
   const gr = A.growth, gt = A.growthDef ? "周边降水较少，按一般衰减处理" : gr >= 1.01 ? "雨区总体增强" : gr <= .9 ? "雨区总体减弱" : "雨区强度基本稳定";
   return `卫星外推：雨区按移动矢量平移，强度按近 30 分钟变化调整（${gt}，每 10 分钟 ×${gr.toFixed(2)}）；时效越长雨区越平滑，表示位置误差增大。${sk}60 分钟后改用数值预报概率。`; }
@@ -885,17 +885,19 @@ function dayLabel(t) {   // 今天/明天/后天（南非时间）
   const d = x => new Date(x).toLocaleDateString("en-CA", {timeZone: "Africa/Johannesburg"});
   const k = Math.round((new Date(d(t)) - new Date(d(Date.now())))/86400000);
   return ["今天", "明天", "后天"][k] ?? d(t).slice(5); }
-// ---- 对流展望：6 个全球模式 + ECMWF/GFS 集合预报（约 80 个成员），给出概率和模式一致性
-const OUT_MODELS = [["ecmwf_ifs025", "ECMWF"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["ukmo_seamless", "UKMO"], ["meteofrance_seamless", "法国"], ["gem_seamless", "GEM"]];
+// ---- 对流展望：9 个全球模式 + 6 套集合预报（约 210 个成员），给出概率和模式一致性
+// 9 个全球确定性模式（含 ECMWF 9 km 高分辨率、ECMWF AI 模式、日本 JMA、中国 CMA）+ 6 套集合预报（约 210 个成员）
+const OUT_MODELS = [["ecmwf_ifs", "ECMWF"], ["ecmwf_aifs025_single", "ECMWF AI"], ["gfs_seamless", "GFS"], ["icon_seamless", "ICON"], ["ukmo_seamless", "UKMO"], ["meteofrance_seamless", "法国"], ["gem_seamless", "GEM"], ["jma_seamless", "日本"], ["cma_grapes_global", "中国"]];
+const ENS_MODELS = "ecmwf_ifs025,ecmwf_aifs025,gfs025,icon_seamless,gem_global,ukmo_global_ensemble_20km";
 let OUT = null;
 async function fetchOutlook(force) {
-  if (!OUT) try { const c = JSON.parse(localStorage.getItem("wpmOut") || "null"); if (c && c.key === `${cfg.clat},${cfg.clon}`) OUT = c; } catch(e) {}
+  if (!OUT) try { const c = JSON.parse(localStorage.getItem("wpmOut2") || "null"); if (c && c.key === `${cfg.clat},${cfg.clon}`) OUT = c; } catch(e) {}
   if (!force && OUT && Date.now() - OUT.at < 3600000) return OUT;
   const base = {latitude: cfg.clat, longitude: cfg.clon, timezone: "Africa/Johannesburg", forecast_hours: 49};
   try {
     const [m, e] = await Promise.all([
       fetch("https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({...base, hourly: "precipitation,weather_code,cape", models: OUT_MODELS.map(x => x[0]).join(",")})).then(r => r.json()),
-      fetch("https://ensemble-api.open-meteo.com/v1/ensemble?" + new URLSearchParams({...base, hourly: "precipitation", models: "ecmwf_ifs025,gfs025"})).then(r => r.json()).catch(() => null)]);
+      fetch("https://ensemble-api.open-meteo.com/v1/ensemble?" + new URLSearchParams({...base, hourly: "precipitation", models: ENS_MODELS})).then(r => r.json()).catch(() => null)]);
     if (!m.hourly) throw new Error(m.reason || "无数据");
     const t = m.hourly.time.map(x => new Date(x + ":00+02:00").getTime()), mod = {};
     for (const [k, name] of OUT_MODELS) if (m.hourly["precipitation_" + k]) mod[name] = {p: m.hourly["precipitation_" + k], c: m.hourly["weather_code_" + k], cape: m.hourly["cape_" + k]};
@@ -903,7 +905,7 @@ async function fetchOutlook(force) {
     if (e && e.hourly) { et = e.hourly.time.map(x => new Date(x + ":00+02:00").getTime());
       for (const [k, v] of Object.entries(e.hourly)) if (k.startsWith("precipitation") && v.some(x => x != null)) mem.push(v); }
     OUT = {key: `${cfg.clat},${cfg.clon}`, at: Date.now(), t, mod, et, mem};
-    try { localStorage.setItem("wpmOut", JSON.stringify(OUT)); } catch(err) {}
+    try { localStorage.setItem("wpmOut2", JSON.stringify(OUT)); } catch(err) {}
   } catch(err) { console.warn("outlook", err); }
   return OUT;
 }
@@ -955,9 +957,9 @@ function renderOutlook() {
     <table><thead><tr><th>时段</th><th>天气</th><th style="text-align:right">上游雨量<br>中位（范围）</th><th style="text-align:right">降水概率</th><th class="hide-s" style="text-align:right">模式一致性</th><th>溪流</th></tr></thead><tbody>${rows.join("")}</tbody></table>
     <h3>各模式未来 48 小时上游雨量</h3><p>${tot(0, 48).map(([n, v]) => `${n} ${fmt(v)} mm`).join(" · ")}</p>
     <h3>高空形势</h3><p>${/获取|加载|滚动/.test($("uaSum")?.textContent || "") || !$("uaSum")?.textContent ? "正在加载高空数据…" : $("uaSum").textContent}</p>
-    <p class="note">说明：雷暴降水落区随机性强，单一模式误差较大。此处综合 ${mods.length} 个全球模式（ECMWF、GFS、ICON、英国 UKMO、法国、加拿大 GEM）和 ${O.mem.length || 0} 个集合预报成员。「降水概率」为集合成员中该时段上游雨量 ≥1 mm（及 ≥10 mm）的比例；「模式一致性」为预报有雨的模式数量，越一致可信度越高；${calOutNote()}⚡ 后数字为预报雷暴的模式数量。雨量"范围"差异越大，不确定性越高。数据每小时更新；临近时请以卫星、闪电、雷达及 SAWS 预警为准。</p>`;
+    <p class="note">说明：雷暴降水落区随机性强，单一模式误差较大。此处综合 ${mods.length} 个全球模式（${mods.map(([n]) => n).join("、")}）和 6 套集合预报共 ${O.mem.length || 0} 个成员（ECMWF、ECMWF AI、GFS、ICON、加拿大 GEM、英国 UKMO）。「降水概率」为集合成员中该时段上游雨量 ≥1 mm（及 ≥10 mm）的比例；「模式一致性」为预报有雨的模式数量，越一致可信度越高；${calOutNote()}⚡ 后数字为预报雷暴的模式数量。雨量"范围"差异越大，不确定性越高。数据每小时更新；临近时请以卫星、闪电、雷达及 SAWS 预警为准。</p>`;
 }
-// 逐小时预报：用 6 个模式（按自我校正的权重和偏差）+ 集合预报，代替单一模式
+// 逐小时预报：用 9 个模式（按自我校正的权重和偏差）+ 集合预报，代替单一模式
 function hourlyFromOut() {
   const O = demo ? demoOut() : OUT; if (!O || !O.t) return null;
   const now = Date.now(), mods = Object.entries(O.mod); if (!mods.length) return null;
@@ -1004,7 +1006,7 @@ function drawFc(om) {
     `未来 6 小时：降水概率 ${p6l ?? "—"}%，<b>有效降水（≥1 mm）${p6 ?? "—"}%</b>；未来 24 小时：降水概率 ${p24l ?? "—"}%，<b>有效降水 ${p24 ?? "—"}%</b>，强降水（≥10 mm）${p24h ?? "—"}%。预计雨量 6 小时约 ${fmt(tot(0, 6))} mm、24 小时约 ${fmt(tot(0, 24))} mm。` +
     (p24l != null && p24 != null && p24l - p24 >= 25 ? "以零星小雨为主，对溪流水位基本无影响。" : "") +
     (th.length ? `${tstr(th[0].t - 3600000)} 起可能出现雷暴。` : "")) +
-    ` <span class="note">雷暴降水落区随机性强，概率较雨量更具参考价值。${hf ? `柱 = ${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} 6 个模式平均，细线 = 模式间范围，橙色虚线 = 该小时降水概率（≥0.1 mm），红色实线 = 该小时有效降水概率（≥1 mm）（${f[0].mem?.length || 0} 个集合成员）。` : ""}</span>`;
+    ` <span class="note">雷暴降水落区随机性强，概率较雨量更具参考价值。${hf ? `柱 = ${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} ${Object.keys((demo ? demoOut() : OUT)?.mod || {}).length || 9} 个模式平均，细线 = 模式间范围，橙色虚线 = 该小时降水概率（≥0.1 mm），红色实线 = 该小时有效降水概率（≥1 mm）（${f[0].mem?.length || 0} 个集合成员）。` : ""}</span>`;
 }
 function miniLine(svg, pts, opt) {   // pts: [{x(label), y(null可)}]
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
@@ -1324,8 +1326,28 @@ function snap() { if (!A) return {};
   return {lvl: LEVELS[lastD ? lastD.lvl : 0][0], sat: sast(A.tl), o30: +A.obs30.toFixed(1), o1h: +A.obs1h.toFixed(1), f30: +A.fc30.toFixed(1), f1h: +A.fc1h.toFixed(1),
     peak: +A.peak.toFixed(1), li: lt ? Math.round(lt.dc) : null, li15: A.ltr?.at(-1)?.n15 ?? 0, p24: lastOMv ? +lastOMv.past24.toFixed(1) : null, cf: A.cf ?? 1}; }
 function autoLog(om, D) { lastD = D; lastOMv = om; if (demo || !A) return;
-  const L = loadJ(AUTO_KEY, []), s = snap(); if (L.length && L.at(-1).sat === s.sat) return;
-  L.push({t: sast(Date.now()), ...s}); saveJ(AUTO_KEY, L.slice(-20000)); logInfo(); }
+  const L = loadJ(AUTO_KEY, []), s = snap(); if (L.length && L.at(-1).sat === s.sat && L.at(-1).lvl === s.lvl) return;
+  const R = radarFresh(), X = S?.xsat || [], rc = rdtCells().find(c => c.strong && c.eta != null);
+  L.push({t: sast(Date.now()), ...s, why: [...D.why, ...D.note].join("；").replace(/<[^>]+>/g, ""), rad30: R?.r30 ?? null, h60: X.find(x => /H60B/.test(x.name))?.acc30 ?? null,
+    h63: X.find(x => /H63/.test(x.name))?.acc30 ?? null, rdt: rc ? `${rc.phase}/${Math.round(rc.d)}km/${rc.eta}min` : "", nb: A.nb30?.any ?? null});
+  saveJ(AUTO_KEY, L.slice(-20000)); logInfo(); }
+// ---- 网页判断记录上传：每台设备单独一个文件 obs/pagelog/<设备>-YYYY-MM.csv，约每 30 分钟追加一次（需令牌）
+const DEV = localStorage.getItem("wpmDev") || (() => { const d = (/Mobi|Android|iPhone/.test(navigator.userAgent) ? "phone-" : "pc-") + Math.random().toString(36).slice(2, 8); localStorage.setItem("wpmDev", d); return d; })();
+const PL_COLS = [["t","记录时间"],["lvl","页面等级"],["sat","卫星时次"],["o30","上游30分钟mm"],["o1h","上游1小时mm"],["f30","外推30分钟mm"],["f1h","外推1小时mm"],["peak","上游最大雨强"],["li","最近闪电距上游km"],["li15","15km闪电面积"],["p24","前24h mm"],["cf","雨量系数"],["rad30","雷达30分钟mm"],["h60","H60B 30分钟mm"],["h63","H63 30分钟mm"],["rdt","RDT单体"],["nb","降水概率%"],["why","判断依据"]];
+let plBusy = false;
+async function uploadPageLog() {
+  const tok = localStorage.getItem(TOK_KEY); if (!tok || demo || plBusy) return; plBusy = true;
+  try { const L = loadJ(AUTO_KEY, []), last = localStorage.getItem("wpmPLlast") || "", todo = L.filter(r => r.t > last); if (!todo.length) return;
+    const q = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+    for (const m of [...new Set(todo.map(r => r.t.slice(0, 7)))]) {
+      const path = `obs/pagelog/${DEV}-${m}.csv`, url = `https://api.github.com/repos/${repo}/contents/${path}`, h = {Authorization: "Bearer " + tok, Accept: "application/vnd.github+json"};
+      const g = await fetch(url + "?ref=logs&_=" + Date.now(), {headers: h, cache: "no-store"}); let sha, old = "\ufeff" + PL_COLS.map(c => c[1]).join(",") + "\n";
+      if (g.ok) { const j = await g.json(); sha = j.sha; old = b64d(j.content); } else if (g.status !== 404) return;
+      const add = todo.filter(r => r.t.slice(0, 7) === m).map(r => PL_COLS.map(c => q(r[c[0]])).join(",")).join("\n") + "\n";
+      const body = {message: `网页判断记录 ${DEV} ${sast(Date.now())}`, branch: "logs", content: b64e(old + add)}; if (sha) body.sha = sha;
+      const w = await fetch(url, {method: "PUT", headers: h, body: JSON.stringify(body)}); if (!w.ok) return; }
+    localStorage.setItem("wpmPLlast", todo.at(-1).t);
+  } catch(e) {} finally { plBusy = false; } }
 function getObs() { const O = loadJ(OBS_KEY, []); let ch = false; O.forEach(o => { if (!o.id) { o.id = newId(); ch = true; } }); if (ch) saveJ(OBS_KEY, O); return O; }
 function openObs() { $("logDet").open = true; $("obsTime").value = sast(Date.now()).replace(" ", "T");
   $("logCard").scrollIntoView({behavior: "smooth", block: "start"}); setTimeout(() => $("obsState").focus(), 400); }
@@ -1556,9 +1578,7 @@ function initLog() {
     $("obsMsg").textContent = saveJ(OBS_KEY, O) ? `已保存（${o.time.replace("T", " ")} ${stLbl(o.state)}）` : "保存失败：浏览器存储空间已满，请先导出";
     $("obsLevel").value = $("obsRain").value = $("obsNote").value = ""; obsTable(); logInfo(); syncObs(); };
   $("btnObsCsv").onclick = () => csvOut(`水情记录_${sast(Date.now()).slice(0, 10)}.csv`, OBS_COLS.map(c => c[1]), getObs().map(o => OBS_COLS.map(c => c[0] === "time" ? o.time.replace("T", " ") : o[c[0]])));
-  $("btnAutoCsv").onclick = () => csvOut(`页面自动记录_${sast(Date.now()).slice(0, 10)}.csv`,
-    ["记录时间","页面等级","卫星时次","上游30分钟雨量mm","上游1小时雨量mm","外推未来30分钟mm","外推未来1小时mm","上游最大雨强mm/h","最近闪电距上游km","15km内闪电面积km2","前24h雨量mm","雨量系数"],
-    loadJ(AUTO_KEY, []).map(r => [r.t, r.lvl, r.sat, r.o30, r.o1h, r.f30, r.f1h, r.peak, r.li, r.li15, r.p24, r.cf ?? 1]));
+  $("btnAutoCsv").onclick = () => csvOut(`页面自动记录_${sast(Date.now()).slice(0, 10)}.csv`, PL_COLS.map(c => c[1]), loadJ(AUTO_KEY, []).map(r => PL_COLS.map(c => r[c[0]])));
   $("btnObsImp").onclick = () => $("obsFile").click();
   $("obsFile").onchange = async e => { const f = e.target.files[0]; if (!f) return;
     const rows = parseCsv((await f.text()).replace(/^\ufeff/, "")).filter(r => r.length > 1), head = rows.shift() || [];
@@ -1573,6 +1593,7 @@ function initLog() {
   $("btnSync").onclick = () => syncObs();
   loadCal(); setInterval(loadCal, 1800000); loadMetar(); setInterval(loadMetar, 600000);
   pollRadar(true); setInterval(() => pollRadar(), 90000); radarInfo();
+  setTimeout(uploadPageLog, 20000); setInterval(uploadPageLog, 1800000);
   $("btnRadarLive").onclick = async () => { const b = $("btnRadarLive"); b.disabled = true; b.textContent = "正在请求…";
     const r = await radarRequest("手动启动");
     $("radarLiveInfo").textContent = r.ok ? "已请求云端雷达分析，通常 1–2 分钟内开始，之后每 3 分钟更新一次。" : "启动失败：" + r.msg;

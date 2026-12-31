@@ -84,8 +84,29 @@ def storms(C, f, dt_min):
     return out[:6]
 
 
+RADAR_FIELDS = ["雷达时次(南非)", "上游雨强mm/h", "上游最大dBZ", "上游30分钟雨量mm", "上游1小时雨量mm", "上游及5km内30分钟最大dBZ", "30km内最大dBZ", "80km内最大dBZ", "逼近单体（dBZ/方位/距离km/进入上游分钟）"]
+
+
+def archive(root, o):
+    """雷达分析历史：每个雷达时次一行，写入 radar/YYYY-MM.csv"""
+    if o.get("status") not in ("ok", "ended", "quiet") or "frame" not in o:
+        return
+    import csv
+    fn = os.path.join(root, "radar", o["frame"][:7] + ".csv")
+    os.makedirs(os.path.dirname(fn), exist_ok=True)
+    rows = list(csv.reader(open(fn, encoding="utf-8-sig"))) if os.path.exists(fn) else [RADAR_FIELDS]
+    if any(r and r[0] == o["frame"] for r in rows[1:]):
+        return
+    f = lambda v, d=1: "" if v is None else f"{v:.{d}f}"
+    st = "；".join(f"{x['dbz']:.0f}/{x['dir']}/{x['dist']:.0f}/{'' if x['eta'] is None else x['eta']}" for x in o.get("storms", []))
+    rows.append([o["frame"], f(o.get("rate")), f(o.get("max_dbz"), 0), f(o.get("r30")), f(o.get("r60")), f(o.get("ring_max30"), 0),
+                 f(o.get("near30_dbz"), 0), f(o.get("near80_dbz"), 0), st])
+    with open(fn, "w", newline="", encoding="utf-8-sig") as fh:
+        csv.writer(fh).writerows(rows)
+
+
 def push(root, msg):
-    subprocess.run(["git", "add", "radar_now.json"], cwd=root, check=False)
+    subprocess.run(["git", "add", "radar_now.json", "radar"], cwd=root, check=False)
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=root).returncode == 0:
         return
     subprocess.run(["git", "commit", "-q", "-m", msg], cwd=root, check=False)
@@ -151,6 +172,7 @@ def main(index_html, root, minutes=60):
         if stop and out["status"] == "ok":
             out["status"] = "ended"
         json.dump(out, open(os.path.join(root, "radar_now.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        archive(root, out)
         push(root, f"radar {out.get('frame', '')} {out['status']}")
         print(json.dumps({k: v for k, v in out.items() if k != "storms"}, ensure_ascii=False), len(out.get("storms", [])), "storms")
         if stop:

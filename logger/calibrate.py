@@ -142,7 +142,7 @@ def main(index_html, root):
             blocks[I] = {"obs": sum(x["sat"] for x in rows) / 6 * (36 / len(rows)) * F, "fc": {}}
         if blocks[I] is None:
             continue
-        if r["模式"] == "集合预报":
+        if r["模式"].startswith("集合预报"):
             blocks[I]["p1"] = fl(r.get("P≥1mm 0-6h %"))
         else:
             v = fl(r.get("0-6h mm"))
