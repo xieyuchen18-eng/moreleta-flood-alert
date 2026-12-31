@@ -29,8 +29,17 @@ h2{font-size:16px;margin:0 0 10px}
 /* 分页：住所预警 / 外出行程。住所页隐藏时保持排版尺寸，图表和预警照常运行 */
 main[hidden]{display:none}#pgHome.off{position:fixed;top:0;left:0;right:0;visibility:hidden;opacity:0;pointer-events:none;z-index:-1}
 .pg{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:flex;gap:4px}.pg a{color:#fff;opacity:.8;text-decoration:none;padding:9px 18px;border-radius:10px 10px 0 0;font-size:15px;min-height:42px}.pg a[aria-current]{background:var(--bg);color:var(--ink);opacity:1;font-weight:600}
-#homeBar{display:block;position:sticky;top:6px;z-index:600;color:#fff;background:#5b6c7b;text-decoration:none;border-radius:12px;padding:9px 14px;font-size:14px;line-height:1.45}#homeBar b{font-size:15px;margin-right:6px}
-#tripCard>.card:empty{display:none}#tripCard>.card>.rtH:first-child{margin-top:0}
+.sub{position:sticky;top:0;z-index:1100;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--bg);padding:8px 0;margin:-8px 0}.sub button{min-height:36px;padding:0 13px;font-size:14px;border-radius:99px;flex:0 0 auto}
+#homeBar{color:#fff;background:#5b6c7b;text-decoration:none;border-radius:99px;padding:7px 13px;font-size:14px;line-height:22px;white-space:nowrap}#homeBar.warn{flex:1 0 100%;border-radius:12px;white-space:normal;padding:10px 14px;font-size:15px}
+main .card{scroll-margin-top:62px}#map,#uaMap{z-index:0}
+.row2{display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr)}@media(min-width:1000px){.row2{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}}
+.nowmore{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 12px;margin-top:12px}#nowCard .nowmore>*{margin:0}.nowmore details{padding:6px 2px}
+#ftime{margin:0 0 8px}.foot{display:grid;gap:4px}.nw{white-space:nowrap}.lbl.c{text-align:center}
+.tripHero{border-radius:14px;padding:14px 16px;margin-top:12px;transition:background .4s}.tripHero .th{font-size:21px;font-weight:700;line-height:1.3}.tripHero .tt{font-size:14.5px;line-height:1.6;margin:4px 0 10px}.tripHero .facts{margin-top:10px}
+.cmp{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.cmp button{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:92px;padding:6px 0;min-height:0;font-size:12.5px}.cmp b{font-size:14px}.cmp i{width:55%;max-width:26px;border-radius:3px 3px 0 0;display:block}.cmp span{white-space:nowrap}#rtCmp button[aria-pressed=true]{background:var(--water2);color:var(--ink);border:2px solid var(--water)}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.day{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 4px;display:grid;gap:4px;justify-items:center;font-size:13px}.day span:first-child{font-weight:600}.day i{font-style:normal;color:var(--mut);font-size:12px;white-space:nowrap}
+#tuCard p .rk{margin:0 4px}
+#tripCard .card:empty{display:none}#tripCard .card>.rtH:first-child{margin:0 0 8px}
 /* status hero */
 #uaScore .sc{display:grid;gap:8px;margin:8px 0}#uaScore .sci{background:var(--bg);border-radius:10px;padding:8px 12px}#uaScore h4{margin:0 0 4px;font-size:15px}#uaScore .scr{display:grid;grid-template-columns:4.2em 1fr;gap:8px;font-size:14px;line-height:1.55;padding:3px 0}#uaScore .pt{color:var(--water);white-space:nowrap}
 #uaT0,#uaT1{white-space:normal;text-align:center;width:4.2em;line-height:1.25}
@@ -42,7 +51,7 @@ main[hidden]{display:none}#pgHome.off{position:fixed;top:0;left:0;right:0;visibi
 #hero .lv{font-size:clamp(30px,6vw,46px);font-weight:700;line-height:1.05}
 #hero .ds{font-size:17px;margin-top:4px}
 #hero ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}#hero .nt{font-size:14px;opacity:.92;margin-top:8px}#hero .nt ul{margin:2px 0 0;font-size:13.5px;line-height:1.55}#hero .nt b{font-size:13px;letter-spacing:.05em}
-#tripCard select,#tripCard input{font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;flex:1 1 190px;max-width:340px}#tripCard #rtDep{max-width:none;width:235px;margin-left:4px;font-family:inherit}#rtCmp button[aria-pressed=true]{background:var(--water);color:#fff;border-color:var(--water)}#tripRes:empty{display:none}:is(#tripBody,#rtBody) p{margin:10px 0 6px;line-height:1.6}:is(#tripBody,#rtBody) ul{margin:4px 0 10px;padding-left:20px;line-height:1.6;font-size:15px}:is(#tripBody,#rtBody) .tabs{margin-top:10px}:is(#tripBody,#rtBody) .tripH{font-size:17px}:is(#tripBody,#rtBody) .tripLive{padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}.rtH{font-size:17px;margin:18px 0 2px}#tripCard .rtT,#tripTbl{width:100%;border-collapse:collapse;font-size:14px}.rtT td,.rtT th,#tripTbl td,#tripTbl th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.4}.rtT th,#tripTbl th{font-size:13px;color:var(--mut)}.rtT .n,#tripTbl .n{text-align:right;white-space:nowrap}#tripTbl td:first-child{white-space:nowrap}#ask[hidden],#tripCard [hidden]{display:none!important}#radarStat{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;border-left:4px solid #c0392b;font-size:14px;line-height:1.5}#radarStat[hidden]{display:none}
+#tripCard select,#tripCard input{font-size:15px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-width:0;flex:1 1 190px;max-width:340px}#tripCard #rtDep{max-width:none;width:235px;margin-left:4px;font-family:inherit}#tripRes:empty{display:none}:is(#tripBody,#rtBody) p{margin:10px 0 6px;line-height:1.6}:is(#tripBody,#rtBody) ul{margin:4px 0 10px;padding-left:20px;line-height:1.6;font-size:15px}:is(#tripBody,#rtBody) .tabs{margin-top:10px}:is(#tripBody,#rtBody) .tripH{font-size:17px}:is(#tripBody,#rtBody) .tripLive{padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}.rtH{font-size:17px;margin:18px 0 2px}#tripCard .rtT,#tripTbl{width:100%;border-collapse:collapse;font-size:14px}.rtT td,.rtT th,#tripTbl td,#tripTbl th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;line-height:1.4}.rtT th,#tripTbl th{font-size:13px;color:var(--mut)}.rtT .n,#tripTbl .n{text-align:right;white-space:nowrap}#tripTbl td:first-child{white-space:nowrap}#ask[hidden],#tripCard [hidden]{display:none!important}#radarStat{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;border-left:4px solid #c0392b;font-size:14px;line-height:1.5}#radarStat[hidden]{display:none}
 .mini{margin-top:6px}.mini summary{cursor:pointer;font-size:13px;color:var(--mut)}.mini p{margin:6px 0 0}
 #rdtLine:empty,#xsLine:empty{display:none}#xsLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #2c7fb8;background:var(--water2);border-radius:6px}#rdtLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #d35400;background:var(--water2);border-radius:6px}#metarLine:empty,#radarLine:empty,#fcInfo:empty,#radarRunInfo:empty{display:none}#fcInfo{margin:4px 0 0}#probLeg[hidden]{display:none}#radarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #7a3fb0;background:var(--water2);border-radius:6px}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -76,7 +85,7 @@ main[hidden]{display:none}#pgHome.off{position:fixed;top:0;left:0;right:0;visibi
 #outBody .rk,:is(#tripBody,#rtBody,#tuCard) .rk{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12.5px;white-space:nowrap}
 #outBody h3{font-size:15px;margin:16px 0 6px}#outBody p{margin:6px 0;font-size:14.5px}
 @media(max-width:600px){#outBody .hide-s,:is(#tripBody,#rtBody) .hide-s{display:none}}
-#tripCard #rmSl{max-width:none;padding:0;border:0;background:none}#rmSub button[aria-pressed=true]{background:var(--water);color:#fff;border-color:var(--water)}#rmWrap{position:relative}#rmap{height:560px;border-radius:10px;z-index:0}#rmSl{width:100%;margin:10px 0 0}#rmEnds{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}#rmInfo{margin:8px 0 0}
+#tripCard #rmSl{max-width:none;padding:0;border:0;background:none}#rmWrap{position:relative}#rmap{height:560px;border-radius:10px;z-index:0}#rmSl{width:100%;margin:10px 0 0}#rmEnds{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}#rmInfo{margin:8px 0 0}
 .mapW{position:relative}#tuMap{height:480px;border-radius:10px;z-index:0}#tripCard #tuSl{width:100%;max-width:none;padding:0;border:0;background:none;margin:10px 0 0}.mapE{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}.tuH{font-size:15px;margin:18px 0 8px}#tuCard p{line-height:1.6}#tuInfo{margin:8px 0 0}.tuT{width:100%;border-collapse:collapse;font-size:14px}.tuT td,.tuT th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.tuT .n{text-align:right}
 #rmTime:empty,.mapT:empty{display:none}#rmTime,.mapT{position:absolute;top:10px;right:10px;z-index:500;background:rgba(15,30,45,.82);color:#fff;border-radius:10px;padding:5px 11px;font-size:13px;line-height:1.35;text-align:right;pointer-events:none}#rmTime b,.mapT b{font-size:17px}
 #rmLek{width:100%;height:540px;border:0;border-radius:10px;background:#222}.rmC{font-size:22px;line-height:28px;text-align:center;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff)}
@@ -87,7 +96,7 @@ main[hidden]{display:none}#pgHome.off{position:fixed;top:0;left:0;right:0;visibi
 .tools button{min-height:38px;font-size:14px;padding:0 12px}
 input[type=range]{width:100%;accent-color:var(--water)}
 .tl{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--mut);white-space:nowrap}
-.tl.fc{margin-top:6px}.tl.fc input{accent-color:#7aa9c8}
+.tl.fc{margin-top:6px}.tl.fc input{accent-color:#2f7d95}
 .tl span:first-child{min-width:46px}.tl span:last-child{min-width:46px;text-align:right}
 .leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--mut);margin-top:6px}
 .leg i{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-1px;margin-right:4px}
@@ -118,6 +127,10 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
 .bolt span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:50%;background:#1b1b1b;border:2px solid #ffd400;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 2px 6px rgba(0,0,0,.5);line-height:1}
 .bolt.l3 span{background:#b00000;border-color:#fff200}
 .lbl{background:none;border:none;box-shadow:none;font-weight:600;color:#0b3d5c;text-shadow:0 0 3px #fff,0 0 3px #fff;white-space:nowrap}
+@media(max-width:600px){.hide-m{display:none}.hd{gap:8px}.chips{gap:5px;flex-wrap:nowrap}.chip{font-size:11px;padding:3px 8px}main{padding-top:12px;gap:12px}.card{padding:14px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#uaTabs,#tuTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#tripTabs{grid-template-columns:repeat(4,minmax(0,1fr))}.tabs button{padding:0 4px;font-size:14px}#tripTabs button{font-size:13px}
+.herobtn,#mapPane>.tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.herobtn button{padding:0 6px}.sub{gap:5px}.sub button{padding:0 10px;font-size:13.5px}#homeBar{padding:7px 10px;font-size:13.5px}
+.rtD{flex:1 0 100%;display:flex;align-items:center;gap:6px;white-space:nowrap}#tripCard #rtDep{flex:1;width:auto}#rtDir,#rtLoc{flex:1 1 auto}.cmp{gap:3px}.cmp button{font-size:11px;height:86px}.tripHero .fact{padding:9px 8px}.tripHero .fact span{font-size:11.5px;line-height:1.35}.tripHero .fact i{display:block;font-size:12px}}
 </style>
 </head>
 <body>
@@ -133,23 +146,26 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <div></div>
   </section>
 
+  <nav class="sub" aria-label="本页内容"><button data-to="nowCard">短时</button><button data-to="mapCard">地图</button><button data-to="wsCard">溪流</button><button data-to="fcCard">24 小时</button><button data-to="uaCard">高空</button><button data-to="logCard">记录</button></nav>
+
   <section class="card" id="nowCard">
     <h2>短时分析（未来 0–2 小时）<span class="note" id="nowMode"></span></h2>
     <div class="nowgrid">
       <div><h3>闪电距离趋势（近 2 小时）</h3><svg id="liChart" role="img" aria-label="最近闪电与上游距离的变化"></svg><p id="liTxt"></p></div>
       <div><h3>周边 30 km 降水强度（近 40 分钟）</h3><svg id="rnChart" role="img" aria-label="周边 30 公里强降水面积的变化"></svg><p id="rnTxt"></p></div>
-      <div><h3>短时预报</h3><table id="nowTbl"></table><p class="note" id="radarLine"></p><p class="note" id="rdtLine"></p><p class="note" id="xsLine"></p><p class="note" id="metarLine"></p><details class="mini"><summary>计算方法与数据时效</summary><p class="note" id="nowNote"></p></details></div>
+      <div><h3>短时预报</h3><table id="nowTbl"></table></div>
     </div>
+    <div class="nowmore"><p class="note" id="radarLine"></p><p class="note" id="rdtLine"></p><p class="note" id="xsLine"></p><p class="note" id="metarLine"></p><details class="mini"><summary>计算方法与数据时效</summary><p class="note" id="nowNote"></p></details></div>
   </section>
 
   <div class="row">
-    <section class="card">
+    <section class="card" id="mapCard">
       <div class="tabs" role="tablist">
-        <button role="tab" id="tabMap" aria-selected="true">分析地图（卫星）</button>
-        <button role="tab" id="tabRadar" aria-selected="false">实时雷达（约 3 分钟）</button>
-        <button role="tab" id="tabOut" aria-selected="false">对流天气展望</button>
-        <span class="note" id="ftime"></span>
+        <button role="tab" id="tabMap" aria-selected="true">卫星地图</button>
+        <button role="tab" id="tabRadar" aria-selected="false">实时雷达</button>
+        <button role="tab" id="tabOut" aria-selected="false">对流展望</button>
       </div>
+      <p class="note" id="ftime"></p>
       <div id="mapPane">
         <div id="map"></div><canvas id="cv"></canvas>
         <div class="tl"><span>2 小时前</span><input type="range" id="slider" min="0" max="0" value="0" autocomplete="off" aria-label="卫星实况时次，最右为最新"><span>最新</span></div>
@@ -162,9 +178,12 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
           <button id="btnHome">调整住所位置</button>
           <button id="btnDraw">重绘溪流走向</button>
         </div>
+        <div class="leg"><span>降水强度</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span><span>⚡ 近 10 分钟雷暴</span></div>
+        <details class="mini"><summary>图例与滑块说明</summary>
         <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>溪流</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
           <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,236,130)"></i><i style="background:rgb(255,212,0)"></i><i style="background:rgb(214,160,0)"></i>黄色 = 闪电范围（浅→深表示零星→密集，颜色越淡时间越早；最新时次显示近 30 分钟，历史时次显示前 10 分钟）</span><span>⚡ 黑底 = 活跃雷暴，红底 = 闪电密集的强雷暴（近 10 分钟）</span><span><i style="background:none;border:2px solid #ff6600"></i>卫星识别的雷暴单体（青 初生 / 橙 发展 / 红 成熟 / 灰虚线 消散；短线 = 30 分钟移动）</span>
-          <span>上方滑块 = 卫星实况（滞后约 30 分钟）；下方滑块 = 预测：先以卫星外推补至当前及未来约 30 分钟，其后衔接数值预报至 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
+          <span>上方滑块 = 卫星实况（滞后约 30 分钟）；下方滑块 = 预测：先以卫星外推补至当前及未来约 30 分钟，其后衔接数值预报至 +6 小时</span></div>
+        </details>
       </div>
       <div id="outPane" style="display:none">
         <div id="outBody"><p class="note">正在整理数值预报…</p></div>
@@ -177,7 +196,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" id="wsCard">
       <h2>溪流 · 上游汇水区</h2>
       <p class="note" id="wsinfo" style="margin:-4px 0 10px"></p>
       <div class="stats" id="stats"></div>
@@ -189,7 +208,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     </section>
   </div>
 
-  <section class="card">
+  <section class="card" id="fcCard">
     <h2>未来 24 小时天气预报 · 上游汇水区</h2>
     <p class="note" id="fcsum" style="margin:-4px 0 6px"></p>
     <svg id="fcchart" role="img" aria-label="未来 24 小时上游逐小时降水预报"></svg>
@@ -302,37 +321,40 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <p class="note" style="margin-top:8px">警戒范围默认以住所为中心、半径 100 km 全方位覆盖，分为 15 km / 30 km / 约堡距离 / 100 km 四圈。汇水区默认按地形推算；改选或自绘溪流后，改用自定义圆形汇水区。溪流汇流快，30 分钟雨量通常比 1 小时雨量更关键。张角小于 360° 时为扇区：朝向为方位角（0 北、90 东、180 南、270 西），留空则指向约翰内斯堡。手机推送：安装 ntfy App 并订阅相同主题名（建议使用较复杂的名称）。</p>
     </details>
   </section>
-  <p class="note">数据来源：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，延迟约 20–30 分钟；上游汇水区使用原始数值）、MSG 卫星 NWC SAF 快速发展雷暴 RDT（每 15 分钟）；H SAF H60B（MSG 0°）与 H63（Meteosat 印度洋）降水估计，用于交叉验证及 LI 闪电（每 5 分钟，延迟约 15 分钟）；Open-Meteo 数值预报；附近机场 METAR 观测（经 aviationweather.gov）；NWU Lekwena 实时雷达（页面内嵌画面仅供查看；雷暴期间由云端每 3 分钟分析原始数据并参与预警判断）；水系 © OpenStreetMap。卫星降水为估算值，局地强降水可能被低估或漏测。本页预警为程序自动判断，不能替代 SAWS 及市政官方预警。溪流上涨时请远离岸边及低洼过水路面，切勿涉水或驾车通过积水。</p>
+  <div class="foot"><p class="note">卫星降水为估算值，局地强降水可能被低估或漏测。本页预警为程序自动判断，不能替代 SAWS 及市政官方预警。溪流上涨时请远离岸边及低洼过水路面，切勿涉水或驾车通过积水。</p>
+  <details class="mini"><summary>数据来源</summary><p class="note">EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，延迟约 20–30 分钟；上游汇水区使用原始数值）、MSG 卫星 NWC SAF 快速发展雷暴 RDT（每 15 分钟）；H SAF H60B（MSG 0°）与 H63（Meteosat 印度洋）降水估计，用于交叉验证及 LI 闪电（每 5 分钟，延迟约 15 分钟）；Open-Meteo 数值预报；附近机场 METAR 观测（经 aviationweather.gov）；NWU Lekwena 实时雷达（页面内嵌画面仅供查看；雷暴期间由云端每 3 分钟分析原始数据并参与预警判断）；水系 © OpenStreetMap。</p></details></div>
 </main>
 <main id="tripCard" hidden>
-  <a id="homeBar" href="#home"></a>
-  <section class="card">
+  <nav class="sub" aria-label="本页内容"><a id="homeBar" href="#home"></a><button data-to="rtBody">沿途</button><button data-to="rmBox">地图</button><button data-to="tripBody">目的地</button><button data-to="tuCard">高空</button></nav>
+  <section class="card" id="tripTop">
     <h2>行程</h2>
-    <p class="note" style="margin:-4px 0 0">选择地点后显示沿途天气、沿途地图和目的地预报。所选地点一直保留，点「结束行程」才会关闭。本页只供查看，不推送预警。各地实况和预报自动存入<a href="https://github.com/xieyuchen18-eng/moreleta-flood-alert/tree/logs/trip" target="_blank" rel="noopener">在线存档</a>。</p>
     <div class="tools"><select id="tripSel" aria-label="选择外地地点"></select><!-- 地名搜索暂时隐藏：去掉以下两处 hidden 即可恢复 --><input id="tripQ" hidden placeholder="或搜索地名（全球）" aria-label="搜索地名"><button id="tripGo" hidden>搜索</button><button id="tripClose" hidden>结束行程</button></div>
     <div class="tools" id="tripRes" aria-live="polite"></div>
+    <div id="rtHead"></div>
+    <p class="note" style="margin-top:12px">本页只供查看，不推送预警。所选地点一直保留，点「结束行程」才会关闭。各地实况和预报自动存入<a href="https://github.com/xieyuchen18-eng/moreleta-flood-alert/tree/logs/trip" target="_blank" rel="noopener">在线存档</a>。</p>
   </section>
+  <div class="row2">
   <section class="card" id="rtBody"></section>
   <section class="card" id="rmBox" hidden>
       <h3 class="rtH">沿途地图</h3>
       <div class="tabs" role="tablist" id="rmTabs"><button role="tab" data-k="sat" aria-selected="true">卫星</button><button role="tab" data-k="radar" aria-selected="false">雷达</button><button role="tab" data-k="nwp" aria-selected="false">数值预报</button></div>
       <div id="rmMain">
-        <div class="tools" id="rmSub" style="margin:0 0 8px"></div>
         <div id="rmWrap"><div id="rmap"></div><div id="rmTime"></div></div>
         <input type="range" id="rmSl" min="0" max="1" value="0" aria-label="沿途地图时间">
         <div id="rmEnds"><span></span><span></span></div>
-        <div class="tools" id="rmCtl" style="margin-top:4px"><button id="rmPrev" aria-label="上一时次">◀</button><button id="rmPlay">播放</button><button id="rmNext" aria-label="下一时次">▶</button><button id="rmDep">出发时</button><button id="rmArr">到达时</button><button id="rmNew">最新</button></div>
+        <div class="tools" id="rmCtl" style="margin-top:4px"><button id="rmPrev" aria-label="上一时次">◀</button><button id="rmPlay">播放</button><button id="rmNext" aria-label="下一时次">▶</button><button id="rmDep">出发时</button><button id="rmArr">到达时</button><button id="rmNew">最新</button><span id="rmSub"></span></div>
         <p id="rmInfo"></p>
         <div class="leg" id="rmLeg"></div>
         <p class="note" id="rmNote"></p>
       </div>
       <div id="rmRadar" hidden><p class="note" id="rmRadNote" style="margin-top:0"></p><iframe id="rmLek" title="NWU Lekwena 实时雷达（沿途）"></iframe><p class="note">© North-West University，仅供参考。显示期间每 3 分钟自动刷新。</p></div>
   </section>
+  </div>
+  <div class="row2">
   <section class="card" id="tripBody"></section>
   <section class="card" id="tuCard" hidden>
     <h3 class="rtH">高空天气形势 · 沿途与目的地</h3>
     <p id="tuSum">正在获取高空数据…</p>
-    <div id="tuTbl"></div>
     <div id="tuDays"></div>
     <h4 class="tuH">高空形势图</h4>
     <div class="tabs" role="tablist" id="tuTabs"><button role="tab" data-l="conv" aria-selected="true">对流能量</button><button role="tab" data-l="rh700" aria-selected="false">700 hPa 水汽</button><button role="tab" data-l="h500" aria-selected="false">500 hPa 槽脊</button><button role="tab" data-l="jet" aria-selected="false">250 hPa 急流</button></div>
@@ -340,12 +362,14 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <input type="range" id="tuSl" min="0" max="1" value="0" aria-label="高空形势图时间"><div id="tuEnds" class="mapE"><span></span><span></span></div>
     <div class="tools" style="margin-top:4px"><button id="tuPrev" aria-label="前 3 小时">◀</button><button id="tuPlay">播放</button><button id="tuNext" aria-label="后 3 小时">▶</button><button id="tuDep">出发时</button><button id="tuArr">到达时</button></div>
     <p id="tuInfo"></p><div class="leg" id="tuLeg"></div>
+    <details class="edu"><summary>沿途与每日详细数值</summary><div id="tuTbl"></div></details>
     <details class="edu"><summary>判断标准与数值说明</summary><ul>
       <li><b>CAPE（对流能量）</b>：≥600 J/kg 计 1 分，≥1500 计 2 分。</li><li><b>抬升指数</b>：低于 0 表示不稳定，≤−3 计 1 分。</li><li><b>700 hPa 湿度</b>：≥70% 计 1 分，低于 40% 减 1 分。</li>
       <li><b>500 hPa 温度</b>：≤−12°C 计 1 分，≥−6°C 减 1 分。</li><li><b>高空槽脊</b>：西侧有槽或槽在上空计 1 分，受高压脊控制减 1 分。</li><li><b>合计</b>：≥4 分较强，2–3 分中等，1 分偏弱，0 分及以下很弱。标准与住所页相同。</li></ul>
       <p class="note">评分只表示大气环境是否有利于雷暴，不代表一定发生。模式格点无法反映单个山谷和山口，是否下雨请以沿途天气和卫星为准。</p></details>
     <p class="note" id="tuNote"></p>
   </section>
+  </div>
 </main>
 
 <script>
@@ -1060,7 +1084,7 @@ function drawFc(om) {
     `未来 6 小时：降水概率 ${p6l ?? "—"}%，<b>有效降水（≥1 mm）${p6 ?? "—"}%</b>；未来 24 小时：降水概率 ${p24l ?? "—"}%，<b>有效降水 ${p24 ?? "—"}%</b>，强降水（≥10 mm）${p24h ?? "—"}%。预计雨量 6 小时约 ${fmt(tot(0, 6))} mm、24 小时约 ${fmt(tot(0, 24))} mm。` +
     (p24l != null && p24 != null && p24l - p24 >= 25 ? "以零星小雨为主，对溪流水位基本无影响。" : "") +
     (th.length ? `${tstr(th[0].t - 3600000)} 起可能出现雷暴。` : "")) +
-    ` <span class="note">雷暴降水落区随机性强，概率较雨量更具参考价值。${hf ? `柱 = ${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} ${Object.keys((demo ? demoOut() : OUT)?.mod || {}).length || 9} 个模式平均，细线 = 模式间范围，橙色虚线 = 该小时降水概率（≥0.1 mm），红色实线 = 该小时有效降水概率（≥1 mm）（${f[0].mem?.length || 0} 个集合成员）。` : ""}</span>`;
+    ` <span class="note">雷暴降水落区随机性强，概率较雨量更具参考价值。${hf ? `雨量为${calOn() && CAL.models?.enough ? "按检验加权并校正后的" : ""} ${Object.keys((demo ? demoOut() : OUT)?.mod || {}).length || 9} 个模式平均，概率取自 ${f[0].mem?.length || 0} 个集合成员。` : ""}</span>`;
 }
 function miniLine(svg, pts, opt) {   // pts: [{x(label), y(null可)}]
   const W = svg.clientWidth, H = svg.clientHeight; if (!W) return;
@@ -1158,7 +1182,7 @@ function render(om, D) {
   drawDeco(); drawWater(); drawFrame(S.frames.length - 1); drawChart(); drawFc(om); renderOutlook(); renderNow(om); lastOM = om;
   const ago = t => Math.round((Date.now() - t)/60000), chip = (txt, old) => `<span class="chip${old ? " old" : ""}">${txt}</span>`;
   $("chips").innerHTML = demo ? chip("演示模式", true) :
-    chip(`卫星降水 ${tstr(A.tl)} · ${ago(A.tl)} 分钟前`, ago(A.tl) > 45) + chip(`闪电 ${tstr(S.tL)} · ${ago(S.tL)} 分钟前`, ago(S.tL) > 30) + chip(`更新 ${tstr(Date.now())}（南非时间）`);
+    chip(`卫星降水 ${tstr(A.tl)} · ${ago(A.tl)} 分钟前`, ago(A.tl) > 45) + chip(`闪电 ${tstr(S.tL)} · ${ago(S.tL)} 分钟前`, ago(S.tL) > 30) + chip(`更新 ${tstr(Date.now())}<span class="hide-m">（南非时间）</span>`);
 }
 
 // ---------------- 警报
@@ -1270,7 +1294,7 @@ function uaTimes() {   // 时间标注：地图角标 + 滑块刻度 + 两端时
   const hh = x => uaFmt(x, {hour: "2-digit", minute: "2-digit", hour12: false});
   $("uaTime").innerHTML = `<b>${day(tt)} ${hh(tt)}</b><br><small>${uaFmt(tt, {month: "numeric", day: "numeric"})} · ${rel === 0 ? "现在" : rel > 0 ? `${rel} 小时后` : `${-rel} 小时前`} · 南非时间</small>`;
   $("uaT0").textContent = day(t[0]) + " " + hh(t[0]); $("uaT1").textContent = day(t[Math.min(24, t.length - 1)]) + " " + hh(t[Math.min(24, t.length - 1)]);
-  const sl = $("uaSlider"), n = +sl.max, w = sl.offsetWidth, off = sl.offsetLeft, th = 18;   // 刻度对齐滑块拇指中心
+  const sl = $("uaSlider"), n = +sl.max, w = sl.offsetWidth, off = sl.getBoundingClientRect().left - $("uaTicks").getBoundingClientRect().left, th = 18;   // 刻度对齐滑块拇指中心
   const thin = (w - th)/n < 36;   // 手机上隔一个标一个，避免文字挤在一起
   $("uaTicks").innerHTML = Array.from({length: n + 1}, (_, i) => { const x = t[i*3]; if (x == null || (thin && i % 2 && i !== idx)) return "";
     const first = i === 0 || uaFmt(x, {day: "numeric"}) !== uaFmt(t[(i-1)*3], {day: "numeric"});
@@ -1670,19 +1694,22 @@ async function rtLive(def) { const P = def[2], s = -29.6, n = -25.5, w = 27.8, e
   const cells = async () => { const q = `time >= '${new Date(Date.now() - 75*60000).toISOString().slice(0, 19)}Z' AND BBOX(the_geom,${s},${w},${n},${e})`, j = await (await fetch(`https://view.eumetsat.int/geoserver/msg_fes/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=msg_fes:rdt&outputFormat=application/json&CQL_FILTER=${encodeURIComponent(q)}`)).json();
     const fs = j.features || [], last = fs.map(f => f.properties.time).sort().at(-1); out.cells = fs.filter(f => f.properties.time === last && /Growing|Mature|Trigger/.test(f.properties.PhaseLife)).map(f => { const [lo, la] = f.properties.point.coordinates; return {d: seg(la, lo), at: P[near(la, lo).i][0], ph: PHASE[f.properties.PhaseLife] || ""}; }).filter(c => c.d <= 40); };
   await Promise.all([rain, light, cells].map(f => f().catch(err => console.warn("route", err)))); return out; }
-function rtHtml() { const def = rtDef(); if (!def) return ""; const P = rtPts(), now = Date.now(); if (!rtDep) rtDep = rtDefault(); const T = P.at(-1)[3], arr = rtDep + T*60000;
+function rtHtml() { const def = rtDef(); if (!def) return ["", ""]; const P = rtPts(), now = Date.now(); if (!rtDep) rtDep = rtDefault(); const T = P.at(-1)[3], arr = rtDep + T*60000;
   const LV = [["基本无雨", "var(--l0)"], ["可能有雨", "#3f86b8"], ["雷雨可能", "var(--l1)"], ["雷雨较强", "var(--l2)"]], tag = l => `<span class="rk" style="background:${LV[l][1]};color:${l === 2 ? "#1d1600" : "#fff"}">${LV[l][0]}</span>`;
   const rows = P.map(p => { const t = rtDep + p[3]*60000, past = t < now - 600000, a = rtF && !past ? rtAt(p[0], t) : null, i = def[2].findIndex(x => x[0] === p[0]), L = rtL, cur = L ? [L.rt ? (L.rain[i] >= .5 ? `雨 ${fmt(L.rain[i])} mm/h` : "无雨") : "—", L.li?.[i] ? "⚡" : ""].join(" ") : "…";
-    return {p, t, past, a, html: `<tr${past ? ' style="opacity:.5"' : ""}><td>${p[0]}<br><span class="note">${past ? "已过" : `约 ${tstr(t)}`}</span></td><td>${past ? "—" : a ? tag(a.lv) + (a.th ? ` <span class="note">⚡${a.th}/${OUT_MODELS.length}</span>` : "") + (a.vis < 1000 ? '<br><span class="note">可能有雾</span>' : "") + (a.gust >= 60 ? `<br><span class="note">阵风 ${Math.round(a.gust)} km/h</span>` : "") : '<span class="note">—</span>'}</td><td class="n">${a ? `${a.p1}%<br><span class="note">${a.p10}%</span>` : "—"}</td><td class="n">${cur}</td></tr>`}; });
+    return {p, t, past, a, html: `<tr${past ? ' style="opacity:.5"' : ""}><td>${p[0]}<br><span class="note">${past ? "已过" : `约 ${tstr(t)}`}</span></td><td>${past ? "—" : a ? tag(a.lv) + (a.th ? ` <span class="note nw">⚡${a.th}/${OUT_MODELS.length}</span>` : "") + (a.vis < 1000 ? '<br><span class="note">可能有雾</span>' : "") + (a.gust >= 60 ? `<br><span class="note">阵风 ${Math.round(a.gust)} km/h</span>` : "") : '<span class="note">—</span>'}</td><td class="n">${a ? `${a.p1}%<span class="note"> / ${a.p10}%</span>` : "—"}</td><td class="n">${cur}</td></tr>`}; });
   const bad = rows.filter(r => r.a?.lv >= 2), first = bad[0], tip = !rtF ? "" : !rows.some(r => r.a) ? "" : first ? `<b>${first.p[0]}</b>（约 ${tstr(first.t)}）起可能遇到雷雨${bad.some(r => /山口/.test(r.p[0])) ? "，山口路段弯多，注意减速和积水" : ""}。遇暴雨请降低车速、加大车距，视线不清时驶离道路停靠，切勿涉水。` : "沿途预计无明显雷雨。";
-  let cmp = ""; if (rtF) { const d0 = sa(rtDep).slice(0, 10), o = []; for (let h = 5; h <= 15; h++) { const t = new Date(`${d0}T${String(h).padStart(2, "0")}:00:00+02:00`).getTime(); if (t < now) continue; const v = P.map(p => rtAt(p[0], t + p[3]*60000)); if (v.some(x => !x)) continue; o.push({t, h, lv: Math.max(...v.map(x => x.lv)), n: v.filter(x => x.lv >= 2).length}); }
-    if (o.length) cmp = `<p class="note" style="margin-bottom:4px">${saDay(rtDep)}不同出发时间，沿途 ${P.length} 个点中可能遇到雷雨的点数（点击切换）：</p><div class="tools" id="rtCmp" style="margin-top:0">${o.map(x => `<button data-t="${x.t}" aria-pressed="${x.t === rtDep}">${x.h} 时：${x.n} 个</button>`).join("")}</div>`; }
+  let cmp = "", best = null; if (rtF) { const d0 = sa(rtDep).slice(0, 10), o = []; for (let h = 5; h <= 15; h++) { const t = new Date(`${d0}T${String(h).padStart(2, "0")}:00:00+02:00`).getTime(); if (t < now) continue; const v = P.map(p => rtAt(p[0], t + p[3]*60000)); if (v.some(x => !x)) continue; o.push({t, h, lv: Math.max(...v.map(x => x.lv)), n: v.filter(x => x.lv >= 2).length}); }
+    if (o.length) { const mn0 = Math.min(...o.map(x => x.n)); best = o.filter(x => x.n === mn0).at(-1); const CC = ["var(--l0)", "#3f86b8", "var(--l1)", "var(--l2)"];
+      cmp = `<p class="note" style="margin:14px 0 6px">${saDay(rtDep)}各时出发，沿途 ${P.length} 个地点中可能遇到雷雨的个数；颜色为沿途最高等级（点击切换）</p><div id="rtCmp" class="cmp">${o.map(x => `<button data-t="${x.t}" aria-pressed="${x.t === rtDep}" aria-label="${x.h} 时出发，${x.n} 个地点可能有雷雨"><b>${x.n}</b><i style="height:${4 + Math.round(x.n/P.length*34)}px;background:${CC[x.lv]}"></i><span>${x.h}时</span></button>`).join("")}</div>`; } }
   const cl = rtL?.cells?.length ? `<p class="note tripLive"><b>沿线雷暴</b>：${[...new Set(rtL.cells.map(c => `${c.at}附近（距路线约 ${Math.round(c.d)} km，${c.ph}）`))].slice(0, 3).join("；")}。</p>` : "";
-  return `<h3 class="rtH">${rtBack ? "返程" : "去程"}沿途天气</h3><p class="note">${def[1]} · 约 ${def[0]} km · 约 ${Math.floor(T/60)} 小时 ${T % 60 ? T % 60 + " 分" : ""}（估算，不含休息和拥堵）</p>
-    <div class="tools"><label class="note">出发时间 <input type="datetime-local" id="rtDep" value="${sa(rtDep).slice(0, 16)}"></label><button id="rtDir">切换为${rtBack ? "去程" : "返程"}</button><button id="rtLoc">按当前位置更新</button></div>${rtMsg ? `<p class="note">${rtMsg}</p>` : ""}
-    <p>${saDay(rtDep)} ${tstr(rtDep)} 出发，约 <b>${sa(arr).slice(0, 10) === sa(rtDep).slice(0, 10) ? "" : saDay(arr) + " "}${tstr(arr)}</b> 到达。${tip}</p>${cl}
-    <table class="rtT"><tr><th>地点 / 到达</th><th>届时天气</th><th class="n">≥1 mm<br><span class="note">≥10 mm</span></th><th class="n">当前实况${rtL?.rt ? `<br><span class="note">${tstr(rtL.rt)}</span>` : ""}</th></tr>${rows.map(r => r.html).join("")}</table>
-    ${rtF ? "" : `<p class="note">${rtErr ? "沿途预报获取失败：" + esc(rtErr) + "，10 分钟内自动重试。" : "正在获取沿途预报…"}</p>`}${cmp}`; }
+  const ok = rows.filter(r => r.a), top = ok.length ? Math.max(...ok.map(r => r.a.lv)) : -1, HB = [["#5b6c7b", "#fff"], ["#2e7d4f", "#fff"], ["#2f6f9c", "#fff"], ["#e8b400", "#1d1600"], ["#ef7d00", "#1d1600"]][top + 1], day = x => sa(x).slice(0, 10) === sa(rtDep).slice(0, 10) ? "" : saDay(x) + " ";
+  const head = `<div class="tools"><label class="note rtD">出发时间 <input type="datetime-local" id="rtDep" value="${sa(rtDep).slice(0, 16)}"></label><button id="rtDir">切换为${rtBack ? "去程" : "返程"}</button><button id="rtLoc">按当前位置更新</button></div>${rtMsg ? `<p class="note" style="margin-top:6px">${rtMsg}</p>` : ""}
+    <div class="tripHero" style="background:${HB[0]};color:${HB[1]}"><div class="th">${rtBack ? "返程" : "去程"}：${top < 0 ? (rtF ? "暂无所选时段的预报" : rtErr ? "沿途预报获取失败" : "正在获取沿途预报…") : ["沿途基本无雨", "沿途可能有雨", "沿途可能遇到雷雨", "沿途可能遇到较强雷雨"][top]}</div>${top < 0 ? (rtErr && !rtF ? `<div class="tt">${esc(rtErr)}，10 分钟内自动重试。</div>` : "") : `<div class="tt">${tip}</div>`}
+      <div class="facts"><div class="fact"><span>${saDay(rtDep)}出发 → 到达</span><b>${tstr(rtDep)}</b> <i>→ ${day(arr)}${tstr(arr)}</i></div><div class="fact"><span>可能有雷雨</span><b>${top < 0 ? "—" : bad.length}</b> <i>/ ${P.length} 个地点</i></div><div class="fact"><span>雷雨最少的出发时间</span><b>${best ? best.h + " 时" : "—"}</b> <i>${best ? `${best.n} 个地点` : ""}</i></div></div></div>${cmp}`;
+  return [head, `<h3 class="rtH">${rtBack ? "返程" : "去程"}沿途天气</h3><p class="note">${def[1]} · 约 ${def[0]} km · 约 ${Math.floor(T/60)} 小时 ${T % 60 ? T % 60 + " 分" : ""}（估算，不含休息和拥堵）</p>${cl}
+    <table class="rtT"><tr><th>地点 / 到达</th><th>届时天气</th><th class="n">降雨概率<br><span class="note">≥1 / ≥10 mm</span></th><th class="n">当前实况${rtL?.rt ? `<br><span class="note">${tstr(rtL.rt)}</span>` : ""}</th></tr>${rows.map(r => r.html).join("")}</table>
+    ${rtF ? "" : `<p class="note">${rtErr ? "沿途预报获取失败，10 分钟内自动重试。" : "正在获取沿途预报…"}</p>`}`]; }
 function rtBind() { if (!rtDef()) return; const d = $("rtDep"); if (!d) return;
   const apply = () => { clearTimeout(rtTm); rtEdit = false; const t = new Date(d.value + ":00+02:00").getTime(); if (!isNaN(t) && t !== rtDep) { rtDep = t; rtMsg = ""; saveJ("wpmRt", {dep: rtDep, back: rtBack}); tripRender(); } };
   d.onchange = () => { rtEdit = true; clearTimeout(rtTm); rtTm = setTimeout(apply, 1200); }; d.onfocus = () => { rtEdit = true; }; d.onblur = () => setTimeout(apply, 150);
@@ -1759,8 +1786,8 @@ function rmRoute() {   // 路线与途经点：圆点颜色 = 到达该点时的
   const G = rmPath(), P = rtPts(); rmDeco.clearLayers(); L.polyline(G, {pane: "rmRoad", color: "#fff", weight: 7, opacity: .9, interactive: false}).addTo(rmDeco); L.polyline(G, {pane: "rmRoad", color: "#0a5b88", weight: 3.5, interactive: false}).addTo(rmDeco);
   P.forEach((p, i) => { const t = rtDep + p[3]*60000, a = rtF ? rtAt(p[0], t) : null, end = i === 0 || i === P.length - 1, short = p[0].replace(/（.*/, "");
     L.circleMarker([p[1], p[2]], {pane: "rmRoad", radius: 7, color: "#fff", weight: 2, fillColor: a ? ["#2e9e5b", "#3f86b8", "#e0a800", "#e0641a"][a.lv] : "#8795a1", fillOpacity: 1}).bindTooltip(`${short} · 约 ${tstr(t)} 到达${a ? ` · ${["基本无雨", "可能有雨", "雷雨可能", "雷雨较强"][a.lv]}` : ""}`).addTo(rmDeco);
-    if (end || /Villiers|Harrismith/.test(p[0])) L.marker([p[1], p[2]], {pane: "rmRoad", icon: L.divIcon({className: "lbl", html: short, iconSize: [110, 16], iconAnchor: [-11, 8]}), interactive: false}).addTo(rmDeco); });
-  if (rmFor !== TRIP.name) { rmFor = TRIP.name; rmap.fitBounds(L.latLngBounds(G), {paddingTopLeft: [26, 34], paddingBottomRight: [26, 58]}); } }
+    if (end || /Villiers|Harrismith/.test(p[0])) L.marker([p[1], p[2]], {pane: "rmRoad", icon: L.divIcon({className: end ? "lbl c" : "lbl", html: short, iconSize: [110, 16], iconAnchor: i === P.length - 1 || i === 0 ? [55, i === (rtBack ? P.length - 1 : 0) ? 27 : -11] : [-11, 8]}), interactive: false}).addTo(rmDeco); });
+  if (rmFor !== TRIP.name) { rmFor = TRIP.name; rmap.fitBounds(L.latLngBounds(G), {paddingTopLeft: [50, 74], paddingBottomRight: [50, 62]}); } }
 function rmSync() {   // 随行程变化同步
   const box = $("rmBox"), on = !!(TRIP && rtDef()); box.hidden = !on; if (!on) { rmStop(); return; }
   if (rmDepT !== rtDep) { rmDepT = rtDep; rmT = Math.max(rtDep, Date.now()); if (rmap && rmSeen && rmTab !== "radar") rmDraw(); } if (rmap) rmRoute(); if (rmTab === "radar") rmRadar(); }
@@ -1770,9 +1797,10 @@ function rmNear(D) { let b = 0; D.t.forEach((t, i) => { if (Math.abs(t - rmT) < 
 function rmDraw() {
   if (!rmap || rmTab === "radar" || !TRIP || !rtDef()) return; const sat = rmTab === "sat", D = sat ? rmSat : rmData(), sl = $("rmSl"), info = $("rmInfo"), leg = $("rmLeg"), note = $("rmNote"); rmLay.clearLayers(); if (rmSat) rmSat.fr.forEach(f => { f.r?.setOpacity(0); f.c?.setOpacity(0); });
   $("rmDep").hidden = $("rmArr").hidden = sat; $("rmNew").hidden = !sat;
-  $("rmSub").innerHTML = sat ? `<button id="rmIR" aria-pressed="${rmIR}">${rmIR ? "隐藏云图" : "叠加云图"}</button>` : "";
+  $("rmSub").innerHTML = sat ? `<button id="rmIR" aria-pressed="${rmIR}">云图：${rmIR ? "开" : "关"}</button>` : "";
   if (sat) $("rmIR").onclick = () => { rmIR = !rmIR; rmDraw(); };
-  const car = t => { if (rmCar) rmap.removeLayer(rmCar); rmCar = L.marker(rmPos(t).ll, {pane: "rmRoad", icon: rmIcon("🚗", "rmC", 28), interactive: false, zIndexOffset: 500}).addTo(rmap); }, sw = a => a.map(([t, c]) => `<span><i style="background:rgb(${c})"></i>${t}</span>`).join("");
+  const car = t => { if (rmCar) rmap.removeLayer(rmCar); rmCar = null; const p = rmPos(t); if (p.st) return;   // 仅行驶期间显示
+    rmCar = L.marker(p.ll, {pane: "rmRoad", icon: rmIcon("🚗", "rmC", 28), interactive: false, zIndexOffset: 500}).addTo(rmap); }, sw = a => a.map(([t, c]) => `<span><i style="background:rgb(${c})"></i>${t}</span>`).join("");
   if (!D) { $("rmTime").innerHTML = ""; leg.innerHTML = note.textContent = ""; $("rmEnds").firstElementChild.textContent = $("rmEnds").lastElementChild.textContent = ""; info.textContent = rmErr[rmTab] ? `数据获取失败：${rmErr[rmTab]}。10 分钟内自动重试。` : "正在获取数据…"; if (rmCar) { rmap.removeLayer(rmCar); rmCar = null; } return; }
   const N0 = sat ? RM_N : D.t.length, i = sat ? rmIdx : rmNear(D), t = sat ? D.fr[i].t : D.t[i]; sl.max = N0 - 1; sl.value = i; const lab = x => `${saDay(x)} ${tstr(x)}`; sl.setAttribute("aria-valuetext", lab(t));
   $("rmEnds").firstElementChild.textContent = lab(sat ? D.fr[0].t : D.t[0]); $("rmEnds").lastElementChild.textContent = lab(sat ? D.fr.at(-1).t : D.t.at(-1)); car(sat ? Date.now() : t);
@@ -1780,11 +1808,11 @@ function rmDraw() {
   if (sat) { const f = rmFrame(i); f.r?.setOpacity(f.rX ? 0 : .85); f.c?.setOpacity(rmIR && !f.cX ? .55 : 0); (f.li || []).forEach(p => L.marker(p, {icon: rmIcon('<span style="font-size:12px">⚡</span>', "bolt", 20), interactive: false}).addTo(rmLay));
     const G = rmPath(), kmTo = p => { let b = 1e9; for (let k = 1; k < G.length; k++) for (let u = 0; u <= 1; u += .25) b = Math.min(b, rmLen(p, [G[k-1][0] + u*(G[k][0] - G[k-1][0]), G[k-1][1] + u*(G[k][1] - G[k-1][1])])); return b; }, n = (f.li ? f.fine : []).map(p => kmTo(p)).filter(d => d <= 30);
     info.innerHTML = f.rX ? "该时次降水图暂缺，请选择其他时次。" : `${!f.liDone ? "正在读取闪电数据…" : !f.li ? "该时次闪电数据暂缺。" : n.length ? `<b>路线 30 km 内有闪电</b>，最近距路线约 ${Math.round(Math.min(...n))} km。` : "路线 30 km 内近 10 分钟无闪电。"}`;
-    leg.innerHTML = "<span>降水强度 mm/h</span>" + sw([0, 2, 4, 6, 8, 10].map(k => [["&lt;2", "", "4–7", "", "10–15", "", "20–25", "", "30–40", "", "≥50"][k], PAL[k].slice(0, 3)])) + "<span>⚡ 近 10 分钟闪电</span><span>🚗 此刻预计位置</span>";
+    leg.innerHTML = "<span>降水强度 mm/h</span>" + sw([0, 2, 4, 6, 8, 10].map(k => [["&lt;2", "", "4–7", "", "10–15", "", "20–25", "", "30–40", "", "≥50"][k], PAL[k].slice(0, 3)])) + "<span>⚡ 近 10 分钟闪电</span>" + (rmCar ? "<span>🚗 此刻预计位置</span>" : "");
     note.textContent = "卫星约每 10 分钟更新，画面通常滞后 15–25 分钟。云图为红外云图，越白表示云顶越高、越冷。"; }
   else { const g = D.rain[i], th = D.th[i]; rmField(g, v => RM_RAIN.find(r => v >= r[0])?.[1]); th.forEach((b, k) => { if (b >= 2) L.marker([RM.n - Math.floor(k/RM.nx)*RM.d, RM.w + (k % RM.nx)*RM.d], {icon: rmIcon('<span style="font-size:12px">⚡</span>', "bolt", 20), interactive: false}).addTo(rmLay); });
     const p = rmPos(t), a = rtF ? rtAt(p.name, t) : null; info.innerHTML = `${lab(t)}，${rmWhere(t)}：前后共 3 小时平均雨量约 <b>${fmt(rmAt(g, ...p.ll))} mm</b>${a ? `，≥1 mm 概率 ${a.p1}%，${a.th} / ${OUT_MODELS.length} 个模式预报雷暴` : ""}。`;
-    leg.innerHTML = "<span>3 小时雨量 mm</span>" + sw([...RM_RAIN].reverse().map((r, k, z) => [k < z.length - 1 ? `${r[0]}–${z[k+1][0]}` : `≥${r[0]}`, r[1]])) + "<span>⚡ 至少 2 个模式预报雷暴</span><span>🚗 届时预计位置</span>";
+    leg.innerHTML = "<span>3 小时雨量 mm</span>" + sw([...RM_RAIN].reverse().map((r, k, z) => [k < z.length - 1 ? `${r[0]}–${z[k+1][0]}` : `≥${r[0]}`, r[1]])) + "<span>⚡ 至少 2 个模式预报雷暴</span>" + (rmCar ? "<span>🚗 届时预计位置</span>" : "");
     note.textContent = `9 个全球模式的平均值，格点间距约 60 km，不代表具体落区；局地强雷雨的雨量会高于平均值。数据获取于 ${tstr(D.at)}，每小时更新。`; } }
 function rmRadar(force) { const f = $("rmLek"), G = rtDef()[2], T = G.at(-1)[3], s0 = [rtDep, rtBack]; let m = 0; rtBack = false; while (m < T && rmLen(rmPos(rtDep + m*60000).ll, RM_RAD) <= 200) m += 5; rtBack = s0[1];
   $("rmRadNote").innerHTML = `Lekwena 雷达位于 Potchefstroom，半径约 200 km，可覆盖路线北段：比勒陀利亚东至 Villiers 以南，约 ${Math.floor(m/60)} 小时 ${m % 60 ? m % 60 + " 分" : ""}车程。<b>Warden 以南、山口及中龙山不在雷达范围内</b>，目前没有可接入的公开雷达，该段请查看「卫星」。<a href="https://data.lekwenaradar.co.za/leaflet.html" target="_blank" rel="noopener">全屏打开雷达</a>`;
@@ -1825,9 +1853,9 @@ function tuText() { const P = rtPts(), D = rtDef()[2].at(-1); if (!tuP || tuP.nm
   const strong = ok.filter(x => x.r.lv >= 2).map(x => x.p[0].replace(/（.*/, ""));
   $("tuSum").innerHTML = (top ? `${saDay(rtDep)} ${tstr(rtDep)} 出发，沿途雷暴环境最高为${tuTag(top.r.lv)}（<b>${top.p[0]}</b>，约 ${tstr(top.t)}）。${strong.length ? `到达时达到中等及以上的地点：${strong.join("、")}。` : "各点到达时均未达到中等。"}` : "所选出发时间的行程已结束或超出 4 天预报范围。") + (dd ? `<br><b>目的地 ${saDay(d0)}</b>（06–21 时）雷暴环境${tuTag(dd.lv)}：${dd.z ? dd.z + "，" : ""}CAPE 最高约 ${Math.round(dd.cape)} J/kg（${tstr(dd.pk)} 前后），抬升指数最低 ${mn(dd.li)}，700 hPa 湿度最高 ${Math.round(dd.rh)}%，500 hPa ${tuW(dd)}${dd.ws >= 8 ? `，雷暴大致向${dirName((dd.wd + 180) % 360)}移动` : ""}。` : "");
   const row = (a, r) => `<tr><td>${a}</td><td>${r ? tuTag(r.lv) : "—"}</td>${r ? `<td class="n">${Math.round(r.cape)}</td><td class="n">${mn(r.li)}</td><td class="n">${Math.round(r.rh)}%</td><td class="n hide-s">${Math.round(r.t5)}°</td><td class="n hide-s">${tuW(r)}</td>` : '<td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n hide-s">—</td><td class="n hide-s">—</td>'}</tr>`.replace(">-", ">−"), hd = a => `<tr><th>${a}</th><th>雷暴环境</th><th class="n">CAPE<br><span class="note">J/kg</span></th><th class="n">抬升<br>指数</th><th class="n">700 hPa<br>湿度</th><th class="n hide-s">500 hPa<br>温度</th><th class="n hide-s">500 hPa 风</th></tr>`;
-  $("tuTbl").innerHTML = `<h4 class="tuH">沿途各点（到达时前后 1.5 小时）</h4><table class="tuT">${hd("地点 / 到达")}${R0.map(x => row(`${x.p[0]}<br><span class="note">${x.r ? `约 ${tstr(x.t)}` : x.t < Date.now() ? "已过" : "超出预报"}</span>`, x.r)).join("")}</table>`;
-  const days = []; for (let k = 0; k < 4; k++) { const a = new Date(sa(Date.now() + k*864e5).slice(0, 10) + "T06:00:00+02:00").getTime(), r = a + 15*3600000 < Date.now() ? null : tuScore(D[0], D[1], D[2], a, a + 15*3600000); if (r && tuP.t.at(-1) >= a + 9*3600000) days.push(row(`${saDay(a)}<br><span class="note">最强约 ${tstr(r.pk)}</span>`, r)); }
-  $("tuDays").innerHTML = `<h4 class="tuH">目的地 ${esc(D[0])} 未来几天（每日 06–21 时最强值）</h4><table class="tuT">${hd("日期")}${days.join("")}</table>`; $("tuNote").textContent = `数据：Open-Meteo 综合模式，获取于 ${tstr(tuP.at)}，每小时更新。`; }
+  const T1 = `<h4 class="tuH" style="margin-top:8px">沿途各点（到达时前后 1.5 小时）</h4><table class="tuT">${hd("地点 / 到达")}${R0.map(x => row(`${x.p[0]}<br><span class="note">${x.r ? `约 ${tstr(x.t)}` : x.t < Date.now() ? "已过" : "超出预报"}</span>`, x.r)).join("")}</table>`;
+  const days = [], tl = []; for (let k = 0; k < 4; k++) { const a = new Date(sa(Date.now() + k*864e5).slice(0, 10) + "T06:00:00+02:00").getTime(), r = a + 15*3600000 < Date.now() ? null : tuScore(D[0], D[1], D[2], a, a + 15*3600000); if (r && tuP.t.at(-1) >= a + 9*3600000) { tl.push(`<div class="day"><span>${saDay(a)}</span>${tuTag(r.lv)}<i>CAPE ${Math.round(r.cape)}</i><i>最强约 ${+tstr(r.pk).slice(0, 2)} 时</i></div>`); days.push(row(`${saDay(a)}<br><span class="note">最强约 ${tstr(r.pk)}</span>`, r)); } }
+  $("tuDays").innerHTML = `<h4 class="tuH">目的地未来几天雷暴环境（每日 06–21 时）</h4><div class="days">${tl.join("")}</div>`; $("tuTbl").innerHTML = T1 + `<h4 class="tuH">目的地 ${esc(D[0])}（每日 06–21 时最强值）</h4><table class="tuT">${hd("日期")}${days.join("")}</table>`; $("tuNote").textContent = `数据：Open-Meteo 综合模式，获取于 ${tstr(tuP.at)}，每小时更新。`; }
 function tuDraw() { if (!tuMap || !rtDef()) return; tuLay.clearLayers(); const D = tuD, G = TU; if (!D) { $("tuTime").innerHTML = ""; $("tuInfo").textContent = tuErr ? "高空形势图获取失败，10 分钟内自动重试。" : "正在获取高空形势图…"; return; }
   const i = tuNear(D.t, tuT), t = D.t[i], st = UA_STYLE[tuL], F = D.F, lab = x => `${saDay(x)} ${tstr(x)}`, sl = $("tuSl"), s = G.la0 - (G.ny - 1)*G.d, e = G.lo0 + (G.nx - 1)*G.d; sl.max = D.t.length - 1; sl.value = i; sl.setAttribute("aria-valuetext", lab(t)); $("tuEnds").firstElementChild.textContent = lab(D.t[0]); $("tuEnds").lastElementChild.textContent = lab(D.t.at(-1)); $("tuTime").innerHTML = `<b>${lab(t)}</b><br>预报`;
   const W = 330, H = 264, c = document.createElement("canvas"), x = (c.width = W, c.height = H, c.getContext("2d")), im = x.createImageData(W, H), ms = merc(s), mx = merc(G.la0), g = F[st.v][i].map(v => v ?? NaN);
@@ -1836,13 +1864,13 @@ function tuDraw() { if (!tuMap || !rtDef()) return; tuLay.clearLayers(); const D
   const cg = F[st.cont][i].map(v => v ?? NaN), fin = cg.filter(v => !isNaN(v)), stp = 20, lv = st.levels || Array.from({length: 60}, (_, k) => Math.ceil(Math.min(...fin)/stp)*stp + k*stp).filter(v => v <= Math.max(...fin));
   for (const [L0, seg] of Object.entries(contours(cg, lv, G))) { L.polyline(seg, {color: st.contCol || "#1a1a1a", weight: 1.5, opacity: .85, interactive: false}).addTo(tuLay); L.marker(seg[Math.floor(seg.length/2)][0], {icon: L.divIcon({className: "lbl", html: st.levels ? st.lab(+L0) : (+L0/10).toFixed(0), iconSize: [44, 14]}), interactive: false}).addTo(tuLay); }
   const [sv, dv] = st.wind, go = (q, r, b) => [q[0] + r*Math.cos(rad(b)), q[1] + r*Math.sin(rad(b))/Math.cos(rad(q[0]))]; for (let j = 0; j < G.ny; j++) for (let k = 0; k < G.nx; k++) { const n = j*G.nx + k, sp = F[sv][i][n], dr = F[dv][i][n]; if (sp == null || dr == null || sp < 4) continue; const a = [G.la0 - j*G.d, G.lo0 + k*G.d], to = (dr + 180) % 360, q = go(a, Math.min(1.05, .35 + sp/70), to); L.polyline([[a, q], [go(q, .24, to + 150), q, go(q, .24, to + 210)]], {color: "#123", weight: 1.5, opacity: .7, interactive: false}).addTo(tuLay); }
-  const pos = rmPos(t); L.marker(pos.ll, {icon: rmIcon("🚗", "rmC", 28), interactive: false, zIndexOffset: 500}).addTo(tuLay); const P = rtDef()[2].find(p => p[0] === pos.name), r = tuP?.nm === TRIP.name ? tuScore(P[0], P[1], P[2], t - 1800000, t + 1800000) : null;
-  $("tuInfo").innerHTML = `${lab(t)}，${rmWhere(t)}${r ? `：雷暴环境${tuTag(r.lv)}，CAPE 约 ${Math.round(r.cape)} J/kg，抬升指数 ${mn(r.li)}，700 hPa 湿度 ${Math.round(r.rh)}%，${r.z}` : ""}。`; $("tuLeg").innerHTML = `<span>${TU_CAP[tuL]}</span>` + st.leg.map(([a, q]) => `<span><i style="background:rgb(${q})"></i>${a}</span>`).join("") + "<span>🚗 届时预计位置</span>"; }
+  const pos = rmPos(t); if (!pos.st) L.marker(pos.ll, {icon: rmIcon("🚗", "rmC", 28), interactive: false, zIndexOffset: 500}).addTo(tuLay); const P = rtDef()[2].find(p => p[0] === pos.name), r = tuP?.nm === TRIP.name ? tuScore(P[0], P[1], P[2], t - 1800000, t + 1800000) : null;
+  $("tuInfo").innerHTML = `${lab(t)}，${rmWhere(t)}${r ? `：雷暴环境${tuTag(r.lv)}，CAPE 约 ${Math.round(r.cape)} J/kg，抬升指数 ${mn(r.li)}，700 hPa 湿度 ${Math.round(r.rh)}%，${r.z}` : ""}。`; $("tuLeg").innerHTML = `<span>${TU_CAP[tuL]}</span>` + st.leg.map(([a, q]) => `<span><i style="background:rgb(${q})"></i>${a}</span>`).join("") + (pos.st ? "" : "<span>🚗 届时预计位置</span>"); }
 function tuSync() { const on = !!(TRIP && rtDef()); $("tuCard").hidden = !on; if (!on) return tuStop(); if (tuDepT !== rtDep) { tuDepT = rtDep; tuT = Math.max(rtDep, Date.now()); } if (tuSeen) { tuText(); tuDraw(); } }
 const tuStop = () => { clearInterval(tuTm); tuTm = null; $("tuPlay").textContent = "播放"; };
 async function tuShow() { if (!TRIP || !rtDef() || !onTrip()) return; tuText(); if (typeof L !== "undefined") {
     if (!tuMap) { tuMap = L.map("tuMap", {zoomSnap: .25}); tuMap.setView([-28, 28.5], 6); L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", {maxZoom: 9, attribution: "© Esri · Open-Meteo · 路线 © OpenStreetMap"}).addTo(tuMap); tuLay = L.layerGroup().addTo(tuMap); tuFix = L.layerGroup().addTo(tuMap); }
-    tuMap.invalidateSize(); if (tuFor !== TRIP.name) { tuFor = TRIP.name; tuFix.clearLayers(); const G = rmPath(), P = rtDef()[2]; L.polyline(G, {color: "#0a5b88", weight: 3.5, interactive: false}).addTo(tuFix); for (const p of [P[0], P.at(-1)]) { L.circleMarker([p[1], p[2]], {radius: 6, color: "#fff", weight: 2, fillColor: "#d32020", fillOpacity: 1, interactive: false}).addTo(tuFix); L.marker([p[1], p[2]], {icon: L.divIcon({className: "lbl", html: esc(p[0]), iconSize: [120, 16], iconAnchor: [-11, 8]}), interactive: false}).addTo(tuFix); } tuMap.fitBounds([[-32.2, 23.5], [-23.8, 33.5]]); } tuDraw(); }
+    tuMap.invalidateSize(); if (tuFor !== TRIP.name) { tuFor = TRIP.name; tuFix.clearLayers(); const G = rmPath(), P = rtDef()[2]; L.polyline(G, {color: "#0a5b88", weight: 3.5, interactive: false}).addTo(tuFix); for (const p of [P[0], P.at(-1)]) { L.circleMarker([p[1], p[2]], {radius: 6, color: "#fff", weight: 2, fillColor: "#d32020", fillOpacity: 1, interactive: false}).addTo(tuFix); L.marker([p[1], p[2]], {icon: L.divIcon({className: "lbl c", html: esc(p[0]), iconSize: [120, 16], iconAnchor: [60, p === P[0] ? 26 : -10]}), interactive: false}).addTo(tuFix); } tuMap.fitBounds([[-32.2, 23.5], [-23.8, 33.5]]); } tuDraw(); }
   const n = TRIP.name; await tuLoad(); if (TRIP?.name === n) { tuText(); tuDraw(); } else if (TRIP) tuShow(); }
 function initTu() { $("tuTabs").querySelectorAll("button").forEach(b => b.onclick = () => { tuL = b.dataset.l; $("tuTabs").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); tuDraw(); });
   const mv = d => { if (tuD) { tuT = tuD.t[(tuNear(tuD.t, tuT) + d + tuD.t.length) % tuD.t.length]; tuDraw(); } }; $("tuSl").oninput = e => { tuStop(); if (tuD) { tuT = tuD.t[+e.target.value]; tuDraw(); } };
@@ -1888,15 +1916,15 @@ function tripBlocks(F, day) { const mi = F.t.map((t, i) => [t, i]), out = [];
     out.push({h, med: n % 2 ? sums[(n-1)/2] : (sums[n/2-1] + sums[n/2])/2, lo: sums[0], hi: sums[n-1], p1: P(1), p10: P(10), th: ok.filter(m => ii.some(i => (m.c[i] || 0) >= 95)).length, n, cape: ok.map(m => Math.max(...ii.map(i => m.cape[i] || 0))).sort((x, y) => x - y)[Math.floor(n/2)], temp: mm(F.temp), gust: mm(F.gust)?.[1]}); }
   return out; }
 function tripRender(err) {
-  const box = $("tripBody"); $("tripClose").hidden = !TRIP; $("tripBody").hidden = !TRIP; if (!TRIP) { box.innerHTML = $("rtBody").innerHTML = ""; rmSync(); tuSync(); return; }
+  const box = $("tripBody"); $("tripClose").hidden = !TRIP; $("tripBody").hidden = !TRIP; document.querySelectorAll("#tripCard .sub button").forEach(b => { b.hidden = !TRIP || (!rtDef() && /^(rtBody|rmBox|tuCard)$/.test(b.dataset.to)); }); if (!TRIP) { box.innerHTML = $("rtBody").innerHTML = $("rtHead").innerHTML = ""; rmSync(); tuSync(); return; }
   if (rtEdit && $("rtDep")) return;   // 正在输入出发时间时不重绘
-  $("rtBody").innerHTML = rtHtml(); rtBind(); rmSync(); tuSync(); const dH = rtDef() ? '<h3 class="rtH">目的地预报</h3>' : "";
+  [$("rtHead").innerHTML, $("rtBody").innerHTML] = rtHtml(); rtBind(); rmSync(); tuSync(); const dH = rtDef() ? '<h3 class="rtH">目的地预报</h3>' : "";
   if (!tripF) { box.innerHTML = dH + `<p class="note">${err ? `「${esc(TRIP.name)}」预报获取失败：${esc(err)}。请稍后重新选择地点。` : `正在获取「${esc(TRIP.name)}」的预报…`}</p>`; return; }
   const F = tripF, days = [...new Set(F.t.map(t => tripDate(t - 3600000)))].filter(d => tripBlocks(F, d).length).slice(0, 4);
   if (!days.includes(tripDay)) tripDay = tripHr(Date.now()) >= 18 && days[1] ? days[1] : days[0];
   const lab = d => { const n = Math.round((new Date(d) - new Date(tripDate(Date.now())))/864e5); return `${["今天", "明天", "后天"][n] || ""} ${+d.slice(5, 7)}/${+d.slice(8)}`.trim(); };
   const B = tripBlocks(F, tripDay), hh = h => String(h).padStart(2, "0"), tv = b => b.th >= 3 || (b.th >= 2 && b.p1 >= 40) || (b.cape >= 800 && b.p1 >= 40)   /* 部分模式不直接输出雷暴，再参考对流能量 */, ft = B.find(tv), wet = B.reduce((a, b) => b.p1 > a.p1 ? b : a, B[0]), g = Math.max(...B.map(b => b.gust || 0)), p10 = Math.max(...B.map(b => b.p10));
-  const tot = B.reduce((s, b) => s + b.med, 0), wx = b => b.p1 < 20 && b.th < 2 ? "基本无雨" : tv(b) ? (b.p10 >= 20 ? "雷阵雨，雨势可能较强" : "雷阵雨") : b.p1 >= 50 ? "阵雨" : "可能有零星阵雨";
+  const tot = B.reduce((s, b) => s + b.med, 0), wx = b => b.p1 < 20 && b.th < 2 ? "基本无雨" : tv(b) ? (b.p10 >= 20 ? "较强雷阵雨" : "雷阵雨") : b.p1 >= 50 ? "阵雨" : "可能有零星阵雨";
   const mt = !!TRIP.mt, tips = [!mt ? (ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始，期间尽量留在室内，驾车避开低洼积水路段。` : "多数模式未预报雷暴。") : ft ? `雷暴可能从 <b>${hh(ft.h)} 时前后</b>开始。${ft.h <= 9 ? "雷雨开始较早，当天不宜安排山脊或长线徒步；" : "山区徒步宜在此之前返回低处；"}听到雷声时离开山脊、孤立树木和水边。` : "多数模式未预报雷暴，但山区午后仍可能出现局地对流。"];
   if (p10 >= 15) tips.push(`3 小时内强降水（≥10 mm）概率最高 ${p10}%，${mt ? "山涧可能迅速上涨，请勿涉水过河；山路可能湿滑或有落石。" : "低洼路段可能积水，请预留出行时间，切勿驾车涉水。"}`);
   if (g >= 50) tips.push(`最大阵风约 ${Math.round(g)} km/h，${mt ? "山脊及高处" : "户外活动及航班出行"}请留意大风。`);
@@ -1906,9 +1934,9 @@ function tripRender(err) {
     <p class="note tripLive"><b>当前实况</b>：${live}</p>
     <div class="tabs" role="tablist" id="tripTabs">${days.map(d => `<button role="tab" data-d="${d}" aria-selected="${d === tripDay}">${lab(d)}</button>`).join("")}</div>
     <p>${lab(tripDay)}：预计${B[0].h ? "余下时段" : "全天"}${wet.p1 < 10 && tot < 1 ? "<b>基本无雨</b>。" : `雨量约 <b>${fmt(tot)} mm</b>，降水可能性最大时段 <b>${hh(wet.h)}–${hh(wet.h + 3)} 时</b>（≥1 mm 概率 ${wet.p1}%）。`}</p><ul>${tips.map(x => `<li>${x}</li>`).join("")}</ul>
-    <table id="tripTbl"><tr><th>时段</th><th>天气</th><th class="n">雨量 mm<br><span class="note">中位（范围）</span></th><th class="n">≥1 mm<br><span class="note">≥10 mm</span></th><th class="n">气温</th><th class="n hide-s">阵风<br><span class="note">km/h</span></th></tr>${B.map(b => `<tr><td>${hh(b.h)}–${hh(b.h + 3)}</td><td>${wx(b)}${b.th ? `<br><span class="note">⚡ ${b.th}/${b.n} 模式</span>` : ""}</td>
-      <td class="n">${fmt(b.med)}<br><span class="note">${fmt(b.lo)}–${fmt(b.hi)}</span></td><td class="n">${b.p1}%<br><span class="note">${b.p10}%</span></td><td class="n">${b.temp ? `${Math.round(b.temp[0])}–${Math.round(b.temp[1])}°` : "—"}</td><td class="n hide-s">${b.gust != null ? Math.round(b.gust) : "—"}</td></tr>`).join("")}</table>
-    <p class="note">综合 ${F.mod.length} 个全球模式和 ${F.mem.length} 个集合成员，未做本地校正。模式网格约 9–25 km，${mt ? "无法分辨单个山谷；山顶比表中气温更低、风更大。" : "无法分辨局地差异。"}此处不发预警，出行前请查看当地官方气象预警。</p>`;
+    <table id="tripTbl"><tr><th>时段</th><th>天气</th><th class="n">雨量<br><span class="note">mm</span></th><th class="n">降雨概率<br><span class="note">≥1 / ≥10 mm</span></th><th class="n">气温</th><th class="n hide-s">阵风<br><span class="note">km/h</span></th></tr>${B.map(b => `<tr><td>${hh(b.h)}–${hh(b.h + 3)}</td><td><span class="nw">${wx(b)}</span>${b.th ? ` <span class="note nw">⚡${b.th}/${b.n}</span>` : ""}</td>
+      <td class="n">${fmt(b.med)}${b.hi >= .05 ? `<br><span class="note">${fmt(b.lo)}–${fmt(b.hi)}</span>` : ""}</td><td class="n">${b.p1}%<span class="note"> / ${b.p10}%</span></td><td class="n">${b.temp ? `${Math.round(b.temp[0])}–${Math.round(b.temp[1])}°` : "—"}</td><td class="n hide-s">${b.gust != null ? Math.round(b.gust) : "—"}</td></tr>`).join("")}</table>
+    <p class="note">⚡3/9 表示 9 个模式中有 3 个预报雷暴；雨量为各模式中位数，下方小字为范围。综合 ${F.mod.length} 个全球模式和 ${F.mem.length} 个集合成员，未做本地校正。模式网格约 9–25 km，${mt ? "无法分辨单个山谷；山顶比表中气温更低、风更大。" : "无法分辨局地差异。"}此处不发预警，出行前请查看当地官方气象预警。</p>`;
   box.querySelectorAll("#tripTabs button").forEach(b => b.onclick = () => { tripDay = b.dataset.d; tripRender(); }); }
 async function tripRefresh() {
   if (!TRIP || !onTrip()) return; rtRefresh();   // 只在「外出行程」页打开时请求数据
@@ -1937,8 +1965,9 @@ function showPage() {   // 地址后缀 #trip = 外出行程，其余为住所�
   for (const [id, x] of [["navHome", "home"], ["navTrip", "trip"]]) x === k ? $(id).setAttribute("aria-current", "page") : $(id).removeAttribute("aria-current");
   if (ch) { pgCur = k; if (k === "trip" || location.hash === "#home" || !location.hash) scrollTo(0, pgY[k]); } if (k === "trip") tripRefresh(); }
 function homeBar() { const h = $("hero"), lv = h.querySelector(".lv"), ds = h.querySelector(".ds"), b = $("homeBar"), bg = getComputedStyle(h).backgroundColor; b.style.background = h.style.background || bg; b.style.color = getComputedStyle(h).color;
-  b.innerHTML = `<b>住所预警：${esc(lv?.textContent.trim() || "—")}</b>${esc(ds?.textContent.trim() || "")} ›`; }
-function initPages() { addEventListener("scroll", () => { pgY[pgCur] = scrollY; }, {passive: true}); addEventListener("hashchange", showPage); new MutationObserver(homeBar).observe($("hero"), {childList: true, subtree: true, characterData: true, attributes: true}); homeBar(); showPage(); }
+  const n = lv?.textContent.trim() || "—", calm = n === LEVELS[0][0] || /加载/.test(n); b.classList.toggle("warn", !calm);
+  b.innerHTML = calm ? `住所 <b>${esc(n)}</b> ›` : `<b>住所预警：${esc(n)}</b> ${esc(ds?.textContent.trim() || "")} ›`; }
+function initPages() { document.querySelectorAll(".sub button").forEach(b => b.onclick = () => $(b.dataset.to).scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start"})); addEventListener("scroll", () => { pgY[pgCur] = scrollY; }, {passive: true}); addEventListener("hashchange", showPage); new MutationObserver(homeBar).observe($("hero"), {childList: true, subtree: true, characterData: true, attributes: true}); homeBar(); showPage(); }
 function initTrip() {
   tripOpts(); $("tripSel").onchange = () => { const v = $("tripSel").value, p = tripFlat()[v]; if (v !== "" && p) tripSet(p); };
   $("tripGo").onclick = tripSearch; $("tripQ").onkeydown = e => { if (e.key === "Enter") tripSearch(); }; $("tripClose").onclick = () => tripSet(null);
