@@ -39,7 +39,7 @@ h2{font-size:16px;margin:0 0 10px}
 #hero ul{margin:8px 0 0;padding-left:20px;font-size:14.5px}#hero .nt{font-size:14px;opacity:.92;margin-top:8px}#hero .nt ul{margin:2px 0 0;font-size:13.5px;line-height:1.55}#hero .nt b{font-size:13px;letter-spacing:.05em}
 #ask[hidden]{display:none!important}#radarStat{margin:0 0 8px;padding:8px 12px;border-radius:8px;background:#fdecea;color:#8a1c12;border-left:4px solid #c0392b;font-size:14px;line-height:1.5}#radarStat[hidden]{display:none}
 .mini{margin-top:6px}.mini summary{cursor:pointer;font-size:13px;color:var(--mut)}.mini p{margin:6px 0 0}
-#metarLine:empty,#radarLine:empty,#fcInfo:empty,#radarRunInfo:empty{display:none}#fcInfo{margin:4px 0 0}#probLeg[hidden]{display:none}#radarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #7a3fb0;background:var(--water2);border-radius:6px}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
+#rdtLine:empty{display:none}#rdtLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #d35400;background:var(--water2);border-radius:6px}#metarLine:empty,#radarLine:empty,#fcInfo:empty,#radarRunInfo:empty{display:none}#fcInfo{margin:4px 0 0}#probLeg[hidden]{display:none}#radarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid #7a3fb0;background:var(--water2);border-radius:6px}#metarLine{margin:8px 0 0;padding:6px 10px;border-left:3px solid var(--water);background:var(--water2);border-radius:6px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fact{background:rgba(255,255,255,.16);border-radius:12px;padding:10px 12px}
 .fact span{display:block;font-size:12.5px;opacity:.9}.fact b{font-size:22px;white-space:nowrap}.fact i{font-style:normal;font-size:13px;opacity:.9}
@@ -127,7 +127,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
     <div class="nowgrid">
       <div><h3>闪电距离趋势（近 2 小时）</h3><svg id="liChart" role="img" aria-label="最近闪电与上游距离的变化"></svg><p id="liTxt"></p></div>
       <div><h3>周边 30 km 降水强度（近 40 分钟）</h3><svg id="rnChart" role="img" aria-label="周边 30 公里强降水面积的变化"></svg><p id="rnTxt"></p></div>
-      <div><h3>短时预报</h3><table id="nowTbl"></table><p class="note" id="radarLine"></p><p class="note" id="metarLine"></p><details class="mini"><summary>计算方法与数据时效</summary><p class="note" id="nowNote"></p></details></div>
+      <div><h3>短时预报</h3><table id="nowTbl"></table><p class="note" id="radarLine"></p><p class="note" id="rdtLine"></p><p class="note" id="metarLine"></p><details class="mini"><summary>计算方法与数据时效</summary><p class="note" id="nowNote"></p></details></div>
     </div>
   </section>
 
@@ -152,7 +152,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
           <button id="btnDraw">重绘溪流走向</button>
         </div>
         <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>溪流</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
-          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,236,130)"></i><i style="background:rgb(255,212,0)"></i><i style="background:rgb(214,160,0)"></i>黄色 = 闪电范围（浅→深表示零星→密集，颜色越淡时间越早；最新时次显示近 30 分钟，历史时次显示前 10 分钟）</span><span>⚡ 黑底 = 活跃雷暴，红底 = 闪电密集的强雷暴（近 10 分钟）</span>
+          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,236,130)"></i><i style="background:rgb(255,212,0)"></i><i style="background:rgb(214,160,0)"></i>黄色 = 闪电范围（浅→深表示零星→密集，颜色越淡时间越早；最新时次显示近 30 分钟，历史时次显示前 10 分钟）</span><span>⚡ 黑底 = 活跃雷暴，红底 = 闪电密集的强雷暴（近 10 分钟）</span><span><i style="background:none;border:2px solid #e67e22"></i>卫星识别的雷暴单体（黄 初生 / 橙 发展 / 红 成熟 / 灰虚线 消散；短线 = 30 分钟移动）</span>
           <span>上方滑块 = 卫星实况（滞后约 30 分钟）；下方滑块 = 预测：先以卫星外推补至当前及未来约 30 分钟，其后衔接数值预报至 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="outPane" style="display:none">
@@ -291,7 +291,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
       <p class="note" style="margin-top:8px">警戒范围默认以住所为中心、半径 100 km 全方位覆盖，分为 15 km / 30 km / 约堡距离 / 100 km 四圈。汇水区默认按地形推算；改选或自绘溪流后，改用自定义圆形汇水区。溪流汇流快，30 分钟雨量通常比 1 小时雨量更关键。张角小于 360° 时为扇区：朝向为方位角（0 北、90 东、180 南、270 西），留空则指向约翰内斯堡。手机推送：安装 ntfy App 并订阅相同主题名（建议使用较复杂的名称）。</p>
     </details>
   </section>
-  <p class="note">数据来源：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，延迟约 20–30 分钟）及 LI 闪电（每 5 分钟，延迟约 15 分钟）；Open-Meteo 数值预报；附近机场 METAR 观测（经 aviationweather.gov）；NWU Lekwena 实时雷达（页面内嵌画面仅供查看；雷暴期间由云端每 3 分钟分析原始数据并参与预警判断）；水系 © OpenStreetMap。卫星降水为估算值，局地强降水可能被低估或漏测。本页预警为程序自动判断，不能替代 SAWS 及市政官方预警。溪流上涨时请远离岸边及低洼过水路面，切勿涉水或驾车通过积水。</p>
+  <p class="note">数据来源：EUMETSAT MTG 卫星 H SAF H40B 降水率（每 10 分钟，延迟约 20–30 分钟；上游汇水区使用原始数值）、MSG 卫星 NWC SAF 快速发展雷暴 RDT（每 15 分钟）及 LI 闪电（每 5 分钟，延迟约 15 分钟）；Open-Meteo 数值预报；附近机场 METAR 观测（经 aviationweather.gov）；NWU Lekwena 实时雷达（页面内嵌画面仅供查看；雷暴期间由云端每 3 分钟分析原始数据并参与预警判断）；水系 © OpenStreetMap。卫星降水为估算值，局地强降水可能被低估或漏测。本页预警为程序自动判断，不能替代 SAWS 及市政官方预警。溪流上涨时请远离岸边及低洼过水路面，切勿涉水或驾车通过积水。</p>
 </main>
 
 <script>
@@ -388,6 +388,50 @@ async function latest(layer) {
   const m = t.match(/name="time"[^>]*default="([^"]+)"/); if (!m) throw new Error("无法获取 " + layer + " 时次");
   return new Date(m[1]).getTime();
 }
+// ---- 上游汇水区的卫星原始雨强：WCS 返回 GeoTIFF 浮点数（比按图例颜色反推更精确），每帧一个小范围请求
+function tiffBands(buf) { const dv = new DataView(buf), le = dv.getUint16(0) === 0x4949, u16 = o => dv.getUint16(o, le), u32 = o => dv.getUint32(o, le);
+  const ifd = u32(4), n = u16(ifd), T = {};
+  for (let i = 0; i < n; i++) { const e = ifd + 2 + i*12, tag = u16(e), typ = u16(e+2), cnt = u32(e+4), sz = [0,1,1,2,4,8,1,1,2,4,8,4,8][typ]*cnt, off = sz <= 4 ? e + 8 : u32(e+8);
+    T[tag] = Array.from({length: Math.min(cnt, 256)}, (_, k) => typ === 3 ? u16(off + 2*k) : typ === 4 ? u32(off + 4*k) : typ === 2 ? dv.getUint8(off + k) : u32(off + 4*k)); }
+  const W = T[256][0], H = T[257][0], bytes = T[258][0]/8, spp = (T[277] || [1])[0], flt = (T[339] || [1])[0] === 3, tiled = !!T[324];
+  const tw = tiled ? T[322][0] : W, th = tiled ? T[323][0] : (T[278] || [H])[0], offs = T[324] || T[273], tx = Math.ceil(W/tw), out = Array.from({length: spp}, () => new Float32Array(W*H));
+  offs.forEach((o, k) => { const x0 = tiled ? (k % tx)*tw : 0, y0 = tiled ? Math.floor(k/tx)*th : k*th;
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const X = x0 + x, Y = y0 + y; if (X >= W || Y >= H) continue;
+      for (let b = 0; b < spp; b++) { const q = o + ((y*tw + x)*spp + b)*bytes; out[b][Y*W + X] = flt ? (bytes === 8 ? dv.getFloat64(q, le) : dv.getFloat32(q, le)) : bytes === 1 ? dv.getUint8(q) : dv.getUint16(q, le); } } });
+  return {W, H, bands: out}; }
+async function rawCatch(t) {
+  const pts = custom ? null : WS_RING, la = pts ? pts.map(p => p[0]) : [cfg.clat - cfg.radius/111, cfg.clat + cfg.radius/111], lo = pts ? pts.map(p => p[1]) : [cfg.clon - cfg.radius/100, cfg.clon + cfg.radius/100];
+  const s0 = Math.min(...la) - .01, n0 = Math.max(...la) + .01, w0 = Math.min(...lo) - .01, e0 = Math.max(...lo) + .01, M = 14;
+  const r = await fetch(`https://view.eumetsat.int/geoserver/mtg_fd/ows?service=WCS&version=1.0.0&request=GetCoverage&coverage=mtg_fd:h40b&crs=EPSG:4326&bbox=${w0},${s0},${e0},${n0}&width=${M}&height=${M}&format=GeoTIFF&time=${new Date(t).toISOString()}`);
+  if (!r.ok || !/tiff/.test(r.headers.get("content-type") || "")) return null;
+  const g = tiffBands(await r.arrayBuffer()), v = g.bands[0]; let sum = 0, n = 0, mx = 0;
+  for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) { const lat = n0 - (y + .5)/g.H*(n0 - s0), lon = w0 + (x + .5)/g.W*(e0 - w0);
+    const inside = pts ? inPoly(lat, lon, pts) : Math.hypot((lat - cfg.clat)*111, (lon - cfg.clon)*100) <= cfg.radius; if (!inside) continue;
+    const q = v[y*g.W + x] > 0 ? v[y*g.W + x] : 0; sum += q; n++; mx = Math.max(mx, q); }
+  return n ? {mean: sum/n, max: mx} : null; }
+// ---- NWC SAF 快速发展雷暴（RDT，MSG 卫星，每 15 分钟）：对流单体的位置、生命期、云顶温度、对流雨强和移动矢量
+async function fetchRDT() {
+  try { const caps = await (await fetch(`https://view.eumetsat.int/geoserver/msg_fes/rdt/ows?service=WMS&request=GetCapabilities&version=1.3.0&_=${Math.floor(Date.now()/300000)}`)).text();
+    const tt = caps.match(/name="time"[^>]*default="([^"]+)"/)?.[1]; if (!tt) return null;
+    const q = `time='${tt}' AND BBOX(the_geom,${(cfg.lat - 1.6).toFixed(2)},${(cfg.lon - 1.8).toFixed(2)},${(cfg.lat + 1.6).toFixed(2)},${(cfg.lon + 1.8).toFixed(2)})`;
+    const j = await (await fetch(`https://view.eumetsat.int/geoserver/msg_fes/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=msg_fes:rdt&outputFormat=application/json&CQL_FILTER=${encodeURIComponent(q)}`)).json();
+    const t = new Date(tt).getTime(), kx = 111.32*Math.cos(rad(cfg.clat));
+    const cells = j.features.map(f => { const p = f.properties, [lon, lat] = p.point.coordinates;
+      const ring = (f.geometry?.coordinates?.[0]?.[0] || []).map(([x, y]) => [y, x]);
+      let area = 0; for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) area += (ring[k][1]*kx)*(ring[i][0]*111) - (ring[i][1]*kx)*(ring[k][0]*111); area = Math.abs(area)/2;
+      return {lat, lon, ring, area, dir: p.MvtDirecti, spd: p.MvtSpeed, phase: p.PhaseLife, btmin: p.BTmin, crr: p.CRainRate, cool: p.CoolingRat, dur: p.Duration}; });
+    return {t, cells};
+  } catch(e) { console.warn("rdt", e); return null; } }
+const PHASE = {Triggering: "初生", Triggering_from_split: "初生（分裂）", Growing: "发展", Mature: "成熟", Decaying: "消散", Decaying_from_merge: "消散（合并）"};
+// 按 RDT 移动矢量推到"现在"，再判断是否、几分钟后进入上游（与雷达单体同一算法）
+function rdtCells() { const R = S?.rdt; if (!R) return [];
+  const kx = 111.32*Math.cos(rad(cfg.clat)), age = (Date.now() - R.t)/3600000;
+  return R.cells.map(c => { const sp = c.spd >= 3 && c.spd <= 100 ? c.spd : 0, a = rad(c.dir || 0), vx = sp*Math.sin(a), vy = sp*Math.cos(a);
+    const x = (c.lon - cfg.clon)*kx + vx*age, y = (c.lat - cfg.clat)*111 + vy*age, d = Math.hypot(x, y), reach = 3 + Math.sqrt(Math.max(c.area, 1)/Math.PI);
+    let eta = null; if (d <= reach) eta = 0; else if (sp) { const along = -(x*vx + y*vy)/sp, miss = Math.abs(x*vy - y*vx)/sp;
+      if (along > 0 && miss <= reach) eta = Math.round(Math.max(0, along - Math.sqrt(Math.max(reach*reach - miss*miss, 0)))/sp*60); }
+    const strong = /Growing|Mature/.test(c.phase) && (c.crr >= 10 || c.btmin <= -55);
+    return {...c, d, eta, strong, b: (Math.atan2(x, y)*180/Math.PI + 360) % 360}; }).sort((p, q) => (p.eta ?? 999) - (q.eta ?? 999) || p.d - q.d); }
 async function fetchSat() {
   const [tR, tL] = await Promise.all([latest("h40b"), latest("li_afa")]);
   const times = Array.from({length: 13}, (_, i) => tR - (12 - i)*600000);
@@ -405,7 +449,9 @@ async function fetchSat() {
       lframes.push({t, px}); if (i < 6) for (let k = 0; k < N*N; k++) if (px[k] > light[k]) light[k] = px[k]; } catch(e) {}
   }));
   lframes.sort((a, b) => a.t - b.t);
-  return {frames: ok, light, lframes, tL, G: geo()};
+  const [raws, rdt] = await Promise.all([Promise.all(ok.slice(-7).map(f => rawCatch(f.t).catch(() => null))), fetchRDT()]);
+  raws.forEach((r, i) => { const f = ok[ok.length - Math.min(7, ok.length) + i]; if (r && f) { f.rawMean = r.mean; f.rawMax = r.max; } });
+  return {frames: ok, light, lframes, tL, G: geo(), rdt};
 }
 async function fetchOM() { for (let k = 0; k < 2; k++) { const r = await fetchOM1(); if (r) return r; await new Promise(z => setTimeout(z, 4000)); } return lastOM; }
 async function fetchOM1() {   // Open-Meteo 数值预报：上游汇水区中心，过去 24 h + 未来 24 h 逐小时
@@ -545,7 +591,8 @@ function analyse(S) {
   const frac = a => catch_.reduce((s,i) => s + (a[i] >= cfg.rateY ? 1 : 0), 0)/catch_.length;
   const max = a => catch_.reduce((m,i) => Math.max(m, a[i]), 0);
   const tl = frames.at(-1).t, dt = 1/6;
-  const past = frames.map(f => ({t: f.t, mean: mean(f.rate), peak: max(f.rate)}));
+  // 上游雨量：有卫星原始数值时用原始值，否则用图像颜色反推的分档值
+  const past = frames.map(f => ({t: f.t, mean: f.rawMean ?? mean(f.rate), peak: f.rawMax ?? max(f.rate), raw: f.rawMean != null}));
   const sum = from => past.filter(p => p.t > tl - from).reduce((s,p) => s + p.mean*dt, 0);
   const obs30 = sum(1800000), obs1h = sum(3600000), obs2h = sum(1e12);
   const peak = Math.max(0, ...past.filter(p => p.t > tl - 1800000).map(p => p.peak));
@@ -639,6 +686,10 @@ function decide0(a, om) {
     const ring = RD.ring_max30 ?? 0, core = (RD.storms || []).some(x => x.dbz >= 40 && x.dist <= 15);
     if (lvl >= 2 && !byRadar && !st && ring < 35 && !core) { lvl = 1; why.push(`雷达复核：上游 30 分钟内最大回波约 ${ring.toFixed(0)} dBZ，未见强对流核，卫星可能高估，预警降为黄色`); }
   }
+  // 卫星 RDT 对流单体：发展或成熟、对流雨强 ≥10 mm/h 或云顶 ≤ −55°C，30 分钟内进入上游 → 至少黄色
+  { const rc = rdtCells(), st = rc.find(c => c.strong && c.eta != null && c.eta <= 30);
+    if (st) { lvl = Math.max(lvl, 1); why.push(`卫星识别的${PHASE[st.phase] || ""}雷暴单体（云顶 ${st.btmin.toFixed(0)}°C${st.crr ? `，对流雨强约 ${st.crr} mm/h` : ""}）${st.eta === 0 ? "已位于上游" : `约 ${st.eta} 分钟后进入上游`}`); }
+    else { const nx = rc.find(c => c.strong && c.eta != null && c.eta <= 60); if (nx) note.push(`卫星识别的${PHASE[nx.phase] || ""}雷暴单体位于${dirName(nx.b)} ${nx.d.toFixed(0)} km，约 ${nx.eta} 分钟后可能进入上游`); } }
   if (a.eta != null && a.eta <= 30) {
     if (r30 >= Y*.6) { lvl = Math.max(lvl, r30 >= T.o30*f*.8 ? 2 : 1); why.push(a.eta === 0 ? "成片强降水已位于上游" : `成片强降水约 ${a.eta} 分钟后抵达上游`); }
     else note.push(a.eta === 0 ? "上游有局部强降水，雨量尚不大" : `强降水约 ${a.eta} 分钟后可能抵达上游`);
@@ -761,6 +812,14 @@ function drawFrame(i) {
     if (ov) map.removeLayer(ov); ov = L.imageOverlay(c.toDataURL(), [[G.s, G.w], [G.n, G.e]], {opacity: fr.prob ? 1 : .85}).addTo(map);
     if (!liLayer) liLayer = L.layerGroup().addTo(map); liLayer.clearLayers();
     const lc = fr.src ? null : lightCanvas(S, liT, liW); if (lc) L.imageOverlay(lc.toDataURL(), [[G.s, G.w], [G.n, G.e]], {interactive: false}).addTo(liLayer);
+    // RDT 对流单体：橙色轮廓（卫星时次的位置）+ 箭头（30 分钟移动方向和距离）
+    if (S.rdt && !demo) for (const c of rdtCells()) { if (c.d > 160 || !c.ring.length) continue;
+      const col = /Mature/.test(c.phase) ? "#c0392b" : /Growing/.test(c.phase) ? "#e67e22" : /Decay/.test(c.phase) ? "#95a5a6" : "#f1c40f";
+      L.polygon(c.ring, {color: col, weight: 2, fill: false, dashArray: /Decay/.test(c.phase) ? "4 4" : null, interactive: true})
+        .bindTooltip(`卫星雷暴单体（${PHASE[c.phase] || c.phase}，${tstr(S.rdt.t)}）<br>云顶 ${c.btmin.toFixed(0)}°C${c.crr ? `，对流雨强 ${c.crr} mm/h` : ""}<br>${c.spd >= 3 ? `向${dirName(c.dir)}移动 ${c.spd.toFixed(0)} km/h` : "移动缓慢"}`).addTo(liLayer);
+      if (c.spd >= 3) { const a = rad(c.dir), km = c.spd*.5, to = [c.lat + km*Math.cos(a)/111, c.lon + km*Math.sin(a)/(111.32*Math.cos(rad(c.lat)))];
+        L.polyline([[c.lat, c.lon], to], {color: col, weight: 2.5, interactive: false}).addTo(liLayer);
+        L.circleMarker(to, {radius: 3, color: col, fillColor: col, fillOpacity: 1, weight: 1, interactive: false}).addTo(liLayer); } }
     const icons = {};
     const kept = [];   // 屏幕上互不重叠：先放最强的
     for (const b of bolts) { const l3 = b.lv === 3, sz = l3 ? 30 : 25, key = sz, p = map.latLngToContainerPoint(b.ll);
@@ -963,7 +1022,7 @@ function renderNow(om) {
     ["30–60 分钟", r2, nbTxt(nbMix(a.nb60, m[0])) + `卫星外推：上游约 ${fmt(r2)} mm` + (a.liEta != null && a.liEta > 30 && a.liEta <= 60 ? `；闪电约 ${a.liEta} 分钟后抵达` : "")],
     ["1–2 小时", m2, (m[1] ? `数值预报：降水概率 ${m[1].p01 ?? m[1].prob ?? "—"}%，有效降水（≥1 mm）${m[1].p1 ?? "—"}%；` : "数值预报：") + `上游约 ${fmt(m2)} mm` + (th2 ? "，可能伴有雷暴" : "")]];
   $("nowTbl").innerHTML = rows.map(([t, v, d]) => `<tr><td>${t}</td><td>${tag(v)} ${d}</td></tr>`).join("");
-  $("metarLine").innerHTML = metarTxt(); $("radarLine").innerHTML = radarTxt(); radarAuto(active); $("nowNote").innerHTML = `降水概率：取住所周边约 ${a.nb30?.r ?? 10}–${a.nb60?.r ?? 20} km（偏上风方向）范围内卫星降水面积占比，并按雨区增减趋势修正；由于卫星对低云小雨存在漏测，最终取卫星、附近机场实况与数值预报三者中的较大值。零星阵雨的具体落点无法精确预报，宜参考概率。` + (lightCut() ? `经机场观测检验，卫星低于 ${lightCut()} mm/h 的小雨多为误报，已予过滤。` : "") + `卫星降水数据为 ${ago} 分钟前，"0–30 分钟"含补算时段。外推假定雨区维持当前移动方向与强度；雷暴生消迅速，30 分钟后误差明显增大。时效最高的是「实时雷达」（约 3 分钟一帧）。`;
+  $("metarLine").innerHTML = metarTxt(); $("radarLine").innerHTML = radarTxt(); $("rdtLine").innerHTML = rdtTxt(); radarAuto(active); $("nowNote").innerHTML = `降水概率：取住所周边约 ${a.nb30?.r ?? 10}–${a.nb60?.r ?? 20} km（偏上风方向）范围内卫星降水面积占比，并按雨区增减趋势修正；由于卫星对低云小雨存在漏测，最终取卫星、附近机场实况与数值预报三者中的较大值。零星阵雨的具体落点无法精确预报，宜参考概率。` + (lightCut() ? `经机场观测检验，卫星低于 ${lightCut()} mm/h 的小雨多为误报，已予过滤。` : "") + `卫星降水数据为 ${ago} 分钟前，"0–30 分钟"含补算时段。外推假定雨区维持当前移动方向与强度；雷暴生消迅速，30 分钟后误差明显增大。时效最高的是「实时雷达」（约 3 分钟一帧）。`;
   // 雷暴模式：缩短刷新间隔
   const want = active ? 5 : Math.max(5, +cfg.interval || 5); if (want !== curInterval) { curInterval = want; clearInterval(timer); timer = setInterval(() => { if (!demo) run(); }, want*60000); }
 }
@@ -1350,6 +1409,12 @@ function radarAuto(active) {
   const running = RADAR && Date.now() - tSA(RADAR.written) < 8*60000 && RADAR.status === "ok";
   if (!running && Date.now() - radarReqAt > 55*60000) radarRequest("雷暴模式自动启动").then(r => { if (!r.ok) $("radarLiveInfo").textContent = "自动启动云端雷达分析失败：" + r.msg; });
 }
+function rdtTxt() { const R = S?.rdt; if (!R || demo) return "";
+  const rc = rdtCells().filter(c => c.d <= 80), age = Math.round((Date.now() - R.t)/60000);
+  const head = `<b>卫星雷暴识别</b>（MSG RDT，${tstr(R.t)}，${age} 分钟前）：`;
+  if (!rc.length) return head + "住所 80 km 内未识别到对流单体。";
+  return head + rc.slice(0, 3).map(c => `${PHASE[c.phase] || c.phase}单体，${dirName(c.b)} ${c.d.toFixed(0)} km，云顶 ${c.btmin.toFixed(0)}°C${c.crr ? `，对流雨强 ${c.crr} mm/h` : ""}${c.spd >= 3 ? `，向${dirName(c.dir)}移动 ${c.spd.toFixed(0)} km/h` : ""}${c.eta === 0 ? "，已位于上游" : c.eta != null ? `，约 ${c.eta} 分钟后进入上游` : ""}`).join("；") + "。" +
+    `<span class="note">（位置已按移动矢量推算至当前；单体为卫星自动识别，雷暴生消较快，仅作提前参考）</span>`; }
 function radarTxt() { const R = radarFresh(); if (!R) {
     if (RADAR && RADAR.status === "stale" && Date.now() - tSA(RADAR.written) < 90*60000) return `<b>雷达</b>：雷达已停止更新（最新一帧 ${RADAR.frame?.slice(11) ?? "—"}），暂不参与判断。`;
     return Date.now() - radarReqAt < 10*60000 ? "<b>雷达</b>：已请求云端雷达分析，约 1–2 分钟后开始显示。" : ""; }
