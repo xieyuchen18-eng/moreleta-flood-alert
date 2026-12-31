@@ -152,7 +152,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px}
           <button id="btnDraw">重绘溪流走向</button>
         </div>
         <div class="leg"><span><i style="background:#0a5b88;height:4px;vertical-align:3px"></i>溪流</span><span><i style="background:#8fb3c9;height:3px;vertical-align:3px"></i>其他水系（点击可改选）</span>
-          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,236,130)"></i><i style="background:rgb(255,212,0)"></i><i style="background:rgb(214,160,0)"></i>黄色 = 闪电范围（浅→深表示零星→密集，颜色越淡时间越早；最新时次显示近 30 分钟，历史时次显示前 10 分钟）</span><span>⚡ 黑底 = 活跃雷暴，红底 = 闪电密集的强雷暴（近 10 分钟）</span><span><i style="background:none;border:2px solid #e67e22"></i>卫星识别的雷暴单体（黄 初生 / 橙 发展 / 红 成熟 / 灰虚线 消散；短线 = 30 分钟移动）</span>
+          <span>虚线范围 = 上游汇水区</span><span><i style="background:#3f86b8;height:3px;vertical-align:3px"></i>上游支流</span><span><i style="background:rgb(255,236,130)"></i><i style="background:rgb(255,212,0)"></i><i style="background:rgb(214,160,0)"></i>黄色 = 闪电范围（浅→深表示零星→密集，颜色越淡时间越早；最新时次显示近 30 分钟，历史时次显示前 10 分钟）</span><span>⚡ 黑底 = 活跃雷暴，红底 = 闪电密集的强雷暴（近 10 分钟）</span><span><i style="background:none;border:2px solid #ff6600"></i>卫星识别的雷暴单体（青 初生 / 橙 发展 / 红 成熟 / 灰虚线 消散；短线 = 30 分钟移动）</span>
           <span>上方滑块 = 卫星实况（滞后约 30 分钟）；下方滑块 = 预测：先以卫星外推补至当前及未来约 30 分钟，其后衔接数值预报至 +6 小时</span><span><i style="background:#99e699"></i>&lt;4</span><span><i style="background:#3399cc"></i>10–15</span><span><i style="background:#0000ff"></i>20–25</span><span><i style="background:#9933cc"></i>30–40</span><span><i style="background:#800080"></i>&gt;50 mm/h</span></div>
       </div>
       <div id="outPane" style="display:none">
@@ -814,8 +814,9 @@ function drawFrame(i) {
     const lc = fr.src ? null : lightCanvas(S, liT, liW); if (lc) L.imageOverlay(lc.toDataURL(), [[G.s, G.w], [G.n, G.e]], {interactive: false}).addTo(liLayer);
     // RDT 对流单体：橙色轮廓（卫星时次的位置）+ 箭头（30 分钟移动方向和距离）
     if (S.rdt && !demo) for (const c of rdtCells()) { if (c.d > 160 || !c.ring.length) continue;
-      const col = /Mature/.test(c.phase) ? "#c0392b" : /Growing/.test(c.phase) ? "#e67e22" : /Decay/.test(c.phase) ? "#95a5a6" : "#f1c40f";
-      L.polygon(c.ring, {color: col, weight: 2, fill: false, dashArray: /Decay/.test(c.phase) ? "4 4" : null, interactive: true})
+      const col = /Mature/.test(c.phase) ? "#d0021b" : /Growing/.test(c.phase) ? "#ff6600" : /Decay/.test(c.phase) ? "#7f8c8d" : "#009e9e";
+      L.polygon(c.ring, {color: "#fff", weight: 5, opacity: .85, fill: false, interactive: false}).addTo(liLayer);   // 白色描边，避免与黄色闪电区混在一起
+      L.polygon(c.ring, {color: col, weight: 2.5, fill: false, dashArray: /Decay/.test(c.phase) ? "4 4" : null, interactive: true})
         .bindTooltip(`卫星雷暴单体（${PHASE[c.phase] || c.phase}，${tstr(S.rdt.t)}）<br>云顶 ${c.btmin.toFixed(0)}°C${c.crr ? `，对流雨强 ${c.crr} mm/h` : ""}<br>${c.spd >= 3 ? `向${dirName(c.dir)}移动 ${c.spd.toFixed(0)} km/h` : "移动缓慢"}`).addTo(liLayer);
       if (c.spd >= 3) { const a = rad(c.dir), km = c.spd*.5, to = [c.lat + km*Math.cos(a)/111, c.lon + km*Math.sin(a)/(111.32*Math.cos(rad(c.lat)))];
         L.polyline([[c.lat, c.lon], to], {color: col, weight: 2.5, interactive: false}).addTo(liLayer);
@@ -1410,9 +1411,9 @@ function radarAuto(active) {
   if (!running && Date.now() - radarReqAt > 55*60000) radarRequest("雷暴模式自动启动").then(r => { if (!r.ok) $("radarLiveInfo").textContent = "自动启动云端雷达分析失败：" + r.msg; });
 }
 function rdtTxt() { const R = S?.rdt; if (!R || demo) return "";
-  const rc = rdtCells().filter(c => c.d <= 80), age = Math.round((Date.now() - R.t)/60000);
+  const rc = rdtCells().filter(c => c.d <= 100), age = Math.round((Date.now() - R.t)/60000);
   const head = `<b>卫星雷暴识别</b>（MSG RDT，${tstr(R.t)}，${age} 分钟前）：`;
-  if (!rc.length) return head + "住所 80 km 内未识别到对流单体。";
+  if (!rc.length) return head + "住所 100 km 内未识别到对流单体。";
   return head + rc.slice(0, 3).map(c => `${PHASE[c.phase] || c.phase}单体，${dirName(c.b)} ${c.d.toFixed(0)} km，云顶 ${c.btmin.toFixed(0)}°C${c.crr ? `，对流雨强 ${c.crr} mm/h` : ""}${c.spd >= 3 ? `，向${dirName(c.dir)}移动 ${c.spd.toFixed(0)} km/h` : ""}${c.eta === 0 ? "，已位于上游" : c.eta != null ? `，约 ${c.eta} 分钟后进入上游` : ""}`).join("；") + "。" +
     `<span class="note">（位置已按移动矢量推算至当前；单体为卫星自动识别，雷暴生消较快，仅作提前参考）</span>`; }
 function radarTxt() { const R = radarFresh(); if (!R) {
