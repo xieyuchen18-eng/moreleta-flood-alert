@@ -1,8 +1,8 @@
 {
- "written": "2026-12-31 02:08:02",
+ "written": "2026-12-31 02:11:07",
  "until": "02:12",
- "status": "ok",
- "frame": "2026-12-31 02:07",
+ "status": "ended",
+ "frame": "2026-12-31 02:10",
  "dt": 2.7,
  "rate": 0.0,
  "max_dbz": null,
@@ -10,6 +10,6 @@
  "r60": 0.0,
  "ring_max30": -11.0,
  "near30_dbz": null,
- "near80_dbz": 17.0,
+ "near80_dbz": 31.0,
  "storms": []
 }
