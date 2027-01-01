@@ -1,6 +1,6 @@
 {
- "updated": "2027-01-01 11:39",
- "n_log_rows": 1591,
+ "updated": "2027-01-01 19:50",
+ "n_log_rows": 1640,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -8,131 +8,131 @@
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 146
+  "n_radar_rows": 171
  },
  "light_rain": {
-  "n": 437,
+  "n": 461,
   "cut": 2,
   "c1": {
-   "n": 48,
-   "hit": 0.12
+   "n": 53,
+   "hit": 0.13
   },
   "c3": {
    "n": 7,
    "hit": 0.43
   },
   "c5": {
-   "n": 6,
-   "hit": 0.67
+   "n": 20,
+   "hit": 0.65
   },
-  "n_metar_rain": 27,
-  "sat_miss": 0.48
+  "n_metar_rain": 37,
+  "sat_miss": 0.35
  },
  "models": {
   "enough": true,
-  "n_blocks": 42,
-  "n_rain_blocks": 22,
+  "n_blocks": 44,
+  "n_rain_blocks": 24,
   "n_rain_days": 9,
   "bias_factor": 1.5,
   "per_model": {
    "ECMWF": {
-    "n": 42,
-    "n_rain": 22,
-    "mae": 2.07,
-    "bias": -1.56,
-    "hit": 6,
+    "n": 44,
+    "n_rain": 24,
+    "mae": 3.63,
+    "bias": -3.17,
+    "hit": 8,
     "miss": 8,
-    "false": 1,
-    "csi": 0.4,
-    "w": 0.66
-   },
-   "ECMWF AI": {
-    "n": 3,
-    "n_rain": 3,
-    "mae": 0.63,
-    "bias": 0.63,
-    "hit": 0,
-    "miss": 0,
-    "false": 1,
-    "csi": 0.0,
-    "w": 0.93
-   },
-   "GEM": {
-    "n": 42,
-    "n_rain": 22,
-    "mae": 2.26,
-    "bias": -1.86,
-    "hit": 7,
-    "miss": 7,
     "false": 1,
     "csi": 0.47,
+    "w": 1.65
+   },
+   "ECMWF AI": {
+    "n": 5,
+    "n_rain": 5,
+    "mae": 11.58,
+    "bias": -10.82,
+    "hit": 2,
+    "miss": 0,
+    "false": 1,
+    "csi": 0.67,
     "w": 0.66
    },
-   "GFS": {
-    "n": 42,
-    "n_rain": 22,
-    "mae": 3.34,
-    "bias": -2.43,
-    "hit": 1,
-    "miss": 13,
-    "false": 3,
-    "csi": 0.06,
-    "w": 0.27
-   },
-   "ICON": {
-    "n": 42,
-    "n_rain": 22,
-    "mae": 2.75,
-    "bias": -2.12,
-    "hit": 6,
+   "GEM": {
+    "n": 44,
+    "n_rain": 24,
+    "mae": 4.39,
+    "bias": -4.02,
+    "hit": 8,
     "miss": 8,
     "false": 1,
-    "csi": 0.4,
-    "w": 0.51
+    "csi": 0.47,
+    "w": 1.38
+   },
+   "GFS": {
+    "n": 44,
+    "n_rain": 24,
+    "mae": 5.53,
+    "bias": -4.7,
+    "hit": 1,
+    "miss": 15,
+    "false": 3,
+    "csi": 0.05,
+    "w": 0.63
+   },
+   "ICON": {
+    "n": 44,
+    "n_rain": 24,
+    "mae": 4.98,
+    "bias": -4.41,
+    "hit": 6,
+    "miss": 10,
+    "false": 1,
+    "csi": 0.35,
+    "w": 1.08
    },
    "UKMO": {
-    "n": 42,
-    "n_rain": 22,
-    "mae": 2.48,
-    "bias": -1.73,
+    "n": 44,
+    "n_rain": 24,
+    "mae": 4.74,
+    "bias": -4.05,
     "hit": 8,
-    "miss": 6,
+    "miss": 8,
     "false": 0,
-    "csi": 0.57,
-    "w": 0.67
+    "csi": 0.5,
+    "w": 1.33
    },
    "中国": {
-    "n": 3,
-    "n_rain": 3,
-    "mae": 0.13,
-    "bias": 0.13,
+    "n": 5,
+    "n_rain": 5,
+    "mae": 12.0,
+    "bias": -11.84,
     "hit": 0,
-    "miss": 0,
+    "miss": 2,
     "false": 0,
-    "csi": null,
-    "w": 2.01
+    "csi": 0.0,
+    "w": 0.27
    },
    "日本": {
-    "n": 3,
-    "n_rain": 3,
-    "mae": 0.0,
-    "bias": 0.0,
-    "hit": 0,
+    "n": 5,
+    "n_rain": 5,
+    "mae": 10.84,
+    "bias": -10.84,
+    "hit": 2,
     "miss": 0,
     "false": 0,
-    "csi": null,
-    "w": 2.88
+    "csi": 1.0,
+    "w": 0.9
    },
    "法国": {
-    "n": 42,
-    "n_rain": 22,
-    "mae": 2.99,
-    "bias": -1.4,
-    "hit": 5,
+    "n": 44,
+    "n_rain": 24,
+    "mae": 5.11,
+    "bias": -3.66,
+    "hit": 7,
     "miss": 9,
     "false": 2,
-    "csi": 0.31,
-    "w": 0.43
+    "csi": 0.39,
+    "w": 1.1
    }
   },
   "ens_reliability": [
@@ -146,9 +146,9 @@
    {
     "from": 20,
     "to": 50,
-    "n": 6,
-    "forecast": 31,
-    "observed": 33
+    "n": 8,
+    "forecast": 33,
+    "observed": 50
    },
    {
     "from": 50,
@@ -249,34 +249,34 @@
   }
  ],
  "nowcast": {
-  "n_cases": 44,
-  "n_episodes": 7,
+  "n_cases": 61,
+  "n_episodes": 8,
   "ratio30": 0.64,
   "ratio60": 0.52,
   "decay": null,
   "note": "用日志里的前后时次近似重建外推；≥10 次降雨过程后给出衰减系数",
-  "n_big": 8,
-  "ratio30_big": 0.67
+  "n_big": 24,
+  "ratio30_big": 0.66
  },
  "lightning": {
   "min_n": 20,
   "r15": {
-   "n": 8,
-   "n5": 1,
-   "n12": 1,
-   "p5": 0.12,
-   "p12": 0.12,
-   "enough": false,
-   "last": "2026-12-30 19:20"
-  },
-  "r30": {
    "n": 9,
    "n5": 1,
    "n12": 1,
    "p5": 0.11,
    "p12": 0.11,
    "enough": false,
-   "last": "2026-12-30 18:20"
+   "last": "2027-01-01 18:50"
+  },
+  "r30": {
+   "n": 10,
+   "n5": 1,
+   "n12": 1,
+   "p5": 0.1,
+   "p12": 0.1,
+   "enough": false,
+   "last": "2027-01-01 14:00"
   }
  }
 }
