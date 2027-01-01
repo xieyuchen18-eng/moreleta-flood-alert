@@ -1,6 +1,6 @@
 {
- "updated": "2027-01-01 19:50",
- "n_log_rows": 1640,
+ "updated": "2027-01-02 00:58",
+ "n_log_rows": 1671,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -8,14 +8,14 @@
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 171
+  "n_radar_rows": 175
  },
  "light_rain": {
-  "n": 461,
+  "n": 471,
   "cut": 2,
   "c1": {
-   "n": 53,
-   "hit": 0.13
+   "n": 57,
+   "hit": 0.12
   },
   "c3": {
    "n": 7,
@@ -25,8 +25,8 @@
    "n": 20,
    "hit": 0.65
   },
-  "n_metar_rain": 37,
-  "sat_miss": 0.35
+  "n_metar_rain": 38,
+  "sat_miss": 0.34
  },
  "models": {
   "enough": true,
@@ -249,10 +249,10 @@
   }
  ],
  "nowcast": {
-  "n_cases": 61,
+  "n_cases": 62,
   "n_episodes": 8,
   "ratio30": 0.64,
-  "ratio60": 0.52,
+  "ratio60": 0.51,
   "decay": null,
   "note": "用日志里的前后时次近似重建外推；≥10 次降雨过程后给出衰减系数",
   "n_big": 24,
@@ -261,13 +261,13 @@
  "lightning": {
   "min_n": 20,
   "r15": {
-   "n": 9,
+   "n": 11,
    "n5": 1,
    "n12": 1,
-   "p5": 0.11,
-   "p12": 0.11,
+   "p5": 0.09,
+   "p12": 0.09,
    "enough": false,
-   "last": "2027-01-01 18:50"
+   "last": "2027-01-01 23:00"
   },
   "r30": {
    "n": 10,
