@@ -37,6 +37,78 @@ def load_csv(pattern):
     return rows
 
 
+def _episodes(times, gap_h=2):
+    """把时次按间隔 > gap_h 小时切成若干次过程，返回每次过程的时次列表"""
+    eps = []
+    for t in times:
+        if eps and t - eps[-1][-1] <= timedelta(hours=gap_h):
+            eps[-1].append(t)
+        else:
+            eps.append([t])
+    return eps
+
+
+def nowcast_check(logs, T, F):
+    """外推检验（用日志近似重建）：在 t 时刻按"前 30 分钟趋势"外推未来 30 / 60 分钟上游雨量，和事后实况比。
+    外推 30 分钟 = 当前 30 分钟雨量 + 最近 30 分钟的增量（只取增加部分，模仿雷暴增强时外推偏多的情形）；
+    外推 60 分钟 = 2 × 外推 30 分钟。只统计外推 ≥ 2 mm 的时次。
+    实况 / 外推 < 1 表示外推系统性偏多（雷暴衰减）。只有 ≥10 次降雨过程时才给出 decay，仅供网页参考，
+    且 decay 下限 0.7（不让预警明显变迟钝）。"""
+    cases = []
+    for x in logs:
+        t = x["t"]
+        p = T.get(t - timedelta(minutes=30))
+        a30, a60 = T.get(t + timedelta(minutes=30)), T.get(t + timedelta(minutes=60))
+        if p is None or a30 is None or a60 is None:
+            continue
+        f30 = (x["o30"] + max(0.0, x["o30"] - p["o30"])) * F
+        if f30 < 2:
+            continue
+        obs60 = (a30["o30"] + a60["o30"]) * F
+        cases.append((t, f30, a30["o30"] * F, 2 * f30, obs60))
+    eps = _episodes([c[0] for c in cases])
+    res = {"n_cases": len(cases), "n_episodes": len(eps), "ratio30": None, "ratio60": None, "decay": None,
+           "note": "用日志里的前后时次近似重建外推；≥10 次降雨过程后给出衰减系数"}
+    if cases:
+        res["ratio30"] = round(sum(c[2] for c in cases) / sum(c[1] for c in cases), 2)
+        res["ratio60"] = round(sum(c[4] for c in cases) / sum(c[3] for c in cases), 2)
+        big = [c for c in cases if c[1] >= 5]
+        res["n_big"] = len(big)
+        res["ratio30_big"] = round(sum(c[2] for c in big) / sum(c[1] for c in big), 2) if big else None
+        if len(eps) >= 10:
+            # 每次过程先取中位数再取中位数，防止一场大雷暴主导
+            per = [median([c[2] / c[1] for c in cases if c[0] in set(e)]) for e in eps]
+            res["decay"] = round(min(1.0, max(0.7, median(per))), 2)
+    return res
+
+
+def lightning_precursor(logs, T, F):
+    """闪电先兆：闪电首次进入上游 ≤15 / ≤30 km（此前 2 小时没有）后 30–60 分钟内，上游 30 分钟雨量 ≥5 / ≥12 mm 的条件概率。
+    样本 ≥20 次后 enough=True，网页才显示"按过去 N 次，类似情况 X% 会下大雨"。"""
+    out = {"min_n": 20}
+    for R in (15, 30):
+        onsets, last = [], None
+        for x in logs:
+            if x["ld"] is not None and x["ld"] <= R:
+                if last is None or x["t"] - last > timedelta(hours=2):
+                    onsets.append(x["t"])
+                last = x["t"]
+        ev = []
+        for t in onsets:
+            fut = [T.get(t + timedelta(minutes=m)) for m in (30, 40, 50, 60)]
+            fut = [f for f in fut if f is not None]
+            if len(fut) < 3:
+                continue
+            ev.append(max(f["o30"] for f in fut) * F)
+        n = len(ev)
+        out[f"r{R}"] = {"n": n, "n5": sum(v >= 5 for v in ev), "n12": sum(v >= 12 for v in ev),
+                        "p5": round(sum(v >= 5 for v in ev) / n, 2) if n else None,
+                        "p12": round(sum(v >= 12 for v in ev) / n, 2) if n else None,
+                        "enough": n >= 20,
+                        "last": onsets[-1].strftime("%Y-%m-%d %H:%M") if onsets else None}
+    return out
+
+
 def main(index_html, root):
     C = read_config(index_html)
     now = datetime.now(SAST)
@@ -47,7 +119,8 @@ def main(index_html, root):
         except Exception:
             continue
         logs.append({"t": t, "sat": fl(r.get("上游平均雨强mm/h")) or 0.0, "rad": fl(r.get("雷达上游平均雨强mm/h")),
-                     "nrad": fl(r.get("雷达帧数")) or 0})
+                     "nrad": fl(r.get("雷达帧数")) or 0, "o30": fl(r.get("上游30分钟雨量mm")) or 0.0,
+                     "ld": fl(r.get("最近闪电距上游km")), "li15": fl(r.get("15km内闪电面积km2")) or 0.0})
     logs.sort(key=lambda x: x["t"])
     T = {x["t"]: x for x in logs}
     obs_file = os.path.join(root, "obs", "observations.json")
@@ -257,7 +330,12 @@ def main(index_html, root):
     out["threshold_evidence"] = {"n_rise": len(rise), "n_over": len(over), "n_quiet": len(quiet), "basis": basis,
                                  "lag_min": round(median(lags)) if lags else None}
     out["events"] = [{k: v for k, v in e.items() if not k.startswith("_")} for e in ev][-30:]
+    out["nowcast"] = nowcast_check(logs, T, F)
+    out["lightning"] = lightning_precursor(logs, T, F)
+
     json.dump(out, open(os.path.join(root, "calib.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    print(f"外推检验：{out['nowcast']['n_cases']} 个时次 / {out['nowcast']['n_episodes']} 次过程；"
+          f"闪电先兆：15 km {out['lightning']['r15']['n']} 次，30 km {out['lightning']['r30']['n']} 次")
     print(f"校正：雨量系数 {F}（{rf['source']}），小雨过滤 <{lr['cut']} mm/h（机场样本 {lr['n']}），检验块 {len(B)}（有雨 {len(rain_blocks)}），水情事件 {len(ev)}，门槛 {'有' if th else '无'}")
 
 
