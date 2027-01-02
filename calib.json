@@ -1,6 +1,6 @@
 {
- "updated": "2027-01-02 00:58",
- "n_log_rows": 1671,
+ "updated": "2027-01-02 05:21",
+ "n_log_rows": 1697,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -8,14 +8,14 @@
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 175
+  "n_radar_rows": 199
  },
  "light_rain": {
-  "n": 471,
+  "n": 480,
   "cut": 2,
   "c1": {
-   "n": 57,
-   "hit": 0.12
+   "n": 62,
+   "hit": 0.13
   },
   "c3": {
    "n": 7,
@@ -25,114 +25,114 @@
    "n": 20,
    "hit": 0.65
   },
-  "n_metar_rain": 38,
-  "sat_miss": 0.34
+  "n_metar_rain": 41,
+  "sat_miss": 0.37
  },
  "models": {
   "enough": true,
-  "n_blocks": 44,
-  "n_rain_blocks": 24,
+  "n_blocks": 45,
+  "n_rain_blocks": 25,
   "n_rain_days": 9,
   "bias_factor": 1.5,
   "per_model": {
    "ECMWF": {
-    "n": 44,
-    "n_rain": 24,
-    "mae": 3.63,
-    "bias": -3.17,
-    "hit": 8,
+    "n": 45,
+    "n_rain": 25,
+    "mae": 3.52,
+    "bias": -3.01,
+    "hit": 9,
     "miss": 8,
     "false": 1,
-    "csi": 0.47,
-    "w": 1.65
+    "csi": 0.5,
+    "w": 1.62
    },
    "ECMWF AI": {
-    "n": 5,
-    "n_rain": 5,
-    "mae": 11.58,
-    "bias": -10.82,
-    "hit": 2,
+    "n": 6,
+    "n_rain": 6,
+    "mae": 10.43,
+    "bias": -8.24,
+    "hit": 3,
     "miss": 0,
     "false": 1,
-    "csi": 0.67,
-    "w": 0.66
+    "csi": 0.75,
+    "w": 0.72
    },
    "GEM": {
-    "n": 44,
-    "n_rain": 24,
-    "mae": 4.39,
-    "bias": -4.02,
-    "hit": 8,
+    "n": 45,
+    "n_rain": 25,
+    "mae": 4.66,
+    "bias": -3.41,
+    "hit": 9,
     "miss": 8,
     "false": 1,
-    "csi": 0.47,
-    "w": 1.38
+    "csi": 0.5,
+    "w": 1.25
    },
    "GFS": {
-    "n": 44,
-    "n_rain": 24,
-    "mae": 5.53,
-    "bias": -4.7,
+    "n": 45,
+    "n_rain": 25,
+    "mae": 5.36,
+    "bias": -4.56,
     "hit": 1,
-    "miss": 15,
+    "miss": 16,
     "false": 3,
     "csi": 0.05,
-    "w": 0.63
+    "w": 0.6
    },
    "ICON": {
-    "n": 44,
-    "n_rain": 24,
-    "mae": 4.98,
-    "bias": -4.41,
-    "hit": 6,
+    "n": 45,
+    "n_rain": 25,
+    "mae": 5.05,
+    "bias": -3.97,
+    "hit": 7,
     "miss": 10,
     "false": 1,
-    "csi": 0.35,
-    "w": 1.08
+    "csi": 0.39,
+    "w": 1.03
    },
    "UKMO": {
-    "n": 44,
-    "n_rain": 24,
-    "mae": 4.74,
-    "bias": -4.05,
-    "hit": 8,
+    "n": 45,
+    "n_rain": 25,
+    "mae": 4.69,
+    "bias": -3.74,
+    "hit": 9,
     "miss": 8,
     "false": 0,
-    "csi": 0.5,
-    "w": 1.33
+    "csi": 0.53,
+    "w": 1.28
    },
    "中国": {
-    "n": 5,
-    "n_rain": 5,
-    "mae": 12.0,
-    "bias": -11.84,
-    "hit": 0,
+    "n": 6,
+    "n_rain": 6,
+    "mae": 10.29,
+    "bias": -9.57,
+    "hit": 1,
     "miss": 2,
     "false": 0,
-    "csi": 0.0,
-    "w": 0.27
+    "csi": 0.33,
+    "w": 0.49
    },
    "日本": {
-    "n": 5,
-    "n_rain": 5,
-    "mae": 10.84,
-    "bias": -10.84,
-    "hit": 2,
+    "n": 6,
+    "n_rain": 6,
+    "mae": 9.04,
+    "bias": -9.04,
+    "hit": 3,
     "miss": 0,
     "false": 0,
     "csi": 1.0,
-    "w": 0.9
+    "w": 1.0
    },
    "法国": {
-    "n": 44,
-    "n_rain": 24,
-    "mae": 5.11,
-    "bias": -3.66,
-    "hit": 7,
+    "n": 45,
+    "n_rain": 25,
+    "mae": 5.37,
+    "bias": -3.05,
+    "hit": 8,
     "miss": 9,
     "false": 2,
-    "csi": 0.39,
-    "w": 1.1
+    "csi": 0.42,
+    "w": 1.01
    }
   },
   "ens_reliability": [
@@ -153,8 +153,8 @@
    {
     "from": 50,
     "to": 80,
-    "n": 4,
-    "forecast": 68,
+    "n": 5,
+    "forecast": 69,
     "observed": 100
    },
    {
@@ -249,14 +249,14 @@
   }
  ],
  "nowcast": {
-  "n_cases": 62,
-  "n_episodes": 8,
+  "n_cases": 72,
+  "n_episodes": 9,
   "ratio30": 0.64,
   "ratio60": 0.51,
   "decay": null,
   "note": "用日志里的前后时次近似重建外推；≥10 次降雨过程后给出衰减系数",
-  "n_big": 24,
-  "ratio30_big": 0.66
+  "n_big": 27,
+  "ratio30_big": 0.65
  },
  "lightning": {
   "min_n": 20,
