@@ -1,6 +1,6 @@
 {
- "updated": "2027-01-02 05:21",
- "n_log_rows": 1697,
+ "updated": "2027-01-02 12:40",
+ "n_log_rows": 1741,
  "n_obs": 11,
  "log_from": "2026-12-19",
  "rain_factor": {
@@ -8,10 +8,10 @@
   "source": "数据不足",
   "n": 0,
   "radar_vs_sat": null,
-  "n_radar_rows": 199
+  "n_radar_rows": 203
  },
  "light_rain": {
-  "n": 480,
+  "n": 495,
   "cut": 2,
   "c1": {
    "n": 62,
@@ -30,109 +30,109 @@
  },
  "models": {
   "enough": true,
-  "n_blocks": 45,
-  "n_rain_blocks": 25,
-  "n_rain_days": 9,
+  "n_blocks": 47,
+  "n_rain_blocks": 27,
+  "n_rain_days": 10,
   "bias_factor": 1.5,
   "per_model": {
    "ECMWF": {
-    "n": 45,
-    "n_rain": 25,
-    "mae": 3.52,
-    "bias": -3.01,
-    "hit": 9,
+    "n": 47,
+    "n_rain": 27,
+    "mae": 3.61,
+    "bias": -3.09,
+    "hit": 10,
     "miss": 8,
-    "false": 1,
+    "false": 2,
     "csi": 0.5,
-    "w": 1.62
+    "w": 1.6
    },
    "ECMWF AI": {
-    "n": 6,
-    "n_rain": 6,
-    "mae": 10.43,
-    "bias": -8.24,
-    "hit": 3,
+    "n": 8,
+    "n_rain": 8,
+    "mae": 8.97,
+    "bias": -6.97,
+    "hit": 4,
     "miss": 0,
-    "false": 1,
-    "csi": 0.75,
-    "w": 0.72
+    "false": 2,
+    "csi": 0.67,
+    "w": 0.79
    },
    "GEM": {
-    "n": 45,
-    "n_rain": 25,
-    "mae": 4.66,
-    "bias": -3.41,
-    "hit": 9,
+    "n": 47,
+    "n_rain": 27,
+    "mae": 4.98,
+    "bias": -2.58,
+    "hit": 10,
     "miss": 8,
-    "false": 1,
+    "false": 2,
     "csi": 0.5,
-    "w": 1.25
+    "w": 1.18
    },
    "GFS": {
-    "n": 45,
-    "n_rain": 25,
-    "mae": 5.36,
-    "bias": -4.56,
-    "hit": 1,
+    "n": 47,
+    "n_rain": 27,
+    "mae": 5.43,
+    "bias": -4.69,
+    "hit": 2,
     "miss": 16,
     "false": 3,
-    "csi": 0.05,
-    "w": 0.6
+    "csi": 0.1,
+    "w": 0.65
    },
    "ICON": {
-    "n": 45,
-    "n_rain": 25,
-    "mae": 5.05,
-    "bias": -3.97,
-    "hit": 7,
+    "n": 47,
+    "n_rain": 27,
+    "mae": 5.53,
+    "bias": -3.55,
+    "hit": 8,
     "miss": 10,
-    "false": 1,
-    "csi": 0.39,
-    "w": 1.03
+    "false": 2,
+    "csi": 0.4,
+    "w": 0.96
    },
    "UKMO": {
-    "n": 45,
-    "n_rain": 25,
-    "mae": 4.69,
-    "bias": -3.74,
-    "hit": 9,
+    "n": 47,
+    "n_rain": 27,
+    "mae": 5.15,
+    "bias": -3.4,
+    "hit": 10,
     "miss": 8,
-    "false": 0,
+    "false": 1,
     "csi": 0.53,
-    "w": 1.28
+    "w": 1.18
    },
    "中国": {
-    "n": 6,
-    "n_rain": 6,
-    "mae": 10.29,
-    "bias": -9.57,
-    "hit": 1,
+    "n": 8,
+    "n_rain": 8,
+    "mae": 8.37,
+    "bias": -7.83,
+    "hit": 2,
     "miss": 2,
     "false": 0,
-    "csi": 0.33,
-    "w": 0.49
+    "csi": 0.5,
+    "w": 0.72
    },
    "日本": {
-    "n": 6,
-    "n_rain": 6,
-    "mae": 9.04,
-    "bias": -9.04,
-    "hit": 3,
+    "n": 8,
+    "n_rain": 8,
+    "mae": 8.44,
+    "bias": -7.88,
+    "hit": 4,
     "miss": 0,
-    "false": 0,
-    "csi": 1.0,
-    "w": 1.0
+    "false": 1,
+    "csi": 0.8,
+    "w": 0.93
    },
    "法国": {
-    "n": 45,
-    "n_rain": 25,
-    "mae": 5.37,
-    "bias": -3.05,
-    "hit": 8,
+    "n": 47,
+    "n_rain": 27,
+    "mae": 5.55,
+    "bias": -3.1,
+    "hit": 9,
     "miss": 9,
-    "false": 2,
-    "csi": 0.42,
-    "w": 1.01
+    "false": 3,
+    "csi": 0.43,
+    "w": 0.99
    }
   },
   "ens_reliability": [
@@ -153,9 +153,9 @@
    {
     "from": 50,
     "to": 80,
-    "n": 5,
-    "forecast": 69,
-    "observed": 100
+    "n": 7,
+    "forecast": 71,
+    "observed": 86
    },
    {
     "from": 80,
